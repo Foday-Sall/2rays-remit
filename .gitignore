@@ -1,0 +1,38 @@
+# ---------- Secrets & environment (never commit) ----------
+.env
+.env.*
+*.pem
+*.p12
+*.jks
+*.keystore
+!android/app/debug.keystore
+keystore.properties
+google-services.json
+GoogleService-Info.plist
+
+# ---------- Dependencies / tooling caches ----------
+node_modules/
+.expo/
+.expo-shared/
+.expo-export/
+.DS_Store
+*.log
+npm-debug.log*
+yarn-error.log*
+
+# ---------- Android (committed source) build outputs ----------
+android/.gradle/
+android/build/
+android/app/build/
+android/app/.cxx/
+android/local.properties
+android/keystores/
+
+# ---------- iOS (not used) ----------
+ios/
+ios/build/
+
+# ---------- Build outputs ----------
+*.apk
+*.aab
+*.hprof

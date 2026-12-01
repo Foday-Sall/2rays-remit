@@ -1,0 +1,97 @@
+// Sending screen — the "animation stuff" learned from Wave: two real
+// Lottie animations extracted from the Wave APK.
+// 1) flight loading (plane + clouds) while the transfer "processes"
+// 2) device_transfer (phone-to-phone delivery)
+// then a final success state with the green check.
+import React, { useState, useEffect, useRef } from 'react';
+import { View, Text, StyleSheet } from 'react-native';
+import { useNavigation, useRoute } from '@react-navigation/native';
+import LottieView from 'lottie-react-native';
+import Logo from '../components/Logo';
+import WIcon from '../components/Icon';
+import PrimaryButton from '../components/PrimaryButton';
+import { colors, fonts } from '../theme';
+import { fmtGmd } from '../lib/format';
+
+export default function Sending() {
+  const nav = useNavigation();
+  const route = useRoute();
+  const { contact, amount } = route.params || {};
+  const [stage, setStage] = useState('loading'); // loading -> delivering -> done
+  const lottie2 = useRef(null);
+
+  useEffect(() => {
+    const t1 = setTimeout(() => setStage('delivering'), 1500);
+    return () => clearTimeout(t1);
+  }, []);
+
+  useEffect(() => {
+    if (stage === 'delivering') {
+      const t2 = setTimeout(() => setStage('done'), 3400);
+      lottie2.current?.play();
+      return () => clearTimeout(t2);
+    }
+  }, [stage]);
+
+  return (
+    <View style={styles.wrap}>
+      <Logo width={110} style={styles.logo} />
+
+      {stage === 'loading' ? (
+        <View style={styles.stage}>
+          <LottieView
+            source={require('../../assets/lottie/flight_loading.json')}
+            autoPlay
+            loop
+            style={styles.lottieWide}
+          />
+          <Text style={styles.statusText}>Sending to {contact.name}…</Text>
+          <Text style={styles.statusSub}>{fmtGmd(amount)} on its way to the USA</Text>
+        </View>
+      ) : null}
+
+      {stage === 'delivering' ? (
+        <View style={styles.stage}>
+          <LottieView
+            ref={lottie2}
+            source={require('../../assets/lottie/device_transfer.json')}
+            autoPlay
+            style={styles.lottieWide}
+          />
+          <Text style={styles.statusText}>Transfer in flight</Text>
+          <Text style={styles.statusSub}>Handing over to their 2Rays wallet</Text>
+        </View>
+      ) : null}
+
+      {stage === 'done' ? (
+        <View style={styles.stage}>
+          <View style={styles.checkCircle}>
+            <WIcon name="checkcircle" size={64} color={colors.positive} />
+          </View>
+          <Text style={styles.doneAmount}>{fmtGmd(amount)} sent</Text>
+          <Text style={styles.doneTo}>to {contact.name}</Text>
+          <Text style={styles.doneSub}>Arrives in the USA instantly</Text>
+          <PrimaryButton
+            label="Done"
+            onPress={() => nav.reset({ index: 0, routes: [{ name: 'Main' }] })}
+            style={styles.doneBtn}
+          />
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  wrap: { flex: 1, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center', padding: 24 },
+  logo: { marginBottom: 26 },
+  stage: { alignItems: 'center' },
+  lottieWide: { width: 230, height: 130 },
+  statusText: { fontFamily: fonts.bold, fontSize: 18, color: colors.ink, marginTop: 10 },
+  statusSub: { fontFamily: fonts.regular, fontSize: 14, color: colors.grayBlue, marginTop: 6 },
+  checkCircle: { marginBottom: 12 },
+  doneAmount: { fontFamily: fonts.black, fontSize: 32, color: colors.ink, marginTop: 8 },
+  doneTo: { fontFamily: fonts.bold, fontSize: 16, color: colors.grayBlue, marginTop: 4 },
+  doneSub: { fontFamily: fonts.regular, fontSize: 13.5, color: colors.grayBlue, marginTop: 10 },
+  doneBtn: { alignSelf: 'stretch', marginTop: 30 },
+});

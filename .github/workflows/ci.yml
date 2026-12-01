@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: Code quality & bundle validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20 (npm cache)
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Validate JSON assets
+        run: |
+          node -e "const fs=require('fs');const files=['package.json','app.json','assets/lottie/device_transfer.json','assets/lottie/flight_loading.json'];for(const f of files){JSON.parse(fs.readFileSync(f,'utf8'));console.log('valid JSON:',f)}"
+
+      - name: TypeScript strict typecheck
+        run: |
+          if [ -f tsconfig.json ]; then npx tsc --noEmit; else echo "no tsconfig.json (plain JavaScript project) - typecheck skipped"; fi
+
+      - name: ESLint
+        run: |
+          if grep -q '"lint":' package.json; then npm run lint; else echo "no lint script configured - ESLint skipped"; fi
+
+      - name: Jest unit tests
+        run: |
+          if grep -q '"test":' package.json; then npm test -- --watchAll=false; else echo "no test script configured - Jest skipped"; fi
+
+      - name: Metro bundle compile check (all app code compiles)
+        run: npx expo export --platform android --output-dir /tmp/bundle-check
+        env:
+          EXPO_NO_TELEMETRY: '1'
+          CI: 'true'

@@ -1,0 +1,48 @@
+{
+  "expo": {
+    "name": "2Rays",
+    "slug": "tworays",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#FFFFFF"
+    },
+    "android": {
+      "package": "gm.tworays.app",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#FFFFFF"
+      },
+      "permissions": ["VIBRATE"]
+    },
+    "plugins": [
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "kotlinVersion": "1.9.25",
+            "compileSdkVersion": 35,
+            "targetSdkVersion": 35,
+            "buildToolsVersion": "35.0.0"
+          }
+        }
+      ],
+      [
+        "expo-font",
+        {
+          "fonts": [
+            "./assets/fonts/GTWalsheimRegular.ttf",
+            "./assets/fonts/GTWalsheimBold.ttf",
+            "./assets/fonts/GTWalsheimBlack.ttf"
+          ]
+        }
+      ]
+    ],
+    "experiments": { "typedRoutes": false }
+  }
+}

@@ -19,6 +19,7 @@ import ConfirmSend from './screens/ConfirmSend';
 import Sending from './screens/Sending';
 import TopUp from './screens/TopUp';
 import Bank from './screens/Bank';
+import Wallets from './screens/Wallets';
 import History from './screens/History';
 import Profile from './screens/Profile';
 
@@ -87,6 +88,7 @@ export default function Nav() {
         <Stack.Screen name="ConfirmSend" component={ConfirmSend} />
         <Stack.Screen name="Sending" component={Sending} options={{ gestureEnabled: false, animation: 'fade' }} />
         <Stack.Screen name="TopUp" component={TopUp} />
+        <Stack.Screen name="Wallets" component={Wallets} />
         <Stack.Screen name="Bank" component={Bank} />
         <Stack.Screen name="History" component={History} />
       </Stack.Navigator>

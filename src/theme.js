@@ -44,6 +44,7 @@ export const colors = {
   paleYellow: '#FBF0D9',
   paleRed: '#F6D9D6',
   paleGreen: '#C9F2CB',
+  paleCyan: '#D8F1FB',
 
   // promo banner gradient
   promoFrom: '#DCEBFF',
@@ -59,9 +60,11 @@ export const fonts = {
 export const spacing = {
   xs: 4,
   s: 8,
-  m: 16,
+  m: 12,
+  ml: 16,
   l: 24,
   xl: 32,
+  xxl: 48,
 };
 
 export const radius = {

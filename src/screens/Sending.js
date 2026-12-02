@@ -16,9 +16,11 @@ import { fmtGmd } from '../lib/format';
 export default function Sending() {
   const nav = useNavigation();
   const route = useRoute();
-  const { contact, amount } = route.params || {};
+  const { contact, amount, wallet } = route.params || {};
   const [stage, setStage] = useState('loading'); // loading -> delivering -> done
   const lottie2 = useRef(null);
+  const destination = contact?.city === 'The Gambia' ? 'The Gambia' : 'the USA';
+  const handover = wallet ? `Handing over to their ${wallet.name} wallet` : 'Handing over to their 2Rays wallet';
 
   useEffect(() => {
     const t1 = setTimeout(() => setStage('delivering'), 1500);
@@ -46,7 +48,7 @@ export default function Sending() {
             style={styles.lottieWide}
           />
           <Text style={styles.statusText}>Sending to {contact.name}…</Text>
-          <Text style={styles.statusSub}>{fmtGmd(amount)} on its way to the USA</Text>
+          <Text style={styles.statusSub}>{fmtGmd(amount)} on its way to {destination}</Text>
         </View>
       ) : null}
 
@@ -59,7 +61,7 @@ export default function Sending() {
             style={styles.lottieWide}
           />
           <Text style={styles.statusText}>Transfer in flight</Text>
-          <Text style={styles.statusSub}>Handing over to their 2Rays wallet</Text>
+          <Text style={styles.statusSub}>{handover}</Text>
         </View>
       ) : null}
 
@@ -70,7 +72,7 @@ export default function Sending() {
           </View>
           <Text style={styles.doneAmount}>{fmtGmd(amount)} sent</Text>
           <Text style={styles.doneTo}>to {contact.name}</Text>
-          <Text style={styles.doneSub}>Arrives in the USA instantly</Text>
+          <Text style={styles.doneSub}>Arrives in {destination} instantly</Text>
           <PrimaryButton
             label="Done"
             onPress={() => nav.reset({ index: 0, routes: [{ name: 'Main' }] })}

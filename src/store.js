@@ -3,9 +3,15 @@
 import React, { createContext, useContext, useEffect, useReducer } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-const KEY = 'tworays_state_v1';
+// v2: seed refreshed with wallet payout demo data (Wave / QMoney / Nafa).
+const KEY = 'tworays_state_v2';
 
-// Seed matching the reference dashboard ("D 8,245.50", Nov 29/28 transactions).
+const hoursAgo = (h) => new Date(Date.now() - h * 3600e3).toISOString();
+
+// Demo feed: balance matches the reference dashboard ("D 8,245.50") and the
+// transactions showcase every payout channel — 2Rays wallet, bank deposit
+// and Gambian mobile wallets (Wave, QMoney, Nafa) — with dates relative to
+// "now" so the Today / Yesterday grouping always looks fresh.
 const seedState = {
   hydrated: false,
   registered: false,
@@ -14,9 +20,12 @@ const seedState = {
   balance: 8245.5,
   hideBalance: false,
   txs: [
-    { id: 't3', type: 'topup', title: 'Top Up Dalasi Wallet', provider: 'Agent', amount: 14200, date: '2026-11-28T23:33:00' },
-    { id: 't2', type: 'send', title: 'Sent to Modou Jallow', provider: 'Bank deposit', amount: -1000, date: '2026-11-29T14:20:00' },
-    { id: 't1', type: 'send', title: 'Sent to Fatou Touray', provider: '2Rays wallet', amount: -2500, date: '2026-11-29T19:45:00' },
+    { id: 't9', type: 'wallet', title: 'Sent to Kaddijatou Camara', provider: 'Nafa', amount: -640, date: hoursAgo(3) },
+    { id: 't8', type: 'send', title: 'Sent to Fatou Touray', provider: '2Rays wallet', amount: -2500, date: hoursAgo(5) },
+    { id: 't7', type: 'wallet', title: 'Sent to Aminata Jallow', provider: 'Wave', amount: -1200, date: hoursAgo(27) },
+    { id: 't6', type: 'send', title: 'Sent to Modou Jallow', provider: 'Bank deposit', amount: -1000, date: hoursAgo(30) },
+    { id: 't5', type: 'topup', title: 'Top Up Dalasi Wallet', provider: 'QMoney', amount: 3000, date: hoursAgo(50) },
+    { id: 't4', type: 'topup', title: 'Top Up Dalasi Wallet', provider: 'Agent', amount: 14200, date: hoursAgo(76) },
   ],
 };
 

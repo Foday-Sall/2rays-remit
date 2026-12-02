@@ -34,6 +34,21 @@ export function maskPhone(digits) {
   return `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}`;
 }
 
+// digits -> "76 555 013" while typing (Gambian mobile, 7 digits)
+export function maskGmPhone(digits) {
+  const d = (digits || '').replace(/\D/g, '').slice(0, 7);
+  if (d.length <= 2) return d;
+  if (d.length <= 5) return `${d.slice(0, 2)} ${d.slice(2)}`;
+  return `${d.slice(0, 2)} ${d.slice(2, 5)} ${d.slice(5)}`;
+}
+
+// "+220765550130" -> "+220 76 555 013"
+export function fmtGmPhone(phone) {
+  const d = (phone || '').replace(/\D/g, '').replace(/^220/, '');
+  if (d.length !== 7) return phone || '';
+  return `+220 ${maskGmPhone(d)}`;
+}
+
 export function fmtTxDate(iso) {
   const d = new Date(iso);
   const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];

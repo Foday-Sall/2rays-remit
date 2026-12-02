@@ -69,7 +69,7 @@ export default function Profile() {
 
         <Row icon="lock" label="Change PIN" sub="Set a new 4-digit unlock PIN" onPress={() => nav.navigate('CreatePin', {})} tint={colors.brandRed} bg={colors.paleRed} />
         <Row icon="help" label="Help & support" sub="WhatsApp-style in-app support" onPress={() => Alert.alert('2Rays support', 'In this demo, support is not staffed.')} tint={colors.orange} bg={colors.paleYellow} />
-        <Row icon="info" label="About 2Rays" sub="v1.0.0 · demo build" onPress={() => Alert.alert('2Rays', 'A demo mobile-money app styled after the Wave super-app, rebuilt from three reference screens.')} />
+        <Row icon="info" label="About 2Rays" sub="v1.1.0 · demo build" onPress={() => Alert.alert('2Rays', 'A demo mobile-money app styled after the Wave super-app, with wallet payouts to Wave, QMoney, Nafa and Afrimoney.')} />
 
         <TouchableOpacity style={styles.logout} activeOpacity={0.75} onPress={logout} accessibilityLabel="Log out">
           <WIcon name="transfer" size={22} color={colors.brandRed} />

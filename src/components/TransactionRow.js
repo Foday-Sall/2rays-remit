@@ -11,6 +11,7 @@ const ICONS = {
   send: { icon: 'airplane', bg: colors.periwinkle, tint: colors.blue },
   topup: { icon: 'arrowdown', bg: colors.paleGreen, tint: colors.positive },
   bank: { icon: 'bank', bg: colors.paleRed, tint: colors.brandRed },
+  wallet: { icon: 'wallet', bg: colors.paleCyan, tint: colors.cyanText },
 };
 
 export default function TransactionRow({ tx, compact = false, onPress }) {

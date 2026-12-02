@@ -1,15 +1,18 @@
 // Send Money — exact recreation of the contacts reference screen:
 // back arrow + bold "Send Money" title, cyan "To" label with underline
-// field, cyan "+ Enter a new number" row, Favorites/Contacts sections with
+// field, cyan "+ Enter a new number" row, wallet/bank quick-send chips with
+// official Gambian provider logos, Favorites/Contacts sections with
 // circular US-flag avatars, navy names, grey-blue subtitles.
 import React, { useState, useMemo } from 'react';
-import { View, Text, StyleSheet, TextInput, ScrollView, TouchableOpacity, Keyboard } from 'react-native';
+import { View, Text, StyleSheet, TextInput, ScrollView, Pressable, TouchableOpacity, Keyboard } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import WIcon from '../components/Icon';
 import ContactRow from '../components/ContactRow';
+import ProviderLogo from '../components/ProviderLogo';
 import { colors, fonts } from '../theme';
 import { CONTACTS } from '../lib/contacts';
+import { WALLETS } from '../lib/providers';
 import { maskPhone } from '../lib/format';
 
 export default function SendMoney() {
@@ -67,20 +70,52 @@ export default function SendMoney() {
         </View>
 
         {/* enter a new number */}
-        <TouchableOpacity
-          style={styles.newRow}
-          activeOpacity={0.75}
+        <Pressable
+          style={({ pressed }) => [styles.newRow, pressed ? styles.rowPressed : null]}
+          android_ripple={{ color: '#E4EDFB', borderless: false }}
           onPress={() =>
             manualNumber
               ? nav.navigate('Amount', { contact: { name: 'New recipient', phone: '+1' + manualNumber, city: 'United States', provider: '2Rays wallet' } })
               : nav.navigate('Amount', { contact: null })
           }
+          accessibilityRole="button"
+          accessibilityLabel="Enter a new number"
         >
           <View style={styles.newCircle}>
             <WIcon name="plus" size={26} color="#FFFFFF" />
           </View>
           <Text style={styles.newText}>Enter a new number</Text>
-        </TouchableOpacity>
+        </Pressable>
+
+        {/* money-sending options: Gambian wallets + bank deposit */}
+        <Text style={styles.section}>Send to a wallet or bank</Text>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.optionRow}>
+          {WALLETS.map((w) => (
+            <Pressable
+              key={w.id}
+              style={({ pressed }) => [styles.optionChip, pressed ? styles.rowPressed : null]}
+              android_ripple={{ color: '#E4EDFB', borderless: true, radius: 34 }}
+              onPress={() => nav.navigate('Wallets', { wallet: w.id })}
+              accessibilityRole="button"
+              accessibilityLabel={`Send to a ${w.name} wallet`}
+            >
+              <ProviderLogo xml={w.svg} size={56} radius={18} />
+              <Text style={styles.optionName} numberOfLines={1}>{w.name}</Text>
+            </Pressable>
+          ))}
+          <Pressable
+            style={({ pressed }) => [styles.optionChip, pressed ? styles.rowPressed : null]}
+            android_ripple={{ color: '#E4EDFB', borderless: true, radius: 34 }}
+            onPress={() => nav.navigate('Wallets')}
+            accessibilityRole="button"
+            accessibilityLabel="Send to a bank account"
+          >
+            <View style={styles.bankCircle}>
+              <WIcon name="bank" size={26} color={colors.brandRed} />
+            </View>
+            <Text style={styles.optionName} numberOfLines={1}>Bank</Text>
+          </Pressable>
+        </ScrollView>
 
         {favorites.length ? (
           <View>
@@ -122,7 +157,8 @@ const styles = StyleSheet.create({
     paddingBottom: 8,
   },
   clear: { color: colors.grayBlue, fontSize: 16, paddingBottom: 8, marginLeft: 8 },
-  newRow: { flexDirection: 'row', alignItems: 'center', marginTop: 18, marginBottom: 10 },
+  newRow: { flexDirection: 'row', alignItems: 'center', marginTop: 18, marginBottom: 8, paddingVertical: 6, borderRadius: 14 },
+  rowPressed: { opacity: 0.7 },
   newCircle: {
     width: 52,
     height: 52,
@@ -132,6 +168,17 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   newText: { fontFamily: fonts.bold, fontSize: 15, color: colors.ink, marginLeft: 16 },
-  section: { fontFamily: fonts.bold, fontSize: 18, color: colors.ink, marginTop: 22, marginBottom: 4 },
+  section: { fontFamily: fonts.bold, fontSize: 18, color: colors.ink, marginTop: 24, marginBottom: 12 },
+  optionRow: { paddingRight: 8 },
+  optionChip: { alignItems: 'center', marginRight: 16, width: 64 },
+  optionName: { fontFamily: fonts.bold, fontSize: 12.5, color: colors.ink, marginTop: 8 },
+  bankCircle: {
+    width: 56,
+    height: 56,
+    borderRadius: 18,
+    backgroundColor: colors.paleRed,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   empty: { fontFamily: fonts.regular, fontSize: 14, color: colors.grayBlue, marginTop: 10 },
 });

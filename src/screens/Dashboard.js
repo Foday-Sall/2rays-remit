@@ -1,18 +1,21 @@
 // Dashboard — the modern blue banking reference: navy strip with gear,
-// gradient hero balance card, quick actions, cross-border promo banner,
-// recent activity list.
+// gradient hero balance card, quick actions (Send / Wallets / Top Up / Bank),
+// cross-border promo banner, Gambian wallet payout chips, recent activity
+// list and suggested US recipients.
 import React from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Pressable } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import BalanceCard from '../components/BalanceCard';
 import QuickActions from '../components/QuickActions';
 import PromoBanner from '../components/PromoBanner';
 import TransactionRow from '../components/TransactionRow';
+import ProviderLogo from '../components/ProviderLogo';
 import WIcon from '../components/Icon';
 import { useStore } from '../store';
 import { colors, fonts } from '../theme';
 import { CONTACTS } from '../lib/contacts';
+import { WALLETS } from '../lib/providers';
 
 export default function Dashboard() {
   const nav = useNavigation();
@@ -25,9 +28,9 @@ export default function Dashboard() {
       {/* navy strip with gear (reference header) */}
       <SafeAreaView edges={['top']} style={{ backgroundColor: colors.navy }}>
         <View style={styles.strip}>
-          <TouchableOpacity onPress={() => nav.navigate('Main', { screen: 'Profile' })} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }} accessibilityLabel="Settings">
+          <Pressable onPress={() => nav.navigate('Main', { screen: 'Profile' })} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }} accessibilityLabel="Settings">
             <WIcon name="settings" size={22} color="#FFFFFF" />
-          </TouchableOpacity>
+          </Pressable>
           <Text style={styles.stripTitle}>2Rays</Text>
           <View style={{ width: 22 }} />
         </View>
@@ -44,6 +47,7 @@ export default function Dashboard() {
         <QuickActions
           onAction={(key) => {
             if (key === 'send') nav.navigate('SendMoney');
+            if (key === 'wallets') nav.navigate('Wallets');
             if (key === 'topup') nav.navigate('TopUp');
             if (key === 'bank') nav.navigate('Bank');
           }}
@@ -51,9 +55,27 @@ export default function Dashboard() {
 
         <PromoBanner onPress={() => nav.navigate('SendMoney')} />
 
+        {/* wallet payout chips — official Wave / QMoney / Nafa / Afrimoney logos */}
+        <Text style={styles.sectionTitle}>Send to a wallet in The Gambia</Text>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.walletRow}>
+          {WALLETS.map((w) => (
+            <Pressable
+              key={w.id}
+              style={({ pressed }) => [styles.walletChip, pressed ? styles.chipPressed : null]}
+              android_ripple={{ color: '#E4EDFB', borderless: true, radius: 34 }}
+              onPress={() => nav.navigate('Wallets', { wallet: w.id })}
+              accessibilityRole="button"
+              accessibilityLabel={`Send to a ${w.name} wallet in The Gambia`}
+            >
+              <ProviderLogo xml={w.svg} size={56} radius={18} />
+              <Text style={styles.walletName} numberOfLines={1}>{w.name}</Text>
+            </Pressable>
+          ))}
+        </ScrollView>
+
         {/* recent activity card */}
         <View style={styles.activityHead}>
-          <Text style={styles.activityTitle}>Recent activity</Text>
+          <Text style={styles.sectionTitle}>Recent activity</Text>
           <Text style={styles.seeAll} onPress={() => nav.navigate('Main', { screen: 'History' })}>
             See all
           </Text>
@@ -68,13 +90,19 @@ export default function Dashboard() {
         </View>
 
         {/* suggested recipients (contacts reference style) */}
-        <Text style={styles.sendTo}>Send to someone in the USA</Text>
+        <Text style={styles.sectionTitle}>Send to someone in the USA</Text>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.sendRow}>
           {CONTACTS.slice(0, 6).map((c) => (
-            <TouchableOpacity key={c.id} style={styles.sendChip} onPress={() => nav.navigate('Amount', { contact: c })} accessibilityLabel={`Send to ${c.name}`}>
+            <Pressable
+              key={c.id}
+              style={({ pressed }) => [styles.sendChip, pressed ? styles.chipPressed : null]}
+              android_ripple={{ color: '#E4EDFB', borderless: true, radius: 32 }}
+              onPress={() => nav.navigate('Amount', { contact: c })}
+              accessibilityLabel={`Send to ${c.name}`}
+            >
               <Text style={styles.chipAvatar}>{c.name.split(' ').map((w) => w[0]).join('').slice(0, 2)}</Text>
               <Text style={styles.chipName} numberOfLines={1}>{c.name.split(' ')[0]}</Text>
-            </TouchableOpacity>
+            </Pressable>
           ))}
         </ScrollView>
       </ScrollView>
@@ -93,9 +121,9 @@ const styles = StyleSheet.create({
     height: 46,
   },
   stripTitle: { fontFamily: fonts.bold, fontSize: 15, color: '#FFFFFF', letterSpacing: 0.5 },
-  scroll: { padding: 16, paddingBottom: 28 },
-  activityHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginTop: 24, marginBottom: 10 },
-  activityTitle: { fontFamily: fonts.bold, fontSize: 19, color: colors.blue },
+  scroll: { padding: 16, paddingBottom: 32 },
+  sectionTitle: { fontFamily: fonts.bold, fontSize: 19, color: colors.blue, marginTop: 28, marginBottom: 12 },
+  activityHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginTop: 28, marginBottom: 12 },
   seeAll: { fontFamily: fonts.regular, fontSize: 14, color: colors.blue },
   activityCard: {
     backgroundColor: colors.white,
@@ -105,7 +133,10 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   hairline: { height: 1, backgroundColor: colors.hairline, marginLeft: 76 },
-  sendTo: { fontFamily: fonts.bold, fontSize: 19, color: colors.blue, marginTop: 24, marginBottom: 10 },
+  walletRow: { paddingRight: 8 },
+  walletChip: { alignItems: 'center', marginRight: 16, width: 64 },
+  walletName: { fontFamily: fonts.bold, fontSize: 12.5, color: colors.ink, marginTop: 8 },
+  chipPressed: { opacity: 0.7 },
   sendRow: { paddingRight: 8 },
   sendChip: { alignItems: 'center', marginRight: 14, width: 64 },
   chipAvatar: {
@@ -120,5 +151,5 @@ const styles = StyleSheet.create({
     fontSize: 18,
     overflow: 'hidden',
   },
-  chipName: { fontFamily: fonts.bold, fontSize: 12.5, color: colors.ink, marginTop: 6 },
+  chipName: { fontFamily: fonts.bold, fontSize: 12.5, color: colors.ink, marginTop: 8 },
 });

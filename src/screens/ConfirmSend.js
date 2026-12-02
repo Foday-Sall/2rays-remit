@@ -1,23 +1,27 @@
 // Confirm transfer: summary card + commit action. The store deduction
-// happens here; the Sending screen is the animated receipt.
+// happens here; the Sending screen is the animated receipt. Recipients can
+// be US contacts, Gambian mobile wallets or bank accounts.
 import React from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import WIcon from '../components/Icon';
 import { USFlag } from '../components/Flags';
+import ProviderLogo from '../components/ProviderLogo';
 import PrimaryButton from '../components/PrimaryButton';
 import { useStore } from '../store';
 import { colors, fonts } from '../theme';
-import { fmtGmd, fmtUsd, gmdToUsd, fmtNational } from '../lib/format';
+import { fmtGmd, fmtUsd, gmdToUsd, fmtNational, fmtGmPhone } from '../lib/format';
 import { FEE_GMD } from '../theme';
+import { BANK_LOGOS } from '../lib/providers';
 
 export default function ConfirmSend() {
   const nav = useNavigation();
   const route = useRoute();
-  const { contact, amount } = route.params || {};
+  const { contact, amount, wallet, bank } = route.params || {};
   const { state, dispatch } = useStore();
   const total = +(amount + FEE_GMD).toFixed(2);
+  const toGambia = !!(wallet || bank);
 
   const send = () => {
     if (total > state.balance) {
@@ -26,14 +30,14 @@ export default function ConfirmSend() {
     }
     const tx = {
       id: 'tx' + Date.now(),
-      type: 'send',
+      type: wallet ? 'wallet' : 'send',
       title: `Sent to ${contact.name}`,
       provider: contact.provider || '2Rays wallet',
       amount: -amount,
       date: new Date().toISOString(),
     };
     dispatch({ type: 'ADD_TX', tx, delta: -total });
-    nav.replace('Sending', { contact, amount });
+    nav.replace('Sending', { contact, amount, wallet, bank });
   };
 
   const Row = ({ label, value, strong = false }) => (
@@ -55,10 +59,22 @@ export default function ConfirmSend() {
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
         <View style={styles.card}>
           <View style={styles.recipient}>
-            <USFlag size={52} />
+            {wallet ? (
+              <ProviderLogo xml={wallet.svg} size={52} radius={16} />
+            ) : bank ? (
+              <ProviderLogo xml={BANK_LOGOS[bank.svg]} w={92} h={48} radius={13} />
+            ) : (
+              <USFlag size={52} />
+            )}
             <View style={styles.recMid}>
               <Text style={styles.recName}>{contact.name}</Text>
-              <Text style={styles.recSub}>+1 {fmtNational(contact.phone)} · {contact.city}</Text>
+              <Text style={styles.recSub}>
+                {wallet
+                  ? `${fmtGmPhone(contact.phone)} · The Gambia`
+                  : bank
+                    ? `Account ${contact.phone} · The Gambia`
+                    : `+1 ${fmtNational(contact.phone)} · ${contact.city}`}
+              </Text>
               <Text style={styles.recVia}>via {contact.provider || '2Rays wallet'}</Text>
             </View>
           </View>
@@ -67,7 +83,7 @@ export default function ConfirmSend() {
           <Row label="Fee" value={fmtGmd(FEE_GMD)} />
           <View style={styles.hairline} />
           <Row label="Total" value={fmtGmd(total)} strong />
-          <Row label="They receive" value={`≈ ${fmtUsd(gmdToUsd(amount))}`} />
+          <Row label="They receive" value={toGambia ? `${fmtGmd(amount)} dalasi` : `≈ ${fmtUsd(gmdToUsd(amount))}`} />
           <Row label="Arrives" value="Instantly" />
         </View>
 

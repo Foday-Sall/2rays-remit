@@ -1,8 +1,20 @@
 # 2Rays Remit
 
 US-focused mobile money / remittance app built with **React Native + Expo**.
-Send money to US contacts, US bank accounts, and US mobile wallets — with the
-Wave-style experience (4-digit PIN, US phone registration, animated flows).
+Send money to US contacts, US bank accounts, and US mobile wallets — plus
+**wallet and bank payouts across The Gambia** (Wave, QMoney, Nafa, Afrimoney
+and Gambian banks, all with official logos) — with the Wave-style experience
+(4-digit PIN, US phone registration, animated flows).
+
+## Money-sending options (v1.1.0)
+
+- **US recipients** — contacts, favorites and new +1 numbers
+- **Gambian mobile wallets** — Wave, QMoney, Nafa and Afrimoney (official
+  brand SVGs), with a recipient +220 number step and demo fallback
+- **Gambian bank accounts** — Ecobank, Orabank, Access Bank, Megabank
+- **Top up** — agent, bank transfer, debit card and mobile-money wallets
+- All flows run on **demo data** (D 5,000 top-ups, D 1,000 withdrawals,
+  seeded transaction feed with Wave/QMoney/Nafa history)
 
 ## Stack
 

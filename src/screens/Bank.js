@@ -1,7 +1,7 @@
 // Cash out to bank — real Gambian bank logos extracted from the Wave APK
 // (Ecobank, Orabank, Access Bank, Megabank). Demo withdrawal: D 1,000.
 import React from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Pressable, Alert } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { SvgXml } from 'react-native-svg';
@@ -9,12 +9,7 @@ import WIcon from '../components/Icon';
 import { useStore } from '../store';
 import { colors, fonts } from '../theme';
 import { BANKS } from '../lib/contacts';
-import ecobank from '../../assets/icons/ecobank';
-import orabank from '../../assets/icons/orabank';
-import accessbank from '../../assets/icons/accessbank';
-import megabank from '../../assets/icons/megabank';
-
-const LOGOS = { ecobank, orabank, accessbank, megabank };
+import { BANK_LOGOS } from '../lib/providers';
 
 export default function Bank() {
   const nav = useNavigation();
@@ -53,24 +48,31 @@ export default function Bank() {
     <SafeAreaView edges={['top']} style={styles.safe}>
       <ScrollView contentContainerStyle={styles.scroll}>
         <View style={styles.header}>
-          <TouchableOpacity style={styles.back} onPress={() => nav.goBack()} hitSlop={{ top: 14, bottom: 14, left: 14, right: 14 }} accessibilityLabel="Back">
+          <Pressable style={styles.back} onPress={() => nav.goBack()} hitSlop={{ top: 14, bottom: 14, left: 14, right: 14 }} accessibilityLabel="Back">
             <WIcon name="back" size={24} color={colors.ink} />
-          </TouchableOpacity>
+          </Pressable>
           <Text style={styles.title}>Cash out to bank</Text>
         </View>
         <Text style={styles.sub}>Move dalasi from your 2Rays balance to a Gambian bank account.</Text>
 
         {BANKS.map((b) => (
-          <TouchableOpacity key={b.id} style={styles.card} activeOpacity={0.75} onPress={() => withdraw(b)} accessibilityLabel={b.name}>
+          <Pressable
+            key={b.id}
+            style={({ pressed }) => [styles.card, pressed ? styles.cardPressed : null]}
+            android_ripple={{ color: '#E4EDFB', borderless: false }}
+            onPress={() => withdraw(b)}
+            accessibilityRole="button"
+            accessibilityLabel={`Withdraw to ${b.name}`}
+          >
             <View style={styles.logoWrap}>
-              <SvgXml xml={LOGOS[b.svg]} width={90} height={34} />
+              <SvgXml xml={BANK_LOGOS[b.svg]} width={90} height={34} />
             </View>
             <View style={styles.mid}>
               <Text style={styles.cardTitle}>{b.name}</Text>
               <Text style={styles.cardSub}>{b.note}</Text>
             </View>
             <WIcon name="chevron" size={22} color={colors.grayBlue} />
-          </TouchableOpacity>
+          </Pressable>
         ))}
       </ScrollView>
     </SafeAreaView>
@@ -90,8 +92,11 @@ const styles = StyleSheet.create({
     backgroundColor: colors.bg,
     borderRadius: 20,
     padding: 16,
-    marginBottom: 14,
+    marginBottom: 12,
+    minHeight: 88,
+    overflow: 'hidden',
   },
+  cardPressed: { opacity: 0.8 },
   logoWrap: {
     width: 96,
     height: 40,

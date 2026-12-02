@@ -1,15 +1,17 @@
-// Top up — three real channels, each credits D 5,000 in this demo and
-// records a "Top Up Dalasi Wallet" transaction.
+// Top up — cash & bank channels plus Gambian mobile-money wallets
+// (Wave, QMoney, Nafa, Afrimoney — official logos). Each channel credits
+// D 5,000 in this demo and records a "Top Up Dalasi Wallet" transaction.
 import React from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Pressable, Alert } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import WIcon from '../components/Icon';
+import ProviderLogo from '../components/ProviderLogo';
 import { useStore } from '../store';
 import { colors, fonts } from '../theme';
-import { fmtGmd } from '../lib/format';
+import { WALLETS } from '../lib/providers';
 
-const OPTIONS = [
+const CHANNELS = [
   { key: 'agent', title: 'Top-up agent', sub: 'Hand cash to any 2Rays agent', icon: 'person', bg: colors.periwinkle, tint: colors.blue },
   { key: 'bank', title: 'Bank transfer', sub: 'Move dalasi from your bank account', icon: 'bank', bg: colors.paleRed, tint: colors.brandRed },
   { key: 'card', title: 'Debit card', sub: 'Instant card top-up in the app', icon: 'wallet', bg: colors.paleYellow, tint: colors.orange },
@@ -22,7 +24,7 @@ export default function TopUp() {
   const topUp = (opt) => {
     Alert.alert(
       'Confirm top-up',
-      'Demo: D 5,000 will be added to your balance.',
+      `Demo: D 5,000 will be added to your balance${opt.wallet ? ` via ${opt.title}` : ''}.`,
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -48,15 +50,23 @@ export default function TopUp() {
     <SafeAreaView edges={['top']} style={styles.safe}>
       <ScrollView contentContainerStyle={styles.scroll}>
         <View style={styles.header}>
-          <TouchableOpacity style={styles.back} onPress={() => nav.goBack()} hitSlop={{ top: 14, bottom: 14, left: 14, right: 14 }} accessibilityLabel="Back">
+          <Pressable style={styles.back} onPress={() => nav.goBack()} hitSlop={{ top: 14, bottom: 14, left: 14, right: 14 }} accessibilityLabel="Back">
             <WIcon name="back" size={24} color={colors.ink} />
-          </TouchableOpacity>
+          </Pressable>
           <Text style={styles.title}>Top up</Text>
         </View>
         <Text style={styles.sub}>Add dalasi to your 2Rays balance.{"\n"}Channels available across The Gambia.</Text>
 
-        {OPTIONS.map((o) => (
-          <TouchableOpacity key={o.key} style={styles.card} activeOpacity={0.75} onPress={() => topUp(o)} accessibilityLabel={o.title}>
+        <Text style={styles.section}>Cash & bank</Text>
+        {CHANNELS.map((o) => (
+          <Pressable
+            key={o.key}
+            style={({ pressed }) => [styles.card, pressed ? styles.cardPressed : null]}
+            android_ripple={{ color: '#E4EDFB', borderless: false }}
+            onPress={() => topUp(o)}
+            accessibilityRole="button"
+            accessibilityLabel={`Top up with ${o.title}`}
+          >
             <View style={[styles.circle, { backgroundColor: o.bg }]}>
               <WIcon name={o.icon} size={26} color={o.tint} />
             </View>
@@ -65,8 +75,29 @@ export default function TopUp() {
               <Text style={styles.cardSub}>{o.sub}</Text>
             </View>
             <WIcon name="chevron" size={22} color={colors.grayBlue} />
-          </TouchableOpacity>
+          </Pressable>
         ))}
+
+        <Text style={styles.section}>Mobile wallets</Text>
+        {WALLETS.map((w) => (
+          <Pressable
+            key={w.id}
+            style={({ pressed }) => [styles.card, pressed ? styles.cardPressed : null]}
+            android_ripple={{ color: '#E4EDFB', borderless: false }}
+            onPress={() => topUp({ title: w.name, wallet: true })}
+            accessibilityRole="button"
+            accessibilityLabel={`Top up from your ${w.name} wallet`}
+          >
+            <ProviderLogo xml={w.svg} size={56} radius={16} />
+            <View style={styles.mid}>
+              <Text style={styles.cardTitle}>{w.name}</Text>
+              <Text style={styles.cardSub}>Instant top-up from your {w.name} wallet</Text>
+            </View>
+            <WIcon name="chevron" size={22} color={colors.grayBlue} />
+          </Pressable>
+        ))}
+
+        <Text style={styles.note}>Demo — every channel credits D 5,000 instantly.</Text>
       </ScrollView>
     </SafeAreaView>
   );
@@ -78,17 +109,22 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', marginTop: 10, marginBottom: 12 },
   back: { marginRight: 12 },
   title: { fontFamily: fonts.black, fontSize: 24, color: colors.ink },
-  sub: { fontFamily: fonts.regular, fontSize: 14, color: colors.grayBlue, lineHeight: 20, marginBottom: 18 },
+  sub: { fontFamily: fonts.regular, fontSize: 14, color: colors.grayBlue, lineHeight: 20, marginBottom: 8 },
+  section: { fontFamily: fonts.bold, fontSize: 18, color: colors.ink, marginTop: 24, marginBottom: 12 },
   card: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: colors.bg,
     borderRadius: 20,
     padding: 16,
-    marginBottom: 14,
+    marginBottom: 12,
+    minHeight: 88,
+    overflow: 'hidden',
   },
+  cardPressed: { opacity: 0.8 },
   circle: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center' },
   mid: { flex: 1, marginLeft: 14, marginRight: 8 },
   cardTitle: { fontFamily: fonts.bold, fontSize: 16, color: colors.ink },
   cardSub: { fontFamily: fonts.regular, fontSize: 13, color: colors.grayBlue, marginTop: 3 },
+  note: { fontFamily: fonts.regular, fontSize: 12.5, color: colors.grayBlue, textAlign: 'center', marginTop: 16 },
 });

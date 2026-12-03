@@ -55,6 +55,7 @@ export default function Profile() {
           <Text style={styles.title}>Settings</Text>
         </View>
 
+        <Text style={styles.sectionLabel}>Share</Text>
         <View style={styles.card}>
           <Row
             icon="share"

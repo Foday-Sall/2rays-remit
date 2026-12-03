@@ -40,8 +40,8 @@ jobs:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: gradle-v2-${{ runner.os }}
-          restore-keys: gradle-v2-
+          key: gradle-v3-${{ runner.os }}
+          restore-keys: gradle-v3-
 
       - name: Install dependencies
         run: npm ci
@@ -49,6 +49,10 @@ jobs:
       - name: Compile release APK (R8 minify + resource shrink, arm64 + armv7)
         working-directory: android
         run: ./gradlew assembleRelease --no-daemon --stacktrace
+        env:
+          # Real Coinbase SMS/Email/Google auth when set (repo secret);
+          # empty keeps the APK in demo verification mode.
+          EXPO_PUBLIC_CDP_PROJECT_ID: ${{ secrets.EXPO_PUBLIC_CDP_PROJECT_ID }}
 
       - name: Report APK size
         run: |

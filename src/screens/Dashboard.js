@@ -1,8 +1,9 @@
 // Dashboard (home) — rebuilt to match the approved reference mockup
 // (864x1152 design space): royal-indigo hero with centered balance + inline
 // hide-eye, overlapping light-blue brand card, compact Send / Top Up circles,
-// clean activity rows without icon circles. Geometry scales with device
-// width: s(x) = x * width / 864.
+// clean activity rows without icon circles. The indigo band covers ONLY the
+// top hero (≈36% of screen height, like the reference) and ends around the
+// brand card; the white body always fills the rest of every screen size.
 import React, { useMemo } from 'react';
 import { View, Text, StyleSheet, ScrollView, Pressable, StatusBar, useWindowDimensions } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
@@ -22,7 +23,7 @@ const HERO = '#4F40E2'; // measured from the reference hero
 
 export default function Dashboard() {
   const nav = useNavigation();
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const { state, dispatch } = useStore();
   const { rate } = useExchangeRate();
   const validRate = Number(rate) > 0 ? Number(rate) : 74.75;
@@ -32,14 +33,17 @@ export default function Dashboard() {
   const S = useMemo(() => width / 864, [width]);
   const s = (v) => v * S;
   const F = (v, min) => Math.max(v * S, min == null ? 11 : min);
+  // Hero height tracks the reference proportion (414/1152 ≈ 36% of screen
+  // height) and clamps so balance + rate never clip on short/small phones.
+  const heroH = Math.min(Math.max(height * 0.36, 232), 400);
 
   const st = useMemo(
     () =>
       StyleSheet.create({
         safe: { flex: 1, backgroundColor: HERO },
-        scroll: { paddingBottom: s(28) },
+        scroll: { flexGrow: 1, paddingBottom: 0 },
         hero: {
-          height: s(414),
+          height: heroH,
           backgroundColor: HERO,
           paddingHorizontal: s(34),
           paddingTop: s(30),
@@ -64,6 +68,10 @@ export default function Dashboard() {
           borderTopLeftRadius: s(40),
           borderTopRightRadius: s(40),
           paddingHorizontal: s(34),
+          // Always fill the space below the hero — no indigo bleeding under
+          // the white section on tall or short devices.
+          flexGrow: 1,
+          paddingBottom: 28,
         },
         promo: {
           alignSelf: 'center',
@@ -97,13 +105,13 @@ export default function Dashboard() {
         line: { height: 1, backgroundColor: '#EFF2F6' },
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [width]
+    [width, height]
   );
 
   return (
     <SafeAreaView edges={['top']} style={st.safe}>
       <StatusBar barStyle="light-content" backgroundColor={HERO} />
-      <ScrollView contentContainerStyle={st.scroll} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={st.scroll} showsVerticalScrollIndicator={false} bounces={false}>
         <View style={st.hero}>
           <View style={styles.topline}>
             <Pressable

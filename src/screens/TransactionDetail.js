@@ -3,12 +3,10 @@ import { View, Text, StyleSheet, ScrollView, Pressable, Share } from 'react-nati
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import WIcon from '../components/Icon';
-import ProviderLogo from '../components/ProviderLogo';
 import RemitLogo from '../components/RemitLogo';
 import { useStore } from '../store';
 import { colors, fonts, FEE_GMD, GMD_PER_USD } from '../theme';
 import { fmtGmd, fmtGmPhone, fmtUsd } from '../lib/format';
-import { WALLETS } from '../lib/providers';
 
 function ReceiptRow({ label, value, subvalue, strong = false }) {
   return (
@@ -50,9 +48,6 @@ export default function TransactionDetail() {
   const rate = Number(tx.exchangeRate || tx.rate || GMD_PER_USD) || GMD_PER_USD;
   const amountUsd = tx.amountUsd != null ? Math.abs(Number(tx.amountUsd)) : amountGmd / rate;
   const feeGmd = tx.feeGmd != null ? Math.max(0, Number(tx.feeGmd) || 0) : (isOutgoing ? FEE_GMD : 0);
-  const wallet = tx.type === 'wallet'
-    ? WALLETS.find((item) => item.name.toLowerCase() === String(tx.provider || '').trim().toLowerCase() || item.id === String(tx.provider || '').trim().toLowerCase())
-    : null;
   const recipient = tx.contactName || String(tx.title || '2Rays wallet').replace(/^(sent to|transfer to)\s*/i, '');
   const rawPhone = String(tx.contactPhone || '');
   const phoneDigits = rawPhone.replace(/\D/g, '');
@@ -92,14 +87,8 @@ export default function TransactionDetail() {
         </View>
 
         <View style={styles.actionCard}>
-          {wallet ? (
-            <View style={styles.methodAction} accessibilityLabel={`Paid via ${wallet.name}`}>
-              <ProviderLogo xml={wallet.svg} size={28} radius={9} />
-              <Text style={styles.actionText}>Via {wallet.name}</Text>
-            </View>
-          ) : null}
           <Pressable
-            style={({ pressed }) => [styles.shareAction, !wallet ? styles.shareActionFull : null, pressed ? styles.pressed : null]}
+            style={({ pressed }) => [styles.shareAction, styles.shareActionFull, pressed ? styles.pressed : null]}
             onPress={shareReceipt}
             accessibilityRole="button"
             accessibilityLabel="Share transaction receipt"
@@ -157,7 +146,6 @@ const styles = StyleSheet.create({
   amount: { fontFamily: fonts.black, fontSize: 34, color: colors.ink, marginTop: 14 },
   currencyLabel: { fontFamily: fonts.bold, fontSize: 12, letterSpacing: 1, color: colors.grayBlue, marginTop: 1 },
   actionCard: { minHeight: 64, flexDirection: 'row', gap: 10, padding: 8, backgroundColor: colors.white, borderRadius: 18, borderWidth: 1, borderColor: colors.hairline, marginBottom: 12 },
-  methodAction: { flex: 1, minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: 13, backgroundColor: colors.bg, paddingHorizontal: 6 },
   shareAction: { flex: 1, minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: 13, backgroundColor: colors.bg, paddingHorizontal: 8 },
   shareActionFull: { flex: 1 },
   actionText: { fontFamily: fonts.bold, fontSize: 13, color: colors.ink },

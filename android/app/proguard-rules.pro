@@ -26,3 +26,6 @@
 -keep class com.swmansion.gesturehandler.** { *; }
 # Screens
 -keep class com.swmansion.rnscreens.** { *; }
+# React Native Quick Crypto (Coinbase CDP WebCrypto polyfill)
+-keep class com.margelo.quickcrypto.** { *; }
+-dontwarn com.margelo.quickcrypto.**

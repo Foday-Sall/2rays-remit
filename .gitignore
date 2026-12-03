@@ -1,6 +1,7 @@
 # ---------- Secrets & environment (never commit) ----------
 .env
 .env.*
+!.env.example
 *.pem
 *.p12
 *.jks

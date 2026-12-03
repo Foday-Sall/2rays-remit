@@ -6,6 +6,45 @@ Send money to US contacts, US bank accounts, and US mobile wallets — plus
 and Gambian banks, all with official logos) — with the Wave-style experience
 (4-digit PIN, US phone registration, animated flows).
 
+## Real authentication — Coinbase Embedded Wallets (v1.3.0)
+
+Sign-in is powered by **Coinbase Embedded Wallets** (`@coinbase/cdp-core` +
+`@coinbase/cdp-hooks`) with three real methods:
+
+- **Phone SMS OTP** — enter a `+1` US number → `signInWithSms` → real 6-digit
+  SMS from Coinbase → `verifySmsOTP`
+- **Email OTP** — enter an email → `signInWithEmail` → real 6-digit email
+  code → `verifyEmailOTP`
+- **Google Sign-In** — `Continue with Google` → `signInWithOAuth('google')`
+  → completes in the browser and redirects back into the app via the
+  `tworays-remit://oauth-callback` deep link
+
+Every authenticated user automatically gets an EVM **smart account**
+(`ethereum.createOnLogin: 'smart'`).
+
+### Enabling real auth (one value needed)
+
+The SDK initializes from `EXPO_PUBLIC_CDP_PROJECT_ID`:
+
+1. Copy your Project ID from <https://portal.cdp.coinbase.com/projects/overview>.
+2. In the CDP portal, **Embedded Wallets Configuration** → add the origin/
+   redirect `tworays-remit://oauth-callback` (and allow the Google provider).
+3. Provide the value in **either** place:
+   - Local: `cp .env.example .env` and set `EXPO_PUBLIC_CDP_PROJECT_ID=...`
+   - CI (APK builds): add the repository secret
+     `EXPO_PUBLIC_CDP_PROJECT_ID` (*Settings → Secrets and variables →
+     Actions*), it is injected into the gradle bundle step automatically.
+
+Until a Project ID is set, sign-in falls back to a **local demo code**
+(246810) so the APK always works end to end.
+
+### Demo mode (intentional, no backend yet)
+
+After sign-in the whole money experience stays in **local demo mode** — a
+simulated `$1,250.00`-style balance (rate-driven), demo Top Ups that credit
+the local balance, and Send Dalasi flows that write to Recent Activity and
+produce the Transfer Receipt. **No Laravel/VPS API calls** are made.
+
 ## Money-sending options (v1.1.0)
 
 - **US recipients** — contacts, favorites and new +1 numbers

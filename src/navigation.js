@@ -6,6 +6,8 @@ import Splash from './screens/Splash';
 import Welcome from './screens/Welcome';
 import Register from './screens/Register';
 import Otp from './screens/Otp';
+import EmailEntry from './screens/EmailEntry';
+import EmailOtp from './screens/EmailOtp';
 import { CreatePin, ConfirmPin, Unlock } from './screens/PinScreens';
 import Dashboard from './screens/Dashboard';
 import SendMoney from './screens/SendMoney';
@@ -39,6 +41,8 @@ export default function Nav() {
         <Stack.Screen name="Welcome" component={Welcome} options={{ animation: 'fade' }} />
         <Stack.Screen name="Register" component={Register} />
         <Stack.Screen name="Otp" component={Otp} />
+        <Stack.Screen name="EmailEntry" component={EmailEntry} />
+        <Stack.Screen name="EmailOtp" component={EmailOtp} />
         <Stack.Screen name="CreatePin" component={CreatePin} />
         <Stack.Screen name="ConfirmPin" component={ConfirmPin} />
         <Stack.Screen name="Unlock" component={Unlock} options={{ gestureEnabled: false }} />

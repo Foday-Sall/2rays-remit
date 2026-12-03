@@ -3,9 +3,9 @@
 import React, { createContext, useContext, useEffect, useReducer } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-// v3: seed refreshed to match the approved home reference exactly —
-// phone-number recipients, a +$50.00 USD top-up and the $96.26 USD balance.
-const KEY = 'tworays_state_v3';
+// v4: adds Coinbase Embedded Wallets auth state (method, userId, wallet
+// address, email/phone). Everything else stays local demo data.
+const KEY = 'tworays_state_v4';
 
 const hoursAgo = (h) => new Date(Date.now() - h * 3600e3).toISOString();
 
@@ -18,6 +18,7 @@ const seedState = {
   registered: false,
   profile: { name: '', phone: '' },
   pin: null,
+  auth: null, // { method: 'sms'|'email'|'google', userId, evmAddress, phone, email }
   balance: 7195.5,
   hideBalance: false,
   txs: [
@@ -36,6 +37,18 @@ function reducer(state, action) {
       return { ...action.state, hydrated: true };
     case 'REGISTER':
       return { ...state, registered: true, profile: action.profile, pin: action.pin };
+    case 'AUTH_USER':
+      // Real Coinbase auth succeeded (SMS / Email / Google). Marks the
+      // account registered so Splash routes to Unlock → Main.
+      return {
+        ...state,
+        registered: true,
+        auth: action.auth,
+        profile: {
+          name: action.auth.name || state.profile.name,
+          phone: action.auth.phone || state.profile.phone,
+        },
+      };
     case 'SET_PIN':
       return { ...state, pin: action.pin };
     case 'ADD_TX': {

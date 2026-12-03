@@ -1,8 +1,8 @@
 // Welcome (intro) screen — rebuilt to match the approved reference mockup
-// (864x1152 design space). All geometry derives from the reference pixels
-// and scales with device width: s(x) = x * width / 864, so the composition
-// stays proportional on every Android phone. Fonts use the same scale with
-// small readability floors.
+// (864x1152 design space) with phone-first type scaling: headline, button and
+// login link keep readable sizes on every device (small Android phones get
+// clamped-up minimums; tablets scale up), so the composition never renders
+// tiny text. Entrance animations + springy press feedback keep it alive.
 import React, { useEffect, useMemo, useRef } from 'react';
 import {
   View,
@@ -72,7 +72,15 @@ export default function Welcome() {
 
   const S = useMemo(() => width / 864, [width]);
   const s = (v) => v * S;
-  const F = (v, min) => Math.max(v * S, min == null ? 11 : min);
+  // Phone-first type scale: proportional to width but with generous floors
+  // so small phones never render tiny text, and caps for tablets.
+  const clamp = (v, min, max) => Math.min(Math.max(v, min), max);
+  const headlineSize = clamp(width * 0.053, 22, 46);
+  const subSize = clamp(width * 0.034, 13.5, 20);
+  const buttonH = clamp(width * 0.14, 58, 88);
+  const buttonTextSize = clamp(width * 0.043, 16, 25);
+  const loginSize = clamp(width * 0.037, 14.5, 23);
+  const logoW = clamp(width * 0.26, 150, 240);
 
   const logo = useEntrance(60, -12, 520);
   const head = useEntrance(180, 16);
@@ -83,28 +91,28 @@ export default function Welcome() {
   const dynamic = useMemo(
     () =>
       StyleSheet.create({
-        top: { paddingTop: Math.max(insets.top, s(24)) + s(46) },
-        logo: { width: s(210), height: s(233), alignSelf: 'center' },
+        top: { paddingTop: Math.max(insets.top, s(24)) + s(24) },
+        logo: { width: logoW, height: logoW * (233 / 210), alignSelf: 'center' },
         headline: {
-          marginTop: s(42),
+          marginTop: s(36),
           fontFamily: fonts.black,
-          fontSize: Math.max(F(41, 18), 18),
-          lineHeight: s(50),
+          fontSize: headlineSize,
+          lineHeight: Math.round(headlineSize * 1.22),
           color: HEADING,
           textAlign: 'center',
         },
-        subWrap: { marginTop: s(12), paddingHorizontal: s(40) },
+        subWrap: { marginTop: s(12), paddingHorizontal: s(40), alignSelf: 'center', maxWidth: 560 },
         sub: {
           fontFamily: fonts.regular,
-          fontSize: F(21, 11.5),
-          lineHeight: s(31),
+          fontSize: subSize,
+          lineHeight: Math.round(subSize * 1.42),
           color: SUBTLE,
           textAlign: 'center',
         },
-        art: { alignSelf: 'center', width: s(480) },
+        art: { alignSelf: 'center', width: Math.min(width * 0.62, 380) },
         button: {
-          height: s(78),
-          borderRadius: s(34),
+          height: buttonH,
+          borderRadius: Math.round(buttonH / 2.3),
           alignItems: 'center',
           justifyContent: 'center',
           backgroundColor: ROYAL,
@@ -114,9 +122,9 @@ export default function Welcome() {
           shadowOffset: { width: 0, height: 10 },
           elevation: 6,
         },
-        buttonText: { fontFamily: fonts.bold, fontSize: F(27, 13.5), color: '#FFFFFF' },
-        login: { fontFamily: fonts.bold, fontSize: F(23, 12.5), color: LINK, textAlign: 'center' },
-        loginHit: { marginTop: s(15), paddingVertical: 6, alignSelf: 'center' },
+        buttonText: { fontFamily: fonts.bold, fontSize: buttonTextSize, color: '#FFFFFF' },
+        login: { fontFamily: fonts.bold, fontSize: loginSize, color: LINK, textAlign: 'center' },
+        loginHit: { marginTop: s(15), paddingVertical: 10, alignSelf: 'center' },
         footer: {
           paddingHorizontal: s(34),
           paddingTop: s(10),
@@ -134,7 +142,7 @@ export default function Welcome() {
         <RemitLogo width={dynamic.logo.width} height={dynamic.logo.height} style={styles.logoSelf} />
       </Animated.View>
       <Animated.View style={head}>
-        <Text style={dynamic.headline}>
+        <Text style={dynamic.headline} adjustsFontSizeToFit minimumFontScale={0.85} numberOfLines={2}>
           Fast, reliable transfers{`\n`}from the USA to The Gambia
         </Text>
       </Animated.View>

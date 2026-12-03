@@ -91,10 +91,10 @@ export default function Welcome() {
   const dynamic = useMemo(
     () =>
       StyleSheet.create({
-        top: { paddingTop: Math.max(insets.top, s(24)) + s(24) },
+        top: { paddingTop: Math.max(insets.top, s(24)) + s(24), paddingBottom: 20 },
         logo: { width: logoW, height: logoW * (233 / 210), alignSelf: 'center' },
         headline: {
-          marginTop: s(36),
+          marginTop: Math.max(s(36), 36),
           fontFamily: fonts.black,
           fontSize: headlineSize,
           lineHeight: Math.round(headlineSize * 1.22),

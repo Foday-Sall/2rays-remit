@@ -1,28 +1,21 @@
 import React from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { SvgXml } from 'react-native-svg';
-import sendIcon from '../lib/custom/sendIcon';
-import creditIcon from '../lib/custom/creditIcon';
+import sendIcon from '../lib/custom/send_icon';
+import topupIcon from '../lib/custom/topup_icon';
 import { colors, fonts } from '../theme';
 
 const ACTIONS = [
-  { key: 'send', label: 'Send', icon: sendIcon },
-  { key: 'topup', label: 'Top Up', icon: creditIcon },
+  { key: 'send', label: 'Send', icon: sendIcon, color: '#B9C9F7' },
+  { key: 'topup', label: 'Top Up', icon: topupIcon, color: '#A76AE9' },
 ];
 
 export default function QuickActions({ onAction }) {
   return (
     <View style={styles.row}>
       {ACTIONS.map((action) => (
-        <Pressable
-          key={action.key}
-          style={({ pressed }) => [styles.item, pressed ? styles.pressed : null]}
-          onPress={() => onAction(action.key)}
-          android_ripple={{ color: '#E4EDFB', borderless: false }}
-          accessibilityRole="button"
-          accessibilityLabel={action.label}
-        >
-          <SvgXml xml={action.icon} width={54} height={54} />
+        <Pressable key={action.key} style={({ pressed }) => [styles.item, pressed && styles.pressed]} onPress={() => onAction(action.key)} accessibilityRole="button" accessibilityLabel={action.label}>
+          <View style={[styles.circle, { backgroundColor: action.color }]}><SvgXml xml={action.icon} width={54} height={54} /></View>
           <Text style={styles.label}>{action.label}</Text>
         </Pressable>
       ))}
@@ -31,8 +24,9 @@ export default function QuickActions({ onAction }) {
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', gap: 12, marginTop: 18, marginBottom: 2 },
-  item: { flex: 1, minHeight: 94, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, backgroundColor: colors.white, borderRadius: 20, borderWidth: 1, borderColor: colors.hairline, elevation: 2, shadowColor: '#18316B', shadowOpacity: 0.05, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, overflow: 'hidden' },
-  pressed: { opacity: 0.78 },
-  label: { color: colors.ink, fontFamily: fonts.bold, fontSize: 17, marginLeft: 12 },
+  row: { flexDirection: 'row', justifyContent: 'center', gap: 48, marginTop: 30, marginBottom: 8 },
+  item: { alignItems: 'center', minWidth: 92 },
+  circle: { width: 108, height: 108, borderRadius: 54, alignItems: 'center', justifyContent: 'center' },
+  label: { fontFamily: fonts.bold, fontSize: 18, color: '#111111', marginTop: 10 },
+  pressed: { opacity: 0.72 },
 });

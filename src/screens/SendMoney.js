@@ -7,11 +7,12 @@ import WIcon from '../components/Icon';
 import ContactRow from '../components/ContactRow';
 import { colors, fonts } from '../theme';
 import { displayPhone, normalizeRecipientPhone, phoneDigits } from '../lib/phone';
+import { CONTACTS } from '../lib/contacts';
 
 export default function SendMoney() {
   const nav = useNavigation();
   const [query, setQuery] = useState('');
-  const [contacts, setContacts] = useState([]);
+  const [contacts, setContacts] = useState(CONTACTS);
   const [permission, setPermission] = useState('loading');
   const [loading, setLoading] = useState(true);
 
@@ -149,17 +150,17 @@ const styles = StyleSheet.create({
   list: { paddingHorizontal: 20, paddingBottom: 28 },
   header: { flexDirection: 'row', alignItems: 'center', marginTop: 8 },
   back: { width: 48, height: 48, alignItems: 'flex-start', justifyContent: 'center' },
-  title: { fontFamily: fonts.black, fontSize: 25, color: colors.ink },
+  title: { fontFamily: fonts.black, fontSize: 25, color: '#17191E' },
   subtitle: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 20, color: colors.grayBlue, marginTop: 2, marginBottom: 22 },
   label: { fontFamily: fonts.bold, fontSize: 14, color: colors.ink, marginBottom: 8 },
-  inputRow: { minHeight: 54, flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 16, backgroundColor: colors.bg, borderWidth: 1, borderColor: colors.hairline, paddingHorizontal: 14 },
+  inputRow: { minHeight: 54, flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 0, backgroundColor: colors.white, borderBottomWidth: 3, borderBottomColor: '#2DBADD', paddingHorizontal: 0 },
   input: { flex: 1, fontFamily: fonts.regular, fontSize: 16, color: colors.ink, paddingVertical: 12 },
   manualButton: { minHeight: 50, marginTop: 10, borderRadius: 16, paddingHorizontal: 16, backgroundColor: colors.blue, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   disabled: { backgroundColor: '#C5CEE3' },
   manualPressed: { opacity: 0.82 },
   manualButtonText: { fontFamily: fonts.bold, fontSize: 15, color: '#FFFFFF' },
   contactHeader: { flexDirection: 'row', alignItems: 'center', marginTop: 28, marginBottom: 4 },
-  sectionTitle: { fontFamily: fonts.black, fontSize: 19, color: colors.ink },
+  sectionTitle: { fontFamily: fonts.black, fontSize: 19, color: '#111111' },
   count: { fontFamily: fonts.bold, fontSize: 13, color: colors.grayBlue, marginLeft: 8 },
   permissionCard: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12 },
   permissionText: { flex: 1, fontFamily: fonts.regular, fontSize: 13, color: colors.grayBlue, lineHeight: 18 },

@@ -1,7 +1,5 @@
-// PIN screens: create / confirm / unlock — one component, exact recreation
-// of the 2Rays PIN reference (logo, dots, borderless keypad, FORGOT? aux).
-import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, Alert, Pressable, ScrollView, useWindowDimensions } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { View, Text, StyleSheet, Alert, Pressable, ScrollView } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import RemitLogo from '../components/RemitLogo';
@@ -10,178 +8,125 @@ import PinDots from '../components/PinDots';
 import { useStore } from '../store';
 import { colors, fonts } from '../theme';
 
-// ---- Create / Confirm ----
+function PinLayout({ children, showBack, compact = false }) {
+  const nav = useNavigation();
+  return (
+    <SafeAreaView edges={['top', 'bottom']} style={styles.safe}>
+      <ScrollView contentContainerStyle={[styles.content, compact && styles.contentCompact]} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+        {showBack ? (
+          <Pressable style={styles.back} onPress={() => nav.goBack()} accessibilityRole="button" accessibilityLabel="Back">
+            <Text style={styles.backText}>‹</Text>
+          </Pressable>
+        ) : null}
+        {children}
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+function PinEntry({ title, hint, value, setValue, error, leftAux, leftAuxPress, leftAuxLabel }) {
+  return (
+    <>
+      <Text style={styles.title}>{title}</Text>
+      <PinDots filled={value.length} error={error} />
+      <Text style={[styles.hint, error && styles.errorText]}>{error ? 'Wrong PIN — try again' : hint}</Text>
+      <Keypad
+        onDigit={(digit) => setValue((current) => (current + digit).slice(0, 4))}
+        onBackspace={() => setValue((current) => current.slice(0, -1))}
+        leftAux={leftAux}
+        leftAuxPress={leftAuxPress}
+        leftAuxLabel={leftAuxLabel}
+      />
+    </>
+  );
+}
+
 export function CreatePin() {
   const nav = useNavigation();
   const route = useRoute();
-  const { height, width } = useWindowDimensions();
-  const compact = height < 700 || width > height;
-  const tight = height < 490 || width > height;
-  const profile = route.params?.profile || null; // null = "change PIN" mode
+  const profile = route.params?.profile || null;
   const [pin, setPin] = useState('');
-  const { state, dispatch } = useStore();
-
   useEffect(() => {
     if (pin.length === 4) {
-      if (profile) {
-        nav.navigate('ConfirmPin', { profile, pin });
-      } else {
-        nav.navigate('ConfirmPin', { pin, changeMode: true });
-      }
+      nav.navigate('ConfirmPin', profile ? { profile, pin } : { pin, changeMode: true });
       setPin('');
     }
-  }, [pin]);
-
+  }, [pin, profile, nav]);
   return (
-    <SafeAreaView edges={['top', 'bottom']} style={s.safe}>
-      <ScrollView contentContainerStyle={[s.content, { paddingTop: height < 640 ? 8 : compact ? 18 : 42, paddingBottom: 12 }]} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-        <Pressable style={s.back} onPress={() => nav.goBack()} accessibilityRole="button" accessibilityLabel="Back">
-          <Text style={s.backText}>Back</Text>
-        </Pressable>
-        <RemitLogo width={tight ? 58 : compact ? 72 : 90} height={tight ? 64 : compact ? 80 : 100} style={[s.logo, { marginBottom: tight ? 4 : compact ? 10 : 18 }]} />
-        <Text style={[s.title, compact ? s.titleCompact : null, tight ? s.titleTight : null]}>Create your 4-digit PIN</Text>
-        <PinDots filled={pin.length} />
-        <Text style={[s.hint, compact ? s.hintCompact : null]}>Used to unlock 2Rays and confirm transfers</Text>
-        <View style={[s.pad, { marginTop: tight ? 0 : compact ? 4 : 10 }]}>
-          <Keypad
-            onDigit={(d) => setPin((p) => (p + d).slice(0, 4))}
-            onBackspace={() => setPin((p) => p.slice(0, -1))}
-          />
-        </View>
-      </ScrollView>
-    </SafeAreaView>
+    <PinLayout showBack>
+      <RemitLogo width={146} height={162} style={styles.logo} />
+      <PinEntry title="Create your 4-digit PIN" hint="Used to unlock 2Rays and confirm transfers" value={pin} setValue={setPin} />
+    </PinLayout>
   );
 }
 
 export function ConfirmPin() {
   const nav = useNavigation();
   const route = useRoute();
-  const { height, width } = useWindowDimensions();
-  const compact = height < 700 || width > height;
-  const tight = height < 490 || width > height;
   const { profile, pin, changeMode } = route.params || {};
   const [confirm, setConfirm] = useState('');
   const [error, setError] = useState(false);
   const { dispatch } = useStore();
-
   useEffect(() => {
-    if (confirm.length === 4) {
-      if (confirm === pin) {
-        if (changeMode) {
-          dispatch({ type: 'SET_PIN', pin: confirm });
-          Alert.alert('PIN updated', 'Your new 4-digit PIN is saved.', [
-            { text: 'Done', onPress: () => nav.popToTop() },
-          ]);
-          setConfirm('');
-        } else {
-          dispatch({ type: 'REGISTER', profile, pin: confirm });
-          nav.reset({ index: 0, routes: [{ name: 'Main' }] });
-        }
+    if (confirm.length !== 4) return;
+    if (confirm === pin) {
+      if (changeMode) {
+        dispatch({ type: 'SET_PIN', pin: confirm });
+        Alert.alert('PIN updated', 'Your new 4-digit PIN is saved.', [{ text: 'Done', onPress: () => nav.popToTop() }]);
       } else {
-        setError(true);
-        Alert.alert('PINs do not match', 'Both entries must be the same 4 digits.', [
-          { text: 'Try again', onPress: () => { setConfirm(''); setError(false); } },
-        ]);
+        dispatch({ type: 'REGISTER', profile, pin: confirm });
+        nav.reset({ index: 0, routes: [{ name: 'Main' }] });
       }
+      setConfirm('');
+    } else {
+      setError(true);
+      Alert.alert('PINs do not match', 'Both entries must be the same 4 digits.', [{ text: 'Try again', onPress: () => { setConfirm(''); setError(false); } }]);
     }
-  }, [confirm]);
-
+  }, [confirm, pin, profile, changeMode, dispatch, nav]);
   return (
-    <SafeAreaView edges={['top', 'bottom']} style={s.safe}>
-      <ScrollView contentContainerStyle={[s.content, { paddingTop: height < 640 ? 8 : compact ? 18 : 42, paddingBottom: 12 }]} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-        <Pressable style={s.back} onPress={() => nav.goBack()} accessibilityRole="button" accessibilityLabel="Back">
-          <Text style={s.backText}>Back</Text>
-        </Pressable>
-        <RemitLogo width={tight ? 58 : compact ? 72 : 90} height={tight ? 64 : compact ? 80 : 100} style={[s.logo, { marginBottom: tight ? 4 : compact ? 10 : 18 }]} />
-        <Text style={[s.title, compact ? s.titleCompact : null, tight ? s.titleTight : null]}>Confirm your PIN</Text>
-        <PinDots filled={confirm.length} error={error} />
-        <Text style={[s.hint, compact ? s.hintCompact : null]}>Re-enter the same 4 digits</Text>
-        <View style={[s.pad, { marginTop: tight ? 0 : compact ? 4 : 10 }]}>
-          <Keypad
-            onDigit={(d) => setConfirm((p) => (p + d).slice(0, 4))}
-            onBackspace={() => setConfirm((p) => p.slice(0, -1))}
-          />
-        </View>
-      </ScrollView>
-    </SafeAreaView>
+    <PinLayout showBack>
+      <RemitLogo width={146} height={162} style={styles.logo} />
+      <PinEntry title="Confirm your PIN" hint="Re-enter the same 4 digits" value={confirm} setValue={setConfirm} error={error} />
+    </PinLayout>
   );
 }
 
-// ---- Unlock (login) — exact reference recreation ----
 export function Unlock() {
   const nav = useNavigation();
-  const { height, width } = useWindowDimensions();
-  const compact = height < 700 || width > height;
-  const tight = height < 490 || width > height;
   const { state, dispatch } = useStore();
   const [pin, setPin] = useState('');
   const [error, setError] = useState(false);
-
-  const forgot = () => {
-    Alert.alert('Forgot PIN?', 'This demo stores your PIN on the device only. To reset it, log out and register again.', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Log out',
-        style: 'destructive',
-        onPress: () => {
-          dispatch({ type: 'LOGOUT' });
-          nav.reset({ index: 0, routes: [{ name: 'Welcome' }] });
-        },
-      },
-    ]);
-  };
-
+  const forgot = () => Alert.alert('Forgot PIN?', 'This demo stores your PIN on the device only. To reset it, log out and register again.', [
+    { text: 'Cancel', style: 'cancel' },
+    { text: 'Log out', style: 'destructive', onPress: () => { dispatch({ type: 'LOGOUT' }); nav.reset({ index: 0, routes: [{ name: 'Welcome' }] }); } },
+  ]);
   useEffect(() => {
-    if (pin.length === 4) {
-      if (pin === state.pin) {
-        nav.reset({ index: 0, routes: [{ name: 'Main' }] });
-        setPin('');
-      } else {
-        setError(true);
-        setTimeout(() => {
-          setPin('');
-          setError(false);
-        }, 700);
-      }
-    }
-  }, [pin, state.pin]);
-
+    if (pin.length !== 4) return;
+    if (pin === state.pin) nav.reset({ index: 0, routes: [{ name: 'Main' }] });
+    else { setError(true); setTimeout(() => { setPin(''); setError(false); }, 650); }
+  }, [pin, state.pin, nav]);
   return (
-    <SafeAreaView edges={['top', 'bottom']} style={s.safe}>
-      <ScrollView contentContainerStyle={[s.content, { paddingTop: height < 640 ? 10 : compact ? 22 : 52, paddingBottom: 12 }]} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-        <RemitLogo width={tight ? 62 : compact ? 78 : 96} height={tight ? 69 : compact ? 87 : 107} style={[s.logoUnlock, { marginBottom: tight ? 8 : compact ? 14 : 22 }]} />
-        <Text style={[s.unlockTitle, compact ? s.unlockCompact : null, tight ? s.unlockTight : null]}>Your secret code is required to unlock 2Rays</Text>
-        <PinDots filled={pin.length} error={error} />
-        {error ? <Text style={[s.err, compact ? s.hintCompact : null]}>Wrong PIN — try again</Text> : <Text style={[s.hint, compact ? s.hintCompact : null]}> </Text>}
-        <View style={[s.pad, { marginTop: tight ? 0 : compact ? 4 : 10 }]}>
-          <Keypad
-            onDigit={(d) => setPin((p) => (p + d).slice(0, 4))}
-            onBackspace={() => setPin((p) => p.slice(0, -1))}
-            leftAux="FORGOT?"
-            leftAuxPress={forgot}
-            leftAuxLabel="Forgot PIN"
-          />
-        </View>
-      </ScrollView>
-    </SafeAreaView>
+    <PinLayout compact>
+      <RemitLogo width={176} height={196} style={styles.unlockLogo} />
+      <Text style={styles.unlockTitle}>Your secret code is required to unlock 2Rays Remit</Text>
+      <PinDots filled={pin.length} error={error} />
+      <Text style={styles.unlockHint}>{error ? 'Wrong PIN — try again' : ' '}</Text>
+      <Keypad onDigit={(digit) => setPin((current) => (current + digit).slice(0, 4))} onBackspace={() => setPin((current) => current.slice(0, -1))} leftAux="FORGOT?" leftAuxPress={forgot} leftAuxLabel="Forgot PIN" />
+    </PinLayout>
   );
 }
 
-const s = StyleSheet.create({
+const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.white },
-  content: { flexGrow: 1, alignItems: 'center', paddingHorizontal: 12 },
-  back: { position: 'absolute', top: 2, left: 14, minWidth: 48, minHeight: 48, justifyContent: 'center', paddingLeft: 8, zIndex: 1 },
-  backText: { fontFamily: fonts.bold, fontSize: 15, color: colors.blue },
-  logo: { marginBottom: 18 },
-  logoUnlock: { marginBottom: 22 },
-  title: { fontFamily: fonts.regular, fontSize: 29, color: '#1F1F1F', marginBottom: 30, textAlign: 'center' },
-  titleCompact: { fontSize: 25, marginBottom: 17 },
-  titleTight: { fontSize: 21, marginBottom: 10 },
-  unlockTitle: { fontFamily: fonts.regular, fontSize: 20, lineHeight: 27, textAlign: 'center', color: '#1F1F1F', marginHorizontal: 22, marginBottom: 28 },
-  unlockCompact: { fontSize: 18, lineHeight: 23, marginHorizontal: 16, marginBottom: 14 },
-  unlockTight: { fontSize: 16, lineHeight: 20, marginBottom: 8 },
-  hint: { fontFamily: fonts.regular, fontSize: 13.5, color: colors.grayBlue, marginTop: 14, marginBottom: 22, minHeight: 18, textAlign: 'center' },
-  hintCompact: { marginTop: 7, marginBottom: 10 },
-  err: { fontFamily: fonts.bold, fontSize: 13, color: colors.brandRed, marginTop: 14, marginBottom: 22, minHeight: 18, textAlign: 'center' },
-  pad: { alignSelf: 'stretch' },
+  content: { flexGrow: 1, alignItems: 'center', paddingHorizontal: 18, paddingTop: 26, paddingBottom: 12 },
+  contentCompact: { paddingTop: 34 },
+  back: { position: 'absolute', top: 6, left: 18, zIndex: 2, width: 48, height: 48, justifyContent: 'center' },
+  backText: { fontFamily: fonts.regular, color: '#111111', fontSize: 42, lineHeight: 42 },
+  logo: { marginBottom: 22 },
+  unlockLogo: { marginBottom: 18 },
+  title: { fontFamily: fonts.regular, fontSize: 25, lineHeight: 31, color: '#111111', textAlign: 'center', marginBottom: 30 },
+  hint: { minHeight: 20, marginTop: 15, marginBottom: 0, fontFamily: fonts.regular, fontSize: 13.5, color: colors.grayBlue, textAlign: 'center' },
+  unlockTitle: { maxWidth: 350, fontFamily: fonts.regular, fontSize: 20, lineHeight: 27, color: '#111111', textAlign: 'center', marginBottom: 26 },
+  unlockHint: { minHeight: 20, fontFamily: fonts.regular, fontSize: 13, color: colors.brandRed, marginTop: 12 },
+  errorText: { color: colors.brandRed },
 });

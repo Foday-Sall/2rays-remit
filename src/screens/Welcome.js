@@ -138,7 +138,7 @@ export default function Welcome() {
   return (
     <View style={styles.wrap}>
       <StatusBar barStyle="dark-content" backgroundColor={BG} />
-      <Animated.View style={[styles.grow, dynamic.top, logo]}>
+      <Animated.View style={[dynamic.top, logo]}>
         <RemitLogo width={dynamic.logo.width} height={dynamic.logo.height} style={styles.logoSelf} />
       </Animated.View>
       <Animated.View style={head}>

@@ -1,48 +1,163 @@
-import React from 'react';
-import { View, Text, StyleSheet, ScrollView, Pressable } from 'react-native';
+// Dashboard (home) — rebuilt to match the approved reference mockup
+// (864x1152 design space): royal-indigo hero with centered balance + inline
+// hide-eye, overlapping light-blue brand card, compact Send / Top Up circles,
+// clean activity rows without icon circles. Geometry scales with device
+// width: s(x) = x * width / 864.
+import React, { useMemo } from 'react';
+import { View, Text, StyleSheet, ScrollView, Pressable, StatusBar, useWindowDimensions } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
-import { SvgXml } from 'react-native-svg';
 import QuickActions from '../components/QuickActions';
 import TransactionRow from '../components/TransactionRow';
 import WIcon from '../components/Icon';
 import { EyeIcon, EyeOffIcon } from '../components/EyeIcon';
 import RemitLogo from '../components/RemitLogo';
 import { useStore } from '../store';
-import { colors, fonts } from '../theme';
+import { fonts } from '../theme';
 import useExchangeRate from '../lib/useExchangeRate';
 import { fmtGmd, fmtUsd } from '../lib/format';
-import transferArt from '../lib/custom/transfer_arrows_coins_stars';
+
+const HERO = '#4F40E2'; // measured from the reference hero
 
 export default function Dashboard() {
   const nav = useNavigation();
+  const { width } = useWindowDimensions();
   const { state, dispatch } = useStore();
   const { rate } = useExchangeRate();
   const validRate = Number(rate) > 0 ? Number(rate) : 74.75;
   const recent = state.txs.slice(0, 3);
   const usd = state.hideBalance ? '•••••' : fmtUsd(state.balance / validRate);
+
+  const S = useMemo(() => width / 864, [width]);
+  const s = (v) => v * S;
+  const F = (v, min) => Math.max(v * S, min == null ? 11 : min);
+
+  const st = useMemo(
+    () =>
+      StyleSheet.create({
+        safe: { flex: 1, backgroundColor: HERO },
+        scroll: { paddingBottom: s(28) },
+        hero: {
+          height: s(414),
+          backgroundColor: HERO,
+          paddingHorizontal: s(34),
+          paddingTop: s(30),
+        },
+        balanceRow: {
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'center',
+          marginTop: s(34),
+        },
+        balance: { fontFamily: fonts.black, fontSize: F(61, 24), color: '#FFFFFF' },
+        eye: { marginLeft: s(14), padding: s(4) },
+        rate: {
+          fontFamily: fonts.regular,
+          fontSize: F(25, 12.5),
+          color: '#D6D3FA',
+          marginTop: s(10),
+          textAlign: 'center',
+        },
+        body: {
+          backgroundColor: '#FFFFFF',
+          borderTopLeftRadius: s(40),
+          borderTopRightRadius: s(40),
+          paddingHorizontal: s(34),
+        },
+        promo: {
+          alignSelf: 'center',
+          width: s(528),
+          height: s(195),
+          marginTop: -s(100),
+          borderRadius: s(24),
+          borderWidth: 1,
+          borderColor: '#DCE6F2',
+          flexDirection: 'row',
+          alignItems: 'center',
+          paddingLeft: s(36),
+          shadowColor: '#26358A',
+          shadowOpacity: 0.1,
+          shadowRadius: 12,
+          shadowOffset: { width: 0, height: 6 },
+          elevation: 3,
+        },
+        promoCopy: { flex: 1, marginLeft: s(28) },
+        promoTitle: { fontFamily: fonts.black, color: '#14275E', fontSize: F(33, 16) },
+        promoSub: { fontFamily: fonts.regular, color: '#46506B', fontSize: F(22, 11.5), marginTop: s(5) },
+        activityHead: {
+          flexDirection: 'row',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          marginTop: s(34),
+          marginBottom: s(6),
+        },
+        sectionTitle: { fontFamily: fonts.black, color: '#14275E', fontSize: F(29, 14.5) },
+        seeAll: { fontFamily: fonts.bold, color: '#ADA7F8', fontSize: F(24, 12.5) },
+        line: { height: 1, backgroundColor: '#EFF2F6' },
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [width]
+  );
+
   return (
-    <SafeAreaView edges={['top']} style={styles.safe}>
-      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
-        <LinearGradient colors={['#4D42E8', '#4A38D8']} style={styles.hero}>
+    <SafeAreaView edges={['top']} style={st.safe}>
+      <StatusBar barStyle="light-content" backgroundColor={HERO} />
+      <ScrollView contentContainerStyle={st.scroll} showsVerticalScrollIndicator={false}>
+        <View style={st.hero}>
           <View style={styles.topline}>
-            <Pressable onPress={() => nav.navigate('Settings')} accessibilityRole="button" accessibilityLabel="Settings"><WIcon name="settings" size={27} color="#FFFFFF" /></Pressable>
-            <Pressable onPress={() => dispatch({ type: 'TOGGLE_HIDE' })} accessibilityRole="button" accessibilityLabel={state.hideBalance ? 'Show balance' : 'Hide balance'}>{state.hideBalance ? <EyeOffIcon size={24} color="#FFFFFF" /> : <EyeIcon size={24} color="#FFFFFF" />}</Pressable>
+            <Pressable
+              onPress={() => nav.navigate('Settings')}
+              hitSlop={12}
+              accessibilityRole="button"
+              accessibilityLabel="Settings"
+            >
+              <WIcon name="settings" size={s(42)} color="#FFFFFF" />
+            </Pressable>
           </View>
-          <Text style={styles.balance}>${usd} USD</Text>
-          <Text style={styles.rate}>≈ {fmtGmd(state.balance)} GMD  ·  1 USD = D {validRate.toFixed(2)}</Text>
-        </LinearGradient>
-        <View style={styles.body}>
-          <View style={styles.promo}>
-            <RemitLogo width={112} height={124} />
-            <View style={styles.promoCopy}><Text style={styles.promoTitle}>2Rays Remit</Text><Text style={styles.promoSub}>Send Money to The Gambia</Text></View>
-            <SvgXml xml={transferArt} width={150} height={82} style={styles.promoArt} />
+          <View style={st.balanceRow}>
+            <Text style={st.balance}>${usd} USD</Text>
+            <Pressable
+              style={st.eye}
+              onPress={() => dispatch({ type: 'TOGGLE_HIDE' })}
+              hitSlop={10}
+              accessibilityRole="button"
+              accessibilityLabel={state.hideBalance ? 'Show balance' : 'Hide balance'}
+            >
+              {state.hideBalance ? <EyeOffIcon size={s(42)} color="#FFFFFF" /> : <EyeIcon size={s(42)} color="#FFFFFF" />}
+            </Pressable>
           </View>
-          <QuickActions onAction={(key) => nav.navigate(key === 'send' ? 'SendMoney' : 'TopUp')} />
-          <View style={styles.activityHead}><Text style={styles.sectionTitle}>Recent activity</Text><Pressable onPress={() => nav.navigate('History')} accessibilityRole="button"><Text style={styles.seeAll}>See all</Text></Pressable></View>
-          <View style={styles.activityCard}>
-            {recent.map((tx, i) => <View key={tx.id}><TransactionRow tx={tx} compact onPress={() => nav.navigate('TransactionDetail', { transactionId: tx.id })} />{i < recent.length - 1 ? <View style={styles.line} /> : null}</View>)}
+          <Text style={st.rate}>
+            ≈ {fmtGmd(state.balance)} GMD  ·  1 USD = D {validRate.toFixed(2)}
+          </Text>
+        </View>
+        <View style={st.body}>
+          <LinearGradient
+            colors={['#F7FBFF', '#E4F1FD']}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={st.promo}
+          >
+            <RemitLogo width={s(110)} height={s(122)} />
+            <View style={st.promoCopy}>
+              <Text style={st.promoTitle}>2Rays Remit</Text>
+              <Text style={st.promoSub}>Send Money to The Gambia</Text>
+            </View>
+          </LinearGradient>
+          <QuickActions style={{ marginTop: s(49) }} onAction={(key) => nav.navigate(key === 'send' ? 'SendMoney' : 'TopUp')} />
+          <View style={st.activityHead}>
+            <Text style={st.sectionTitle}>Recent activity</Text>
+            <Pressable onPress={() => nav.navigate('History')} accessibilityRole="button" hitSlop={8}>
+              <Text style={st.seeAll}>See all</Text>
+            </Pressable>
+          </View>
+          <View>
+            {recent.map((tx, i) => (
+              <View key={tx.id}>
+                <TransactionRow tx={tx} compact onPress={() => nav.navigate('TransactionDetail', { transactionId: tx.id })} />
+                {i < recent.length - 1 ? <View style={st.line} /> : null}
+              </View>
+            ))}
           </View>
         </View>
       </ScrollView>
@@ -51,21 +166,5 @@ export default function Dashboard() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.white },
-  scroll: { paddingBottom: 28 },
-  hero: { height: 282, paddingHorizontal: 30, paddingTop: 16, alignItems: 'center' },
-  topline: { width: '100%', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  balance: { fontFamily: fonts.black, fontSize: 45, color: colors.white, marginTop: 38 },
-  rate: { fontFamily: fonts.regular, fontSize: 19, color: '#DCD9FF', marginTop: 12 },
-  body: { marginTop: -2, paddingHorizontal: 28, backgroundColor: colors.white, borderTopLeftRadius: 28, borderTopRightRadius: 28, minHeight: 620, paddingTop: 0 },
-  promo: { height: 164, marginTop: -100, borderRadius: 20, backgroundColor: '#EFF7FF', borderWidth: 1, borderColor: '#D4D9E4', flexDirection: 'row', alignItems: 'center', paddingHorizontal: 24, overflow: 'hidden', shadowColor: '#26358A', shadowOpacity: 0.13, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 5 },
-  promoCopy: { flex: 1, marginLeft: 12 },
-  promoTitle: { fontFamily: fonts.black, color: '#10225A', fontSize: 25 },
-  promoSub: { fontFamily: fonts.regular, color: '#3D475D', fontSize: 19, marginTop: 4 },
-  promoArt: { position: 'absolute', right: -28, top: 30, opacity: 0.16 },
-  activityHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 26, marginBottom: 8 },
-  sectionTitle: { fontFamily: fonts.black, color: '#10225A', fontSize: 20 },
-  seeAll: { fontFamily: fonts.bold, color: '#3C35A8', fontSize: 16 },
-  activityCard: { backgroundColor: colors.white },
-  line: { height: 1, backgroundColor: '#EDF0F4', marginLeft: 0 },
+  topline: { flexDirection: 'row', alignItems: 'center' },
 });

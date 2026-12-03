@@ -8,7 +8,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import WIcon from '../components/Icon';
 import ProviderLogo from '../components/ProviderLogo';
 import { useStore } from '../store';
-import { colors, fonts } from '../theme';
+import { colors, fonts, GMD_PER_USD } from '../theme';
 import { WALLETS } from '../lib/providers';
 
 const CHANNELS = [
@@ -19,7 +19,7 @@ const CHANNELS = [
 
 export default function TopUp() {
   const nav = useNavigation();
-  const { dispatch } = useStore();
+  const { state, dispatch } = useStore();
 
   const topUp = (opt) => {
     Alert.alert(
@@ -30,13 +30,23 @@ export default function TopUp() {
         {
           text: 'Add D 5,000',
           onPress: () => {
+            const createdAt = new Date();
             const tx = {
-              id: 'tx' + Date.now(),
+              id: `tx${createdAt.getTime()}`,
+              reference: `2R-${createdAt.getTime().toString(36).toUpperCase()}`,
               type: 'topup',
               title: 'Top Up Dalasi Wallet',
+              contactName: state.profile?.name || '2Rays wallet',
+              contactPhone: state.profile?.phone || '',
               provider: opt.title,
               amount: 5000,
-              date: new Date().toISOString(),
+              amountGmd: 5000,
+              amountUsd: 5000 / GMD_PER_USD,
+              exchangeRate: GMD_PER_USD,
+              feeGmd: 0,
+              balanceAfterGmd: +(state.balance + 5000).toFixed(2),
+              status: 'Completed',
+              date: createdAt.toISOString(),
             };
             dispatch({ type: 'ADD_TX', tx, delta: 5000 });
             nav.goBack();

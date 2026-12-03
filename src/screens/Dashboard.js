@@ -53,7 +53,7 @@ export default function Dashboard() {
         <View style={styles.activityCard}>
           {recent.length ? recent.map((tx, i) => (
             <View key={tx.id}>
-              <TransactionRow tx={tx} compact />
+              <TransactionRow tx={tx} compact onPress={() => nav.navigate('TransactionDetail', { transactionId: tx.id })} />
               {i < recent.length - 1 ? <View style={styles.hairline} /> : null}
             </View>
           )) : (

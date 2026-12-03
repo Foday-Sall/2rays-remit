@@ -1,61 +1,45 @@
-// Borderless numeric keypad, exactly as the 2Rays PIN reference screen:
-// 3x4 grid, plain glyphs on white (no circles, no ripples), generous
-// spacing, "FORGOT?" style aux button bottom-left, dark backspace bottom-right.
+// Responsive borderless numeric keypad for create, confirm and unlock PIN screens.
 import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, Text, Pressable, StyleSheet, useWindowDimensions } from 'react-native';
 import WIcon from './Icon';
 import { colors, fonts } from '../theme';
 
-const CELL = 84;
-
 export default function Keypad({ onDigit, onBackspace, leftAux, leftAuxPress, leftAuxLabel }) {
+  const { width, height } = useWindowDimensions();
+  const cellWidth = Math.max(48, Math.min(84, (width - 32) / 3));
+  const cellHeight = Math.max(48, Math.min(76, Math.floor((height - 340) / 5)));
+  const digitSize = Math.max(24, Math.min(34, Math.round(cellHeight * 0.45)));
+  const backspaceSize = Math.max(22, Math.min(30, Math.round(cellHeight * 0.4)));
+  const cellSize = { width: cellWidth, height: cellHeight, minWidth: 48, minHeight: 48 };
+  const digitStyle = { fontSize: digitSize };
   const rows = [[1, 2, 3], [4, 5, 6], [7, 8, 9]];
+
+  const renderKey = (key, label, onPress, child) => (
+    <Pressable
+      key={key}
+      style={({ pressed }) => [styles.cell, cellSize, pressed ? styles.pressed : null]}
+      onPress={onPress}
+      android_ripple={{ color: '#EAF0F8', borderless: true }}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+    >
+      {child}
+    </Pressable>
+  );
+
   return (
     <View style={styles.grid}>
       {rows.map((row) => (
         <View key={row.join()} style={styles.row}>
-          {row.map((d) => (
-            <TouchableOpacity
-              key={d}
-              style={styles.cell}
-              activeOpacity={0.4}
-              onPress={() => onDigit(String(d))}
-              accessibilityLabel={`Digit ${d}`}
-            >
-              <Text style={styles.digit}>{d}</Text>
-            </TouchableOpacity>
-          ))}
+          {row.map((digit) => renderKey(digit, `Digit ${digit}`, () => onDigit(String(digit)), <Text style={[styles.digit, digitStyle]}>{digit}</Text>))}
         </View>
       ))}
       <View style={styles.row}>
-        {leftAux ? (
-          <TouchableOpacity
-            style={styles.cell}
-            activeOpacity={0.4}
-            onPress={leftAuxPress}
-            accessibilityLabel={leftAuxLabel || 'Keypad auxiliary action'}
-          >
-            <Text style={styles.aux}>{leftAux}</Text>
-          </TouchableOpacity>
-        ) : (
-          <View style={styles.cell} />
-        )}
-        <TouchableOpacity
-          style={styles.cell}
-          activeOpacity={0.4}
-          onPress={() => onDigit('0')}
-          accessibilityLabel="Digit 0"
-        >
-          <Text style={styles.digit}>0</Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={styles.cell}
-          activeOpacity={0.4}
-          onPress={onBackspace}
-          accessibilityLabel="Backspace"
-        >
-          <WIcon name="backspace" size={30} color="#111111" />
-        </TouchableOpacity>
+        {leftAux
+          ? renderKey('aux', leftAuxLabel || 'Keypad auxiliary action', leftAuxPress, <Text style={[styles.aux, { fontSize: Math.max(12, Math.min(15, digitSize * 0.44)) }]}>{leftAux}</Text>)
+          : <View style={[styles.cell, cellSize]} accessible={false} />}
+        {renderKey('zero', 'Digit 0', () => onDigit('0'), <Text style={[styles.digit, digitStyle]}>0</Text>)}
+        {renderKey('backspace', 'Backspace', onBackspace, <WIcon name="backspace" size={backspaceSize} color="#111111" />)}
       </View>
     </View>
   );
@@ -64,16 +48,8 @@ export default function Keypad({ onDigit, onBackspace, leftAux, leftAuxPress, le
 const styles = StyleSheet.create({
   grid: { alignSelf: 'stretch' },
   row: { flexDirection: 'row', justifyContent: 'center' },
-  cell: { width: CELL, height: 76, alignItems: 'center', justifyContent: 'center' },
-  digit: {
-    fontFamily: fonts.regular,
-    fontSize: 34,
-    color: colors.inkDark,
-  },
-  aux: {
-    fontFamily: fonts.bold,
-    fontSize: 15,
-    color: '#111111',
-    letterSpacing: 0.4,
-  },
+  cell: { alignItems: 'center', justifyContent: 'center', borderRadius: 12 },
+  digit: { fontFamily: fonts.regular, color: colors.inkDark },
+  aux: { fontFamily: fonts.bold, color: '#111111', letterSpacing: 0.4 },
+  pressed: { opacity: 0.55 },
 });

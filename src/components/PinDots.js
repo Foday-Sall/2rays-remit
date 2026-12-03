@@ -1,12 +1,11 @@
 // PIN entry indicator: 4 circles. Empty = light blue (PIN reference),
 // filled = brand blue. Optional error shake.
 import React, { useEffect, useRef } from 'react';
-import { View, Animated, StyleSheet, Dimensions } from 'react-native';
+import { View, Animated, StyleSheet, useWindowDimensions } from 'react-native';
 import { colors } from '../theme';
 
-const W = Dimensions.get('window').width;
-
 export default function PinDots({ count = 4, filled = 0, error = false }) {
+  const { width } = useWindowDimensions();
   const shake = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
@@ -22,7 +21,7 @@ export default function PinDots({ count = 4, filled = 0, error = false }) {
 
   const translateX = shake.interpolate({
     inputRange: [-1, 0, 1],
-    outputRange: [Math.min(10, W * 0.025), 0, -Math.min(10, W * 0.025)],
+    outputRange: [Math.min(10, width * 0.025), 0, -Math.min(10, width * 0.025)],
   });
 
   return (

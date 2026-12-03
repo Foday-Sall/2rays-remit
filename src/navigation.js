@@ -16,6 +16,7 @@ import TopUp from './screens/TopUp';
 import Bank from './screens/Bank';
 import Wallets from './screens/Wallets';
 import History from './screens/History';
+import TransactionDetail from './screens/TransactionDetail';
 import Settings from './screens/Profile';
 import { colors } from './theme';
 
@@ -50,6 +51,7 @@ export default function Nav() {
         <Stack.Screen name="TopUp" component={TopUp} />
         <Stack.Screen name="Bank" component={Bank} />
         <Stack.Screen name="History" component={History} />
+        <Stack.Screen name="TransactionDetail" component={TransactionDetail} />
         <Stack.Screen name="Settings" component={Settings} />
       </Stack.Navigator>
     </NavigationContainer>

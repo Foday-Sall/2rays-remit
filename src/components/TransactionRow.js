@@ -2,7 +2,7 @@
 // two-line title + gray date, right-aligned amount (negative brand blue /
 // positive green).
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, Pressable } from 'react-native';
 import WIcon from './Icon';
 import { colors, fonts } from '../theme';
 import { fmtGmd, fmtTxDate } from '../lib/format';
@@ -11,7 +11,7 @@ const ICONS = {
   send: { icon: 'airplane', bg: colors.periwinkle, tint: colors.blue },
   topup: { icon: 'arrowdown', bg: colors.paleGreen, tint: colors.positive },
   bank: { icon: 'bank', bg: colors.paleRed, tint: colors.brandRed },
-  wallet: { icon: 'wallet', bg: colors.paleCyan, tint: colors.cyanText },
+  wallet: { icon: 'airplane', bg: colors.periwinkle, tint: colors.blue },
 };
 
 export default function TransactionRow({ tx, compact = false, onPress }) {
@@ -25,7 +25,6 @@ export default function TransactionRow({ tx, compact = false, onPress }) {
       <View style={styles.mid}>
         <Text style={styles.title} numberOfLines={2}>
           {tx.title}
-          {tx.provider ? ` (${tx.provider})` : ''}
         </Text>
         <Text style={styles.date}>{fmtTxDate(tx.date)}</Text>
       </View>
@@ -36,14 +35,21 @@ export default function TransactionRow({ tx, compact = false, onPress }) {
   );
   if (!onPress) return Body;
   return (
-    <TouchableOpacity onPress={onPress} activeOpacity={0.7}>
+    <Pressable
+      onPress={onPress}
+      style={({ pressed }) => pressed ? styles.pressed : null}
+      android_ripple={{ color: '#EAF0F8' }}
+      accessibilityRole="button"
+      accessibilityLabel={`View receipt: ${tx.title}, ${fmtGmd(tx.amount)}`}
+    >
       {Body}
-    </TouchableOpacity>
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   wrap: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12, paddingHorizontal: 14 },
+  pressed: { opacity: 0.72 },
   circle: {
     width: 48,
     height: 48,

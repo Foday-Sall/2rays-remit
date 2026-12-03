@@ -6,7 +6,7 @@ import WIcon from '../components/Icon';
 import ProviderLogo from '../components/ProviderLogo';
 import PrimaryButton from '../components/PrimaryButton';
 import { useStore } from '../store';
-import { colors, fonts, FEE_GMD } from '../theme';
+import { colors, fonts, FEE_GMD, GMD_PER_USD } from '../theme';
 import { fmtGmd, fmtUsd } from '../lib/format';
 import { BANK_LOGOS } from '../lib/providers';
 
@@ -23,13 +23,24 @@ export default function ConfirmSend() {
       Alert.alert('Not enough balance', `Your balance is ${fmtGmd(state.balance)}. Top up first.`);
       return;
     }
+    const createdAt = new Date();
+    const txId = `tx${createdAt.getTime()}`;
     const tx = {
-      id: 'tx' + Date.now(),
-      type: wallet ? 'wallet' : 'send',
+      id: txId,
+      reference: `2R-${createdAt.getTime().toString(36).toUpperCase()}`,
+      type: wallet ? 'wallet' : bank ? 'bank' : 'send',
       title: `Sent to ${contact.name}`,
+      contactName: contact.name,
+      contactPhone: contact.phone || '',
       provider: payoutName,
       amount: -amount,
-      date: new Date().toISOString(),
+      amountGmd: amount,
+      amountUsd: Number(amountUsd) || amount / (Number(rate) || GMD_PER_USD),
+      exchangeRate: Number(rate) || GMD_PER_USD,
+      feeGmd: FEE_GMD,
+      balanceAfterGmd: Math.max(0, +(state.balance - total).toFixed(2)),
+      status: 'Completed',
+      date: createdAt.toISOString(),
     };
     dispatch({ type: 'ADD_TX', tx, delta: -total });
     nav.replace('Sending', { contact, amount, amountUsd, rate, wallet, bank });

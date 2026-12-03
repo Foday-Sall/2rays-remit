@@ -36,7 +36,7 @@ export default function History() {
             <View style={styles.card}>
               {g.items.map((tx, i) => (
                 <View key={tx.id}>
-                  <TransactionRow tx={tx} />
+                  <TransactionRow tx={tx} onPress={() => nav.navigate('TransactionDetail', { transactionId: tx.id })} />
                   {i < g.items.length - 1 ? <View style={styles.hairline} /> : null}
                 </View>
               ))}

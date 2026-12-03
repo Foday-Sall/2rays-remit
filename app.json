@@ -7,8 +7,6 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "splash": {
-      "image": "./assets/splash-icon.png",
-      "resizeMode": "contain",
       "backgroundColor": "#FFFFFF"
     },
     "android": {
@@ -18,9 +16,15 @@
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#FFFFFF"
       },
-      "permissions": ["VIBRATE"]
+      "permissions": ["VIBRATE", "READ_CONTACTS"]
     },
     "plugins": [
+      [
+        "expo-contacts",
+        {
+          "contactsPermission": "Allow 2Rays to access your contacts so you can choose a recipient."
+        }
+      ],
       [
         "expo-build-properties",
         {

@@ -50,7 +50,18 @@ export default function Profile() {
   return (
     <SafeAreaView edges={['top']} style={styles.safe}>
       <ScrollView contentContainerStyle={styles.scroll}>
-        <Text style={styles.title}>Profile</Text>
+        <View style={styles.header}>
+          <TouchableOpacity
+            style={styles.backButton}
+            activeOpacity={0.7}
+            onPress={() => nav.goBack()}
+            accessibilityRole="button"
+            accessibilityLabel="Back to Home"
+          >
+            <WIcon name="back" size={22} color={colors.ink} />
+          </TouchableOpacity>
+          <Text style={styles.title}>Settings</Text>
+        </View>
 
         <View style={styles.card}>
           <View style={styles.avatar}>
@@ -62,7 +73,7 @@ export default function Profile() {
             <Logo width={64} showWord={false} />
             <View>
               <Text style={styles.chipTitle}>2Rays wallet</Text>
-              <Text style={styles.chipSub}>Gambia → USA corridor · GMD</Text>
+              <Text style={styles.chipSub}>Gambian payout wallet · GMD</Text>
             </View>
           </View>
         </View>
@@ -83,7 +94,9 @@ export default function Profile() {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   scroll: { paddingHorizontal: 20, paddingTop: 16, paddingBottom: 28 },
-  title: { fontFamily: fonts.black, fontSize: 24, color: colors.ink, marginBottom: 14 },
+  header: { flexDirection: 'row', alignItems: 'center', marginBottom: 14 },
+  backButton: { width: 48, height: 48, alignItems: 'flex-start', justifyContent: 'center', marginRight: 4 },
+  title: { fontFamily: fonts.black, fontSize: 24, color: colors.ink },
   card: {
     backgroundColor: colors.white,
     borderRadius: 24,

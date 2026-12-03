@@ -1,34 +1,29 @@
-// Quick actions (dashboard reference): four pastel circles with tinted
-// icons and bold blue labels — Send / Wallets / Top Up / Bank.
-// Pressable + ripple (Android) / opacity (iOS) for touch feedback.
 import React from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
-import WIcon from './Icon';
+import { SvgXml } from 'react-native-svg';
+import sendIcon from '../lib/custom/sendIcon';
+import creditIcon from '../lib/custom/creditIcon';
 import { colors, fonts } from '../theme';
 
 const ACTIONS = [
-  { key: 'send', label: 'Send', icon: 'airplane', bg: colors.periwinkle, tint: colors.blue },
-  { key: 'wallets', label: 'Wallets', icon: 'wallet', bg: colors.paleCyan, tint: colors.cyanText },
-  { key: 'topup', label: 'Top Up', icon: 'savings', bg: colors.paleYellow, tint: colors.orange },
-  { key: 'bank', label: 'Bank', icon: 'bank', bg: colors.paleRed, tint: colors.brandRed },
+  { key: 'send', label: 'Send', icon: sendIcon },
+  { key: 'topup', label: 'Top Up', icon: creditIcon },
 ];
 
 export default function QuickActions({ onAction }) {
   return (
     <View style={styles.row}>
-      {ACTIONS.map((a) => (
+      {ACTIONS.map((action) => (
         <Pressable
-          key={a.key}
-          style={({ pressed }) => [styles.item, pressed ? styles.itemPressed : null]}
-          android_ripple={{ color: '#E4EDFB', borderless: true, radius: 36 }}
-          onPress={() => onAction(a.key)}
+          key={action.key}
+          style={({ pressed }) => [styles.item, pressed ? styles.pressed : null]}
+          onPress={() => onAction(action.key)}
+          android_ripple={{ color: '#E4EDFB', borderless: false }}
           accessibilityRole="button"
-          accessibilityLabel={a.label}
+          accessibilityLabel={action.label}
         >
-          <View style={[styles.circle, { backgroundColor: a.bg }]}>
-            <WIcon name={a.icon} size={26} color={a.tint} />
-          </View>
-          <Text style={styles.label}>{a.label}</Text>
+          <SvgXml xml={action.icon} width={54} height={54} />
+          <Text style={styles.label}>{action.label}</Text>
         </Pressable>
       ))}
     </View>
@@ -36,15 +31,8 @@ export default function QuickActions({ onAction }) {
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', justifyContent: 'space-evenly', marginTop: 24, marginBottom: 8 },
-  item: { alignItems: 'center', minWidth: 72, paddingVertical: 4 },
-  itemPressed: { opacity: 0.75, transform: [{ scale: 0.97 }] },
-  circle: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  label: { fontFamily: fonts.bold, fontSize: 14.5, color: colors.blue, marginTop: 10 },
+  row: { flexDirection: 'row', gap: 12, marginTop: 18, marginBottom: 2 },
+  item: { flex: 1, minHeight: 94, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, backgroundColor: colors.white, borderRadius: 20, borderWidth: 1, borderColor: colors.hairline, elevation: 2, shadowColor: '#18316B', shadowOpacity: 0.05, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, overflow: 'hidden' },
+  pressed: { opacity: 0.78 },
+  label: { color: colors.ink, fontFamily: fonts.bold, fontSize: 17, marginLeft: 12 },
 });

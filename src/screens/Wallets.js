@@ -1,176 +1,218 @@
-// Send to wallet or bank — the money-sending options hub for The Gambia:
-// official wallet logos (Wave, QMoney, Nafa, Afrimoney) as the primary
-// payout methods, plus bank-account delivery. Picking a wallet reveals the
-// recipient's Gambian number field; leaving it empty uses the demo number.
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, TextInput, ScrollView, Pressable, KeyboardAvoidingView, Platform } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { SvgXml } from 'react-native-svg';
 import WIcon from '../components/Icon';
 import ProviderLogo from '../components/ProviderLogo';
 import PrimaryButton from '../components/PrimaryButton';
+import bankIcon from '../lib/custom/bankIcon';
 import { colors, fonts } from '../theme';
-import { WALLETS, BANK_LOGOS, DEMO_GM_NUMBER } from '../lib/providers';
+import { WALLETS, BANK_LOGOS } from '../lib/providers';
 import { BANKS } from '../lib/contacts';
 import { maskGmPhone } from '../lib/format';
+import { isGambianPhone, phoneDigits } from '../lib/phone';
 
 export default function Wallets() {
   const nav = useNavigation();
   const route = useRoute();
-  const [selectedId, setSelectedId] = useState(route.params?.wallet || null);
-  const [number, setNumber] = useState('');
-  const selected = WALLETS.find((w) => w.id === selectedId) || null;
+  const contact = route.params?.contact || { name: 'New recipient', phone: '' };
+  const [method, setMethod] = useState('');
+  const [bankId, setBankId] = useState('');
+  const [localNumber, setLocalNumber] = useState('');
+  const [accountNumber, setAccountNumber] = useState('');
+  const wallet = WALLETS.find((item) => item.id === method) || null;
+  const bank = BANKS.find((item) => item.id === bankId) || null;
 
-  const sendToWallet = () => {
-    const digits = number.replace(/\D/g, '') || DEMO_GM_NUMBER;
-    nav.navigate('Amount', {
-      wallet: selected,
-      contact: {
-        name: `${selected.name} wallet`,
-        phone: '+220' + digits,
-        city: 'The Gambia',
-        provider: selected.name,
-      },
-    });
+  useEffect(() => {
+    if (!isGambianPhone(contact.phone)) {
+      setLocalNumber('');
+      return;
+    }
+    const digits = phoneDigits(contact.phone);
+    setLocalNumber(digits.length === 7 ? digits : digits.slice(3));
+  }, [contact.id, contact.phone]);
+
+  const canContinue = wallet
+    ? localNumber.replace(/\D/g, '').length === 7
+    : method === 'bank' && bank && accountNumber.trim().length >= 4;
+
+  const continueToAmount = () => {
+    if (!canContinue) return;
+    const recipient = wallet
+      ? { ...contact, phone: `+220${localNumber.replace(/\D/g, '')}`, provider: wallet.name, country: 'The Gambia' }
+      : { ...contact, phone: accountNumber.trim(), provider: bank.name, country: 'The Gambia', accountNumber: accountNumber.trim() };
+    nav.navigate('Amount', { contact: recipient, wallet, bank });
   };
 
-  const sendToBank = (bank) => {
-    nav.navigate('Amount', {
-      bank,
-      contact: {
-        name: `${bank.name} account`,
-        phone: '+220 ····4521',
-        city: 'The Gambia',
-        provider: bank.name,
-      },
-    });
+  const chooseMethod = (key) => {
+    setMethod((current) => current === key ? '' : key);
+    if (key !== 'bank') setBankId('');
   };
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <SafeAreaView edges={['top']} style={styles.safe}>
-        <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
+    <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <SafeAreaView edges={['top', 'bottom']} style={styles.safe}>
+        <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
           <View style={styles.header}>
-            <Pressable style={styles.back} onPress={() => nav.goBack()} hitSlop={{ top: 14, bottom: 14, left: 14, right: 14 }} accessibilityLabel="Back">
-              <WIcon name="back" size={24} color={colors.ink} />
+            <Pressable style={styles.back} onPress={() => nav.goBack()} accessibilityRole="button" accessibilityLabel="Back">
+              <WIcon name="back" size={22} color={colors.ink} />
             </Pressable>
-            <Text style={styles.title}>Send to wallet</Text>
+            <Text style={styles.title}>How should they receive it?</Text>
           </View>
-          <Text style={styles.sub}>Deliver dalasi instantly to mobile wallets{"\n"}and bank accounts across The Gambia.</Text>
+          <View style={styles.stepRow}>
+            <Text style={styles.step}>STEP 2 OF 3</Text>
+            <View style={styles.stepTrack}><View style={styles.stepFill} /></View>
+          </View>
 
-          <Text style={styles.section}>Mobile wallets</Text>
-          {WALLETS.map((w) => {
-            const active = w.id === selectedId;
-            return (
-              <Pressable
-                key={w.id}
-                style={({ pressed }) => [styles.card, active ? styles.cardActive : null, pressed && !active ? styles.cardPressed : null]}
-                android_ripple={{ color: '#E4EDFB', borderless: false }}
-                onPress={() => setSelectedId(active ? null : w.id)}
-                accessibilityRole="button"
-                accessibilityLabel={`Send to a ${w.name} wallet`}
-                accessibilityState={{ selected: active }}
-              >
-                <ProviderLogo xml={w.svg} size={52} />
-                <View style={styles.mid}>
-                  <Text style={styles.cardTitle}>{w.name}</Text>
-                  <Text style={styles.cardSub}>{w.note}</Text>
-                </View>
-                <WIcon name={active ? 'checkcircle' : 'chevron'} size={22} color={active ? colors.blue : colors.grayBlue} />
-              </Pressable>
-            );
-          })}
-
-          <Text style={styles.section}>Bank accounts</Text>
-          {BANKS.map((b) => (
-            <Pressable
-              key={b.id}
-              style={({ pressed }) => [styles.card, pressed ? styles.cardPressed : null]}
-              android_ripple={{ color: '#E4EDFB', borderless: false }}
-              onPress={() => sendToBank(b)}
-              accessibilityRole="button"
-              accessibilityLabel={`Send to a ${b.name} account`}
-            >
-              <ProviderLogo xml={BANK_LOGOS[b.svg]} w={84} h={44} />
-              <View style={styles.mid}>
-                <Text style={styles.cardTitle}>{b.name}</Text>
-                <Text style={styles.cardSub}>Deposit to their bank account</Text>
-              </View>
-              <WIcon name="chevron" size={22} color={colors.grayBlue} />
-            </Pressable>
-          ))}
-        </ScrollView>
-
-        {selected ? (
-          <View style={styles.footer}>
-            <Text style={styles.numberLabel}>Recipient's {selected.name} number</Text>
-            <View style={styles.numberRow}>
-              <Text style={styles.dialCode}>+220</Text>
-              <TextInput
-                style={styles.numberInput}
-                placeholder="76 555 013"
-                placeholderTextColor="#B9C6DC"
-                value={number}
-                onChangeText={(t) => setNumber(maskGmPhone(t.replace(/\D/g, '')))}
-                keyboardType="phone-pad"
-                maxLength={11}
-                accessibilityLabel={`Recipient's ${selected.name} number in The Gambia`}
-              />
+          <View style={styles.recipient}>
+            <View style={styles.recipientAvatar}><WIcon name="person" size={22} color={colors.blue} /></View>
+            <View style={styles.recipientInfo}>
+              <Text style={styles.recipientLabel}>Sending to</Text>
+              <Text style={styles.recipientName} numberOfLines={1}>{contact.name}</Text>
             </View>
-            <Text style={styles.demoHint}>Demo — leave empty to send to {maskGmPhone(DEMO_GM_NUMBER)}</Text>
-            <PrimaryButton style={styles.continue} label="Continue" onPress={sendToWallet} />
+            <WIcon name="checkcircle" size={22} color={colors.positive} />
           </View>
-        ) : null}
+
+          <Text style={styles.section}>Mobile money</Text>
+          <View style={styles.grid}>
+            {WALLETS.map((item) => {
+              const active = method === item.id;
+              return (
+                <Pressable
+                  key={item.id}
+                  style={({ pressed }) => [styles.methodCard, active ? styles.activeCard : null, pressed ? styles.pressed : null]}
+                  onPress={() => chooseMethod(item.id)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Pay out with ${item.name}`}
+                  accessibilityState={{ selected: active }}
+                >
+                  <ProviderLogo xml={item.svg} size={44} radius={16} />
+                  <View style={styles.methodText}>
+                    <Text style={styles.methodName}>{item.name}</Text>
+                    <Text style={styles.methodSub} numberOfLines={1}>Mobile wallet</Text>
+                  </View>
+                  <WIcon name={active ? 'checkcircle' : 'chevron'} size={19} color={active ? colors.blue : colors.grayBlue} />
+                </Pressable>
+              );
+            })}
+            <Pressable
+              style={({ pressed }) => [styles.methodCard, method === 'bank' ? styles.activeCard : null, pressed ? styles.pressed : null]}
+              onPress={() => chooseMethod('bank')}
+              accessibilityRole="button"
+              accessibilityLabel="Pay out to a bank account"
+              accessibilityState={{ selected: method === 'bank' }}
+            >
+              <SvgXml xml={bankIcon} width={44} height={44} />
+              <View style={styles.methodText}>
+                <Text style={styles.methodName}>Bank</Text>
+                <Text style={styles.methodSub} numberOfLines={1}>Bank account</Text>
+              </View>
+              <WIcon name={method === 'bank' ? 'checkcircle' : 'chevron'} size={19} color={method === 'bank' ? colors.blue : colors.grayBlue} />
+            </Pressable>
+          </View>
+
+          {wallet ? (
+            <View style={styles.destination}>
+              <Text style={styles.section}>Recipient's {wallet.name} number</Text>
+              <Text style={styles.helper}>Enter a Gambian mobile number to receive the transfer.</Text>
+              <View style={styles.numberRow}>
+                <Text style={styles.dialCode}>+220</Text>
+                <TextInput
+                  style={styles.numberInput}
+                  value={maskGmPhone(localNumber)}
+                  onChangeText={(value) => setLocalNumber(value.replace(/\D/g, '').slice(0, 7))}
+                  placeholder="76 555 013"
+                  placeholderTextColor="#A0ACC0"
+                  keyboardType="phone-pad"
+                  maxLength={11}
+                  accessibilityLabel={`${wallet.name} recipient phone number`}
+                />
+              </View>
+            </View>
+          ) : method === 'bank' ? (
+            <View style={styles.destination}>
+              <Text style={styles.section}>Choose a Gambian bank</Text>
+              <View style={styles.bankList}>
+                {BANKS.map((item) => {
+                  const active = bankId === item.id;
+                  return (
+                    <Pressable
+                      key={item.id}
+                      style={({ pressed }) => [styles.bankCard, active ? styles.activeBank : null, pressed ? styles.pressed : null]}
+                      onPress={() => setBankId(item.id)}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Select ${item.name}`}
+                      accessibilityState={{ selected: active }}
+                    >
+                      <ProviderLogo xml={BANK_LOGOS[item.svg]} size={40} radius={13} />
+                      <Text style={styles.bankName}>{item.name}</Text>
+                      {active ? <WIcon name="checkcircle" size={18} color={colors.blue} /> : null}
+                    </Pressable>
+                  );
+                })}
+              </View>
+              {bank ? (
+                <>
+                  <Text style={[styles.section, styles.accountTitle]}>{bank.name} account number</Text>
+                  <TextInput
+                    style={styles.accountInput}
+                    value={accountNumber}
+                    onChangeText={setAccountNumber}
+                    placeholder="Enter account number"
+                    placeholderTextColor="#A0ACC0"
+                    keyboardType="number-pad"
+                    accessibilityLabel={`${bank.name} bank account number`}
+                  />
+                </>
+              ) : null}
+            </View>
+          ) : null}
+          <Text style={styles.note}>Transfers are estimates in this demo. No real money moves.</Text>
+        </ScrollView>
+        <View style={styles.footer}>
+          <PrimaryButton label="Continue to amount" disabled={!canContinue} onPress={continueToAmount} />
+        </View>
       </SafeAreaView>
     </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
+  flex: { flex: 1 },
   safe: { flex: 1, backgroundColor: colors.white },
-  scroll: { paddingHorizontal: 20, paddingBottom: 24 },
-  header: { flexDirection: 'row', alignItems: 'center', marginTop: 10, marginBottom: 12 },
-  back: { marginRight: 12 },
-  title: { fontFamily: fonts.black, fontSize: 24, color: colors.ink },
-  sub: { fontFamily: fonts.regular, fontSize: 14, color: colors.grayBlue, lineHeight: 20, marginBottom: 8 },
-  section: { fontFamily: fonts.bold, fontSize: 18, color: colors.ink, marginTop: 24, marginBottom: 12 },
-  card: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: colors.bg,
-    borderRadius: 20,
-    borderWidth: 1.5,
-    borderColor: 'transparent',
-    padding: 16,
-    marginBottom: 12,
-    minHeight: 84,
-  },
-  cardActive: { backgroundColor: '#F0F6FF', borderColor: colors.blue },
-  cardPressed: { opacity: 0.8 },
-  mid: { flex: 1, marginLeft: 14, marginRight: 8 },
-  cardTitle: { fontFamily: fonts.bold, fontSize: 16, color: colors.ink },
-  cardSub: { fontFamily: fonts.regular, fontSize: 13, color: colors.grayBlue, marginTop: 3 },
-  footer: {
-    paddingHorizontal: 20,
-    paddingTop: 12,
-    paddingBottom: 16,
-    borderTopWidth: 1,
-    borderTopColor: colors.hairline,
-    backgroundColor: colors.white,
-  },
-  numberLabel: { fontFamily: fonts.bold, fontSize: 14, color: colors.ink, marginBottom: 8 },
-  numberRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: colors.bg,
-    borderRadius: 14,
-    borderWidth: 1.5,
-    borderColor: colors.cyan,
-    paddingHorizontal: 14,
-    height: 52,
-  },
-  dialCode: { fontFamily: fonts.bold, fontSize: 16, color: colors.grayBlue, marginRight: 10 },
+  scroll: { paddingHorizontal: 20, paddingBottom: 20 },
+  header: { flexDirection: 'row', alignItems: 'center', marginTop: 8 },
+  back: { width: 46, height: 48, alignItems: 'flex-start', justifyContent: 'center' },
+  title: { flex: 1, fontFamily: fonts.black, fontSize: 21, color: colors.ink },
+  stepRow: { flexDirection: 'row', alignItems: 'center', marginTop: 5, marginBottom: 19 },
+  step: { fontFamily: fonts.bold, fontSize: 11, color: colors.blue, letterSpacing: 0.8, marginRight: 12 },
+  stepTrack: { flex: 1, height: 4, borderRadius: 4, backgroundColor: colors.hairline, overflow: 'hidden' },
+  stepFill: { width: '66%', height: '100%', backgroundColor: colors.blue, borderRadius: 4 },
+  recipient: { flexDirection: 'row', alignItems: 'center', minHeight: 70, borderRadius: 18, backgroundColor: colors.bg, paddingHorizontal: 14, marginBottom: 22 },
+  recipientAvatar: { width: 42, height: 42, borderRadius: 15, backgroundColor: colors.periwinkle, alignItems: 'center', justifyContent: 'center' },
+  recipientInfo: { flex: 1, marginLeft: 12 },
+  recipientLabel: { fontFamily: fonts.regular, fontSize: 12, color: colors.grayBlue },
+  recipientName: { fontFamily: fonts.bold, fontSize: 15, color: colors.ink, marginTop: 2 },
+  section: { fontFamily: fonts.black, fontSize: 17, color: colors.ink, marginBottom: 10 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 10 },
+  methodCard: { width: '48.5%', minHeight: 74, flexDirection: 'row', alignItems: 'center', backgroundColor: colors.white, borderWidth: 1, borderColor: colors.hairline, borderRadius: 19, paddingHorizontal: 9, elevation: 1, shadowColor: '#16316D', shadowOpacity: 0.04, shadowRadius: 6, shadowOffset: { width: 0, height: 2 } },
+  activeCard: { backgroundColor: '#F3F6FF', borderColor: colors.blue, borderWidth: 1.5 },
+  pressed: { opacity: 0.75 },
+  methodText: { flex: 1, marginLeft: 8, marginRight: 3 },
+  methodName: { fontFamily: fonts.bold, fontSize: 13, color: colors.ink },
+  methodSub: { fontFamily: fonts.regular, fontSize: 11, color: colors.grayBlue, marginTop: 2 },
+  destination: { marginTop: 22 },
+  helper: { fontFamily: fonts.regular, fontSize: 13, color: colors.grayBlue, marginTop: -5, marginBottom: 10 },
+  numberRow: { height: 54, borderRadius: 16, borderWidth: 1, borderColor: colors.hairline, backgroundColor: colors.bg, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14 },
+  dialCode: { fontFamily: fonts.bold, fontSize: 16, color: colors.ink, marginRight: 13 },
   numberInput: { flex: 1, fontFamily: fonts.bold, fontSize: 17, color: colors.ink, paddingVertical: 0 },
-  demoHint: { fontFamily: fonts.regular, fontSize: 12.5, color: colors.grayBlue, marginTop: 8 },
-  continue: { marginTop: 14 },
+  bankList: { gap: 8 },
+  bankCard: { minHeight: 58, flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 16, borderWidth: 1, borderColor: colors.hairline, paddingHorizontal: 10, backgroundColor: colors.white },
+  activeBank: { borderColor: colors.blue, backgroundColor: '#F3F6FF' },
+  bankName: { flex: 1, fontFamily: fonts.bold, fontSize: 14, color: colors.ink },
+  accountTitle: { marginTop: 18 },
+  accountInput: { minHeight: 52, borderRadius: 16, borderWidth: 1, borderColor: colors.hairline, backgroundColor: colors.bg, paddingHorizontal: 14, fontFamily: fonts.regular, fontSize: 16, color: colors.ink },
+  note: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 18, color: colors.grayBlue, marginTop: 22, textAlign: 'center' },
+  footer: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 10, backgroundColor: colors.white, borderTopWidth: 1, borderTopColor: colors.hairline },
 });

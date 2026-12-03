@@ -16,11 +16,15 @@ import { fmtGmd } from '../lib/format';
 export default function Sending() {
   const nav = useNavigation();
   const route = useRoute();
-  const { contact, amount, wallet } = route.params || {};
+  const { contact, amount, wallet, bank } = route.params || {};
   const [stage, setStage] = useState('loading'); // loading -> delivering -> done
   const lottie2 = useRef(null);
-  const destination = contact?.city === 'The Gambia' ? 'The Gambia' : 'the USA';
-  const handover = wallet ? `Handing over to their ${wallet.name} wallet` : 'Handing over to their 2Rays wallet';
+  const destination = contact?.country || (contact?.city === 'The Gambia' ? 'The Gambia' : 'the USA');
+  const handover = wallet
+    ? `Handing over to their ${wallet.name} wallet`
+    : bank
+      ? `Handing over to ${bank.name}`
+      : 'Handing over to their 2Rays wallet';
 
   useEffect(() => {
     const t1 = setTimeout(() => setStage('delivering'), 1500);

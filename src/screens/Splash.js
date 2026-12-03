@@ -2,7 +2,7 @@
 import React, { useEffect } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import Logo from '../components/Logo';
+import RemitLogo from '../components/RemitLogo';
 import { useStore } from '../store';
 import { colors, fonts } from '../theme';
 
@@ -20,8 +20,8 @@ export default function Splash() {
 
   return (
     <View style={styles.wrap}>
-      <Logo width={170} />
-      <Text style={styles.tag}>The Gambia → USA money app</Text>
+      <RemitLogo width={132} height={147} />
+      <Text style={styles.tag}>Send to Gambian wallets and banks</Text>
     </View>
   );
 }

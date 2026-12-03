@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, Alert, Keyboard } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
-import Logo from '../components/Logo';
+import RemitLogo from '../components/RemitLogo';
 import Keypad from '../components/Keypad';
 import PinDots from '../components/PinDots';
 import { useStore } from '../store';
@@ -31,7 +31,7 @@ export function CreatePin() {
   return (
     <View style={s.wrap}>
       <Text style={s.back} onPress={() => nav.goBack()}>Back</Text>
-      <Logo width={140} style={s.logo} />
+      <RemitLogo width={90} height={100} style={s.logo} />
       <Text style={s.title}>Create your 4-digit PIN</Text>
       <PinDots filled={pin.length} />
       <Text style={s.hint}>Used to unlock 2Rays and confirm transfers</Text>
@@ -78,7 +78,7 @@ export function ConfirmPin() {
   return (
     <View style={s.wrap}>
       <Text style={s.back} onPress={() => nav.goBack()}>Back</Text>
-      <Logo width={140} style={s.logo} />
+      <RemitLogo width={90} height={100} style={s.logo} />
       <Text style={s.title}>Confirm your PIN</Text>
       <PinDots filled={confirm.length} error={error} />
       <Text style={s.hint}>Re-enter the same 4 digits</Text>
@@ -130,8 +130,8 @@ export function Unlock() {
 
   return (
     <View style={s.wrap}>
-      <Logo width={150} style={s.logoUnlock} />
-      <Text style={s.title}>Unlock 2Rays</Text>
+      <RemitLogo width={96} height={107} style={s.logoUnlock} />
+      <Text style={s.unlockTitle}>Your secret code is required to unlock 2Rays</Text>
       <PinDots filled={pin.length} error={error} />
       {error ? <Text style={s.err}>Wrong PIN — try again</Text> : <Text style={s.hint}> </Text>}
       <View style={s.pad}>
@@ -153,6 +153,7 @@ const s = StyleSheet.create({
   logo: { marginBottom: 20 },
   logoUnlock: { marginBottom: 24 },
   title: { fontFamily: fonts.regular, fontSize: 29, color: '#1F1F1F', marginBottom: 34 },
+  unlockTitle: { fontFamily: fonts.regular, fontSize: 20, lineHeight: 27, textAlign: 'center', color: '#1F1F1F', marginHorizontal: 22, marginBottom: 34 },
   hint: { fontFamily: fonts.regular, fontSize: 13.5, color: colors.grayBlue, marginTop: 18, marginBottom: 26, height: 18 },
   err: { fontFamily: fonts.bold, fontSize: 13, color: colors.brandRed, marginTop: 18, marginBottom: 26, height: 18 },
   pad: { alignSelf: 'stretch' },

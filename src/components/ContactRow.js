@@ -1,26 +1,38 @@
-// Contact row (contacts reference): circular flag avatar, bold navy name,
-// grey-blue subtitle (city + formatted +1 number).
 import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
-import { USFlag } from './Flags';
+import { View, Text, Pressable, StyleSheet } from 'react-native';
+import WIcon from './Icon';
+import { GambiaFlag } from './Flags';
 import { colors, fonts } from '../theme';
-import { fmtNational } from '../lib/format';
+import { displayPhone, isGambianPhone } from '../lib/phone';
 
 export default function ContactRow({ contact, onPress, subtitle }) {
+  const gambian = isGambianPhone(contact.phone);
   return (
-    <TouchableOpacity style={styles.row} activeOpacity={0.75} onPress={onPress} accessibilityLabel={`Send money to ${contact.name}`}>
-      <USFlag size={52} />
+    <Pressable
+      style={({ pressed }) => [styles.row, pressed ? styles.pressed : null]}
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`Choose ${contact.name}, ${displayPhone(contact.phone)}`}
+    >
+      {gambian ? (
+        <GambiaFlag size={48} />
+      ) : (
+        <View style={styles.avatar}><WIcon name="person" size={23} color={colors.grayBlue} /></View>
+      )}
       <View style={styles.mid}>
-        <Text style={styles.name}>{contact.name}</Text>
-        <Text style={styles.sub}>{subtitle || `${fmtNational(contact.phone)} · ${contact.city}`}</Text>
+        <Text style={styles.name} numberOfLines={1}>{contact.name || 'Unknown contact'}</Text>
+        <Text style={styles.sub} numberOfLines={1}>{subtitle || displayPhone(contact.phone)}</Text>
       </View>
-    </TouchableOpacity>
+      <WIcon name="chevron" size={19} color={colors.grayBlue} />
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 10 },
-  mid: { marginLeft: 16, flex: 1 },
+  row: { minHeight: 68, flexDirection: 'row', alignItems: 'center', paddingVertical: 9, borderBottomWidth: 1, borderBottomColor: colors.hairline },
+  pressed: { opacity: 0.72 },
+  avatar: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' },
+  mid: { marginLeft: 14, flex: 1, marginRight: 8 },
   name: { fontFamily: fonts.bold, fontSize: 15, color: colors.ink },
-  sub: { fontFamily: fonts.regular, fontSize: 13, color: colors.grayBlue, marginTop: 2 },
+  sub: { fontFamily: fonts.regular, fontSize: 13, color: colors.grayBlue, marginTop: 3 },
 });

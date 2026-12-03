@@ -34,7 +34,7 @@ export default function EmailOtp() {
         type: 'AUTH_USER',
         auth: authFromUser('email', user, { email, name: profile?.name }),
       });
-      nav.reset({ index: 0, routes: [state.pin ? { name: 'Main' } : { name: 'CreatePin' }] });
+      nav.reset({ index: 0, routes: [state.pin ? { name: 'Main' } : { name: 'CreatePin', params: { profile: profile || { name: '' } } }] });
     } catch (e) {
       setError(true);
       setTimeout(() => {

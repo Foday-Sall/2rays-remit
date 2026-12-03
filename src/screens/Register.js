@@ -60,7 +60,7 @@ function RegisterScreen({ mode }) {
   const afterAuth = (method, user, extra) => {
     dispatch({ type: 'AUTH_USER', auth: authFromUser(method, user, extra) });
     setBusy(null);
-    nav.reset({ index: 0, routes: [state.pin ? { name: 'Main' } : { name: 'CreatePin' }] });
+    nav.reset({ index: 0, routes: [state.pin ? { name: 'Main' } : { name: 'CreatePin', params: { profile: { name: name.trim() } } }] });
   };
 
   const continueSms = async () => {

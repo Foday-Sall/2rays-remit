@@ -44,7 +44,7 @@ function SmsOtp() {
         type: 'AUTH_USER',
         auth: authFromUser('sms', user, { phone: profile.phone, name: profile.name }),
       });
-      nav.reset({ index: 0, routes: [state.pin ? { name: 'Main' } : { name: 'CreatePin' }] });
+      nav.reset({ index: 0, routes: [state.pin ? { name: 'Main' } : { name: 'CreatePin', params: { profile } }] });
     } catch (e) {
       setError(true);
       setTimeout(() => {

@@ -29,11 +29,19 @@ import savings from '../../assets/icons/savings';
 import help from '../../assets/icons/help';
 import info from '../../assets/icons/info';
 import home from '../../assets/icons/home';
+import share from '../../assets/icons/share';
+import sparkle from '../../assets/icons/sparkle';
+import call from '../../assets/icons/call';
+import assignment from '../../assets/icons/assignment';
+import smartphone from '../../assets/icons/smartphone';
+import security from '../../assets/icons/security';
+import logout from '../../assets/icons/logout';
 
 const ICONS = {
   airplane, bank, wallet, clock, person, back, chevron, settings, bell, plus,
   phone, backspace, lock, fingerprint, checkcircle, question, arrowup,
   arrowdown, transfer, sendagain, savings, help, info, home,
+  share, sparkle, call, assignment, smartphone, security, logout,
 };
 
 export default function WIcon({ name, size = 24, color = colors.ink, style }) {

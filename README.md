@@ -6,39 +6,28 @@ Send money to US contacts, US bank accounts, and US mobile wallets — plus
 and Gambian banks, all with official logos) — with the Wave-style experience
 (4-digit PIN, US phone registration, animated flows).
 
-## Real authentication — Coinbase Embedded Wallets (v1.3.0)
+## Demo sign-in (v1.5.0)
 
-Sign-in is powered by **Coinbase Embedded Wallets** (`@coinbase/cdp-core` +
-`@coinbase/cdp-hooks`) with three real methods:
+Sign-in runs fully in **demo mode** — no backend, no third-party auth SDK,
+nothing leaves the device:
 
-- **Phone SMS OTP** — enter a `+1` US number → `signInWithSms` → real 6-digit
-  SMS from Coinbase → `verifySmsOTP`
-- **Email OTP** — enter an email → `signInWithEmail` → real 6-digit email
-  code → `verifyEmailOTP`
-- **Google Sign-In** — `Continue with Google` → `signInWithOAuth('google')`
-  → completes in the browser and redirects back into the app via the
-  `tworays-remit://oauth-callback` deep link
+- **Phone SMS** — enter your name + a `+1` US number → the 6-digit demo code
+  (**246810**) is shown on the verification screen
+- **Email** — enter any email address → the 6-digit demo code (**135790**) is
+  shown on the verification screen
+- **Google** — `Continue with Google` opens a mock "Choose an account" sheet
+  (a demo account is derived from your name; no real Google account is used)
 
-Every authenticated user automatically gets an EVM **smart account**
-(`ethereum.createOnLogin: 'smart'`).
+After verifying, new users set a 4-digit PIN (stored on-device only) and land
+on Home; returning users unlock with their PIN. The auth method is kept in
+local state for the profile record.
 
-### Enabling real auth (one value needed)
+> Coinbase Embedded Wallets support was removed in v1.5.0 — the CDP SDK
+> requires a new-architecture native build that conflicts with this repo's
+> committed, size-optimized `android/` project, and it crashed the app on
+> launch while adding ~5 MB of native crypto libraries.
 
-The SDK initializes from `EXPO_PUBLIC_CDP_PROJECT_ID`:
-
-1. Copy your Project ID from <https://portal.cdp.coinbase.com/projects/overview>.
-2. In the CDP portal, **Embedded Wallets Configuration** → add the origin/
-   redirect `tworays-remit://oauth-callback` (and allow the Google provider).
-3. Provide the value in **either** place:
-   - Local: `cp .env.example .env` and set `EXPO_PUBLIC_CDP_PROJECT_ID=...`
-   - CI (APK builds): add the repository secret
-     `EXPO_PUBLIC_CDP_PROJECT_ID` (*Settings → Secrets and variables →
-     Actions*), it is injected into the gradle bundle step automatically.
-
-Until a Project ID is set, sign-in falls back to a **local demo code**
-(246810) so the APK always works end to end.
-
-### Demo mode (intentional, no backend yet)
+### Demo money experience (intentional, no backend yet)
 
 After sign-in the whole money experience stays in **local demo mode** — a
 simulated `$1,250.00`-style balance (rate-driven), demo Top Ups that credit
@@ -58,7 +47,7 @@ produce the Transfer Receipt. **No Laravel/VPS API calls** are made.
 ## Stack
 
 - Expo SDK 52 (Expo Router not used — classic `react-navigation` stack)
-- React Native 0.76.5, React 18.3, Hermes engine
+- React Native 0.76.9, React 18.3, Hermes engine
 - Lottie animations, React Native SVG icon set, GT Walsheim brand fonts
 
 ## Repository layout
@@ -77,7 +66,7 @@ so CI builds exactly what's described here, with the size optimizations below.
 
 ## APK size optimizations
 
-The release APK is kept under 25 MB via `android/app/build.gradle`:
+The release APK is kept lean via `android/app/build.gradle`:
 
 - `minifyEnabled true` + `shrinkResources true` — R8 code & resource shrinking
 - `resConfigs 'en'` — English-only resources (drops other locales from AndroidX)
@@ -95,7 +84,8 @@ cd android && ./gradlew assembleRelease   # release APK
 
 The `android/` directory is the source of truth for native builds; it is
 committed (build outputs, `local.properties`, and release keystores are
-git-ignored).
+git-ignored). **Do not run `npx expo prebuild`** — it would regenerate the
+committed native project and drop the size optimizations.
 
 ## CI/CD (GitHub Actions)
 
@@ -106,8 +96,10 @@ git-ignored).
 | Build Android | `.github/workflows/build-android.yml` | `gradlew assembleRelease` (R8-minified, debug-signed) + APK upload as a workflow artifact |
 
 Every push / PR to `main` produces a downloadable **release APK artifact**
-(under 25 MB) in the run's *Artifacts* section — download, unzip, transfer to
-your phone, install.
+in the run's *Artifacts* section — download, unzip, transfer to your phone,
+install. The console log hides only the harmless Hermes sourcemap warnings
+("variable was not declared") that every RN release build emits; the full
+unfiltered log is uploaded alongside the APK.
 
 ## Security notes
 

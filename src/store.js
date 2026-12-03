@@ -3,8 +3,9 @@
 import React, { createContext, useContext, useEffect, useReducer } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-// v4: adds Coinbase Embedded Wallets auth state (method, userId, wallet
-// address, email/phone). Everything else stays local demo data.
+// v4: adds the local auth record (method, userId, wallet address,
+// email/phone) filled by the demo sign-in flows. Everything runs on local
+// demo data — no backend calls.
 const KEY = 'tworays_state_v4';
 
 const hoursAgo = (h) => new Date(Date.now() - h * 3600e3).toISOString();
@@ -36,10 +37,17 @@ function reducer(state, action) {
     case 'HYDRATE':
       return { ...action.state, hydrated: true };
     case 'REGISTER':
-      return { ...state, registered: true, profile: action.profile, pin: action.pin };
+      // Demo sign-in finished and the PIN is set: flip to registered so
+      // Splash routes to Unlock → Main from now on.
+      return {
+        ...state,
+        registered: true,
+        profile: action.profile,
+        pin: action.pin,
+        auth: action.auth || null,
+      };
     case 'AUTH_USER':
-      // Real Coinbase auth succeeded (SMS / Email / Google). Marks the
-      // account registered so Splash routes to Unlock → Main.
+      // Sign-in completed for a returning user that already has a PIN.
       return {
         ...state,
         registered: true,

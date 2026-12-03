@@ -1,90 +1,27 @@
-// OTP verification screen.
-// mode 'sms'  — real Coinbase Embedded Wallets SMS OTP (verifySmsOTP).
-// mode 'demo' — local demo code (246810) while no CDP Project ID exists.
-// Both paths end on CreatePin (new users) or Main (returning users).
-import React, { useState, useEffect, useCallback } from 'react';
-import { View, Text, StyleSheet, Alert, KeyboardAvoidingView, Platform, ScrollView, useWindowDimensions } from 'react-native';
+// SMS OTP verification (demo mode).
+// The 6-digit code is local: 246810, shown in the hint chip so anyone can
+// complete the flow without a backend. Success carries the profile + auth
+// record into CreatePin (new users) or straight to Main (returning users).
+import React, { useState, useEffect } from 'react';
+import {
+  View, Text, StyleSheet, Alert, KeyboardAvoidingView, Platform, ScrollView,
+  useWindowDimensions,
+} from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useVerifySmsOTP } from '@coinbase/cdp-hooks';
 import OtpBoxes from '../components/OtpBoxes';
 import PrimaryButton from '../components/PrimaryButton';
 import { colors, fonts } from '../theme';
 import { fmtNational } from '../lib/format';
-import { CDP_ENABLED } from '../lib/cdp';
 import { useStore } from '../store';
 import { authFromUser } from '../lib/authUser';
 
 const DEMO_CODE = '246810';
 
 export default function Otp() {
-  const route = useRoute();
-  const mode = route.params?.mode || 'demo';
-  return mode === 'sms' && CDP_ENABLED ? <SmsOtp /> : <DemoOtp />;
-}
-
-function SmsOtp() {
   const nav = useNavigation();
   const route = useRoute();
   const { dispatch, state } = useStore();
-  const profile = route.params?.profile || { name: '', phone: '' };
-  const flowId = route.params?.flowId;
-  const { verifySmsOTP } = useVerifySmsOTP();
-  const [code, setCode] = useState('');
-  const [error, setError] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const { width } = useWindowDimensions();
-
-  const submit = useCallback(async () => {
-    if (busy || code.length !== 6) return;
-    setBusy(true);
-    try {
-      const { user } = await verifySmsOTP({ flowId, otp: code });
-      dispatch({
-        type: 'AUTH_USER',
-        auth: authFromUser('sms', user, { phone: profile.phone, name: profile.name }),
-      });
-      nav.reset({ index: 0, routes: [state.pin ? { name: 'Main' } : { name: 'CreatePin', params: { profile } }] });
-    } catch (e) {
-      setError(true);
-      setTimeout(() => {
-        setCode('');
-        setError(false);
-        setBusy(false);
-      }, 650);
-    }
-  }, [busy, code, flowId, verifySmsOTP, dispatch, nav, profile, state.pin]);
-
-  useEffect(() => {
-    if (code.length === 6) submit();
-  }, [code, submit]);
-
-  return (
-    <SafeAreaView edges={['top', 'bottom']} style={styles.safe}>
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView contentContainerStyle={[styles.scroll, { maxWidth: Math.min(width, 520) }]} keyboardShouldPersistTaps="handled" bounces={false}>
-          <Text style={styles.title}>Verify your number</Text>
-          <Text style={styles.sub}>
-            Enter the 6-digit code Coinbase sent to{'\n'}
-            <Text style={styles.phone}>{profile.phone ? `+1 ${fmtNational(profile.phone)}` : 'your number'}</Text>
-          </Text>
-          <OtpBoxes value={code} onChange={setCode} error={error} />
-          {error ? <Text style={styles.err}>That code is not right. Try again.</Text> : null}
-          <View style={styles.chip}>
-            <Text style={styles.chipLabel}>Real SMS from Coinbase — no demo code needed.</Text>
-          </View>
-        </ScrollView>
-        <View style={styles.footer}>
-          <PrimaryButton label={busy ? 'Verifying…' : 'Verify'} onPress={submit} disabled={code.length !== 6 || busy} />
-        </View>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
-  );
-}
-
-function DemoOtp() {
-  const nav = useNavigation();
-  const route = useRoute();
   const profile = route.params?.profile || { name: '', phone: '' };
   const [code, setCode] = useState('');
   const [error, setError] = useState(false);
@@ -92,7 +29,13 @@ function DemoOtp() {
 
   const submit = (value) => {
     if (value === DEMO_CODE) {
-      nav.navigate('CreatePin', { profile });
+      const auth = authFromUser('sms', null, { phone: profile.phone, name: profile.name });
+      if (state.pin) {
+        dispatch({ type: 'AUTH_USER', auth });
+        nav.reset({ index: 0, routes: [{ name: 'Main' }] });
+      } else {
+        nav.navigate('CreatePin', { profile, auth });
+      }
     } else {
       setError(true);
       setTimeout(() => {
@@ -126,7 +69,7 @@ function DemoOtp() {
           <PrimaryButton label="Verify" onPress={() => submit(code)} disabled={code.length !== 6} />
           <Text
             style={styles.resend}
-            onPress={() => Alert.alert('Demo', 'In this demo the code is always ' + DEMO_CODE + '. Add a Coinbase CDP Project ID to send real SMS codes.')}
+            onPress={() => Alert.alert('Demo', 'In this demo the code is always ' + DEMO_CODE + '.')}
           >
             Resend code
           </Text>

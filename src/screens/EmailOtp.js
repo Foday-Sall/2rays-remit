@@ -1,53 +1,51 @@
-// Email OTP — completes the Coinbase Email OTP flow (verifyEmailOTP) and
-// lands the user on CreatePin (new) or Main (returning).
-import React, { useState, useEffect, useCallback } from 'react';
+// Email OTP verification (demo mode).
+// The 6-digit code is local: 135790, shown in the hint chip. Success carries
+// the profile + auth record into CreatePin (new users) or Main (returning).
+import React, { useState, useEffect } from 'react';
 import {
-  View, Text, StyleSheet, KeyboardAvoidingView, Platform, ScrollView,
+  View, Text, StyleSheet, Alert, KeyboardAvoidingView, Platform, ScrollView,
   useWindowDimensions,
 } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useVerifyEmailOTP } from '@coinbase/cdp-hooks';
 import OtpBoxes from '../components/OtpBoxes';
 import PrimaryButton from '../components/PrimaryButton';
 import { colors, fonts } from '../theme';
 import { useStore } from '../store';
 import { authFromUser } from '../lib/authUser';
 
+const DEMO_EMAIL_CODE = '135790';
+
 export default function EmailOtp() {
   const nav = useNavigation();
   const route = useRoute();
   const { dispatch, state } = useStore();
-  const { flowId, email, profile } = route.params || {};
-  const { verifyEmailOTP } = useVerifyEmailOTP();
+  const { email, profile } = route.params || {};
   const [code, setCode] = useState('');
   const [error, setError] = useState(false);
-  const [busy, setBusy] = useState(false);
   const { width } = useWindowDimensions();
 
-  const submit = useCallback(async () => {
-    if (busy || code.length !== 6) return;
-    setBusy(true);
-    try {
-      const { user } = await verifyEmailOTP({ flowId, otp: code });
-      dispatch({
-        type: 'AUTH_USER',
-        auth: authFromUser('email', user, { email, name: profile?.name }),
-      });
-      nav.reset({ index: 0, routes: [state.pin ? { name: 'Main' } : { name: 'CreatePin', params: { profile: profile || { name: '' } } }] });
-    } catch (e) {
+  const submit = (value) => {
+    if (value === DEMO_EMAIL_CODE) {
+      const auth = authFromUser('email', null, { email, name: profile?.name });
+      if (state.pin) {
+        dispatch({ type: 'AUTH_USER', auth });
+        nav.reset({ index: 0, routes: [{ name: 'Main' }] });
+      } else {
+        nav.navigate('CreatePin', { profile: profile || { name: '' }, auth });
+      }
+    } else {
       setError(true);
       setTimeout(() => {
         setCode('');
         setError(false);
-        setBusy(false);
       }, 650);
     }
-  }, [busy, code, flowId, verifyEmailOTP, dispatch, nav, email, profile, state.pin]);
+  };
 
   useEffect(() => {
-    if (code.length === 6) submit();
-  }, [code, submit]);
+    if (code.length === 6) submit(code);
+  }, [code]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <SafeAreaView edges={['top', 'bottom']} style={styles.safe}>
@@ -55,17 +53,24 @@ export default function EmailOtp() {
         <ScrollView contentContainerStyle={[styles.scroll, { maxWidth: Math.min(width, 520) }]} keyboardShouldPersistTaps="handled" bounces={false}>
           <Text style={styles.title}>Check your email</Text>
           <Text style={styles.sub}>
-            Enter the 6-digit code Coinbase sent to{'\n'}
+            Enter the 6-digit code we sent to{'\n'}
             <Text style={styles.phone}>{email || 'your email'}</Text>
           </Text>
           <OtpBoxes value={code} onChange={setCode} error={error} />
           {error ? <Text style={styles.err}>That code is not right. Try again.</Text> : null}
           <View style={styles.chip}>
-            <Text style={styles.chipLabel}>Real code from Coinbase — check spam if you don't see it.</Text>
+            <Text style={styles.chipLabel}>Demo app — your code is</Text>
+            <Text style={styles.chipCode}>{DEMO_EMAIL_CODE}</Text>
           </View>
         </ScrollView>
         <View style={styles.footer}>
-          <PrimaryButton label={busy ? 'Verifying…' : 'Verify'} onPress={submit} disabled={code.length !== 6 || busy} />
+          <PrimaryButton label="Verify" onPress={() => submit(code)} disabled={code.length !== 6} />
+          <Text
+            style={styles.resend}
+            onPress={() => Alert.alert('Demo', 'In this demo the code is always ' + DEMO_EMAIL_CODE + '.')}
+          >
+            Resend code
+          </Text>
         </View>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -85,5 +90,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#EEF4FF', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8, marginTop: 24,
   },
   chipLabel: { fontFamily: fonts.regular, fontSize: 12.5, color: colors.grayBlue, flexShrink: 1 },
+  chipCode: { fontFamily: fonts.bold, fontSize: 12.5, color: colors.blue, marginLeft: 6, letterSpacing: 1 },
   footer: { padding: 24 },
+  resend: { fontFamily: fonts.bold, fontSize: 13.5, color: colors.blue, textAlign: 'center', marginTop: 16 },
 });

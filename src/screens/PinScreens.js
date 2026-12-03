@@ -44,14 +44,14 @@ function PinEntry({ title, hint, value, setValue, error, leftAux, leftAuxPress, 
 export function CreatePin() {
   const nav = useNavigation();
   const route = useRoute();
-  const profile = route.params?.profile || null;
+  const { profile, auth } = route.params || {};
   const [pin, setPin] = useState('');
   useEffect(() => {
     if (pin.length === 4) {
-      nav.navigate('ConfirmPin', profile ? { profile, pin } : { pin, changeMode: true });
+      nav.navigate('ConfirmPin', profile ? { profile, pin, auth } : { pin, changeMode: true });
       setPin('');
     }
-  }, [pin, profile, nav]);
+  }, [pin, profile, auth, nav]);
   return (
     <PinLayout showBack>
       <RemitLogo width={146} height={162} style={styles.logo} />
@@ -63,7 +63,7 @@ export function CreatePin() {
 export function ConfirmPin() {
   const nav = useNavigation();
   const route = useRoute();
-  const { profile, pin, changeMode } = route.params || {};
+  const { profile, pin, auth, changeMode } = route.params || {};
   const [confirm, setConfirm] = useState('');
   const [error, setError] = useState(false);
   const { dispatch } = useStore();
@@ -74,7 +74,7 @@ export function ConfirmPin() {
         dispatch({ type: 'SET_PIN', pin: confirm });
         Alert.alert('PIN updated', 'Your new 4-digit PIN is saved.', [{ text: 'Done', onPress: () => nav.popToTop() }]);
       } else {
-        dispatch({ type: 'REGISTER', profile, pin: confirm });
+        dispatch({ type: 'REGISTER', profile, pin: confirm, auth });
         nav.reset({ index: 0, routes: [{ name: 'Main' }] });
       }
       setConfirm('');
@@ -82,7 +82,7 @@ export function ConfirmPin() {
       setError(true);
       Alert.alert('PINs do not match', 'Both entries must be the same 4 digits.', [{ text: 'Try again', onPress: () => { setConfirm(''); setError(false); } }]);
     }
-  }, [confirm, pin, profile, changeMode, dispatch, nav]);
+  }, [confirm, pin, profile, auth, changeMode, dispatch, nav]);
   return (
     <PinLayout showBack>
       <RemitLogo width={146} height={162} style={styles.logo} />

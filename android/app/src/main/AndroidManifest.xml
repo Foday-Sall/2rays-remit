@@ -26,8 +26,6 @@
         <category android:name="android.intent.category.DEFAULT"/>
         <category android:name="android.intent.category.BROWSABLE"/>
         <data android:scheme="gm.tworays.app"/>
-        <!-- Coinbase Embedded Wallets OAuth (Google sign-in) redirect -->
-        <data android:scheme="tworays-remit"/>
       </intent-filter>
     </activity>
   </application>

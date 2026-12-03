@@ -1,4 +1,6 @@
-// Map a Coinbase CDP user object onto our local auth state.
+// Build the local auth record for a signed-in user.
+// Works with real wallet providers (pass their user object) and with the
+// demo sign-in flows (user = null) — every field degrades gracefully.
 export function authFromUser(method, user, extra = {}) {
   const evm =
     user?.evmAccounts?.[0] ||
@@ -8,7 +10,7 @@ export function authFromUser(method, user, extra = {}) {
     null;
   return {
     method, // 'sms' | 'email' | 'google'
-    userId: user?.userId || null,
+    userId: user?.userId || `demo-${method}-${Date.now().toString(36)}`,
     evmAddress: evm,
     phone: extra.phone || null,
     email: extra.email || null,

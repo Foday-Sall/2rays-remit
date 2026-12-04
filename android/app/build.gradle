@@ -98,9 +98,9 @@ android {
         // libraries (dozens of locales) -> several MB saved in the APK.
         resConfigs 'en'
         ndk {
-            // Ship only real-device ABIs (covers all modern phones).
+            // Ship arm64-v8a only (all modern 64-bit phones).
             // x86 / x86_64 (emulator-only) are excluded to keep the APK small.
-            abiFilters 'arm64-v8a', 'armeabi-v7a'
+            abiFilters 'arm64-v8a'
         }
     }
     signingConfigs {

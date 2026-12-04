@@ -1,0 +1,2 @@
+# False positive: the name of a secure-storage entry, not a secret (renamed in the next commit).
+d0c97df7e686a384fa2445f57ed8f87743ef5a05:src/lib/pinVault.js:generic-api-key:7

@@ -50,8 +50,7 @@ export default function TransactionDetail() {
   const feeGmd = tx.feeGmd != null ? Math.max(0, Number(tx.feeGmd) || 0) : (isOutgoing ? FEE_GMD : 0);
   const recipient = tx.contactName || String(tx.title || '2Rays wallet').replace(/^(sent to|transfer to)\s*/i, '');
   const rawPhone = String(tx.contactPhone || '');
-  const phoneDigits = rawPhone.replace(/\D/g, '');
-  const phone = phoneDigits.length === 7 ? fmtGmPhone(rawPhone) : rawPhone;
+  const phone = fmtGmPhone(rawPhone);
   const date = new Date(tx.date);
   const dateText = Number.isNaN(date.getTime()) ? 'Date unavailable' : date.toLocaleDateString(undefined, { day: '2-digit', month: 'short', year: 'numeric' });
   const timeText = Number.isNaN(date.getTime()) ? '' : date.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });

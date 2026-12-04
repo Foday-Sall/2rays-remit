@@ -11,7 +11,7 @@ import { colors, fonts } from '../theme';
 import { WALLETS, BANK_LOGOS } from '../lib/providers';
 import { BANKS } from '../lib/contacts';
 import { maskGmPhone } from '../lib/format';
-import { isGambianPhone, phoneDigits } from '../lib/phone';
+import { gambianLocalNumber, isValidGambianLocal } from '../lib/phone';
 
 export default function Wallets() {
   const nav = useNavigation();
@@ -25,16 +25,11 @@ export default function Wallets() {
   const bank = BANKS.find((item) => item.id === bankId) || null;
 
   useEffect(() => {
-    if (!isGambianPhone(contact.phone)) {
-      setLocalNumber('');
-      return;
-    }
-    const digits = phoneDigits(contact.phone);
-    setLocalNumber(digits.length === 7 ? digits : digits.slice(3));
+    setLocalNumber(gambianLocalNumber(contact.phone));
   }, [contact.id, contact.phone]);
 
   const canContinue = wallet
-    ? localNumber.replace(/\D/g, '').length === 7
+    ? isValidGambianLocal(localNumber)
     : method === 'bank' && bank && accountNumber.trim().length >= 4;
 
   const continueToAmount = () => {

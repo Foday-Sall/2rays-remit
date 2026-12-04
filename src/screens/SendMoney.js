@@ -83,7 +83,7 @@ export default function SendMoney() {
         <WIcon name="phone" size={20} color={colors.grayBlue} />
         <TextInput
           style={styles.input}
-          placeholder="+220 or local 7-digit number"
+          placeholder="+220 or local Gambian number"
           placeholderTextColor={colors.grayBlue}
           value={query}
           onChangeText={setQuery}

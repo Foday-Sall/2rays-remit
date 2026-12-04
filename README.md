@@ -109,3 +109,23 @@ unfiltered log is uploaded alongside the APK.
 - CI builds are signed with the well-known debug keystore (safe for
   sideload/testing). For Play Store release: generate a dedicated keystore, add
   it as repository secrets, and wire the signing config.
+
+## iOS (Expo SDK 56)
+
+iOS is generated on demand and is **not** committed (`ios/` is git-ignored), so
+no iOS build runs on GitHub. The app config is in `app.json` (`ios.bundleIdentifier`
+`gm.tworays.app`) and `eas.json`.
+
+- **Cloud build (no Mac needed):** `npx eas-cli build -p ios --profile preview`
+  (needs an Expo account and an Apple Developer account).
+- **On a Mac:** `npx expo prebuild --platform ios` then `npx expo run:ios`.
+
+Always pass `--platform ios`. A plain `npx expo prebuild` would regenerate
+`android/` and drop the size optimizations described above.
+
+## Security notes (PIN)
+
+The PIN is stored only as a salted SHA-256 digest in the device keychain
+(`expo-secure-store`, see `src/lib/pinVault.js`), never in AsyncStorage. Older
+installs migrate automatically on first launch. Unlock locks after every 5 wrong
+tries (30s, 60s, 120s ... max 15 min).

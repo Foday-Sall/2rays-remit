@@ -1,20 +1,20 @@
 // Primary pill button (dashboard reference: solid brand blue, pill radius).
 import React from 'react';
-import { Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { Text, Pressable, StyleSheet } from 'react-native';
 import { colors, fonts } from '../theme';
 
 export default function PrimaryButton({ label, onPress, disabled = false, style, textStyle }) {
   return (
-    <TouchableOpacity
-      style={[styles.btn, disabled ? styles.btnDisabled : null, style]}
-      activeOpacity={disabled ? 1 : 0.85}
+    <Pressable
+      style={({ pressed }) => [styles.btn, disabled ? styles.btnDisabled : null, pressed && !disabled ? styles.pressed : null, style]}
       onPress={disabled ? undefined : onPress}
       disabled={disabled}
       accessibilityRole="button"
       accessibilityLabel={label}
+      accessibilityState={{ disabled }}
     >
       <Text style={[styles.label, disabled ? styles.labelDisabled : null, textStyle]}>{label}</Text>
-    </TouchableOpacity>
+    </Pressable>
   );
 }
 
@@ -22,12 +22,14 @@ const styles = StyleSheet.create({
   btn: {
     backgroundColor: colors.blue,
     borderRadius: 28,
+    borderCurve: 'continuous',
     height: 56,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 24,
   },
   btnDisabled: { backgroundColor: '#D6DEF4' },
+  pressed: { opacity: 0.85 },
   label: { color: '#FFFFFF', fontFamily: fonts.bold, fontSize: 17 },
   labelDisabled: { color: '#FFFFFF' },
 });

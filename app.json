@@ -6,9 +6,6 @@
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
-    "splash": {
-      "backgroundColor": "#FFFFFF"
-    },
     "android": {
       "package": "gm.tworays.app",
       "versionCode": 3,
@@ -32,10 +29,8 @@
         "expo-build-properties",
         {
           "android": {
-            "kotlinVersion": "1.9.25",
-            "compileSdkVersion": 35,
-            "targetSdkVersion": 35,
-            "buildToolsVersion": "35.0.0"
+            "compileSdkVersion": 36,
+            "targetSdkVersion": 36
           }
         }
       ],
@@ -48,10 +43,16 @@
             "./assets/fonts/GTWalsheimBlack.ttf"
           ]
         }
-      ]
+      ],
+      "expo-secure-store"
     ],
-    "experiments": {
-      "typedRoutes": false
+    "ios": {
+      "bundleIdentifier": "gm.tworays.app",
+      "buildNumber": "3",
+      "supportsTablet": false,
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     }
   }
 }

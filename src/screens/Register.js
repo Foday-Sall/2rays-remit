@@ -111,7 +111,7 @@ export default function Register() {
   // Land new users on CreatePin (carrying profile + auth so the PIN screen
   // can complete registration); returning users with a PIN go straight in.
   const finishAuth = (auth) => {
-    if (state.pin) {
+    if (state.pinSet || state.pin) {
       dispatch({ type: 'AUTH_USER', auth });
       nav.reset({ index: 0, routes: [{ name: 'Main' }] });
     } else {

@@ -41,8 +41,8 @@ jobs:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: gradle-v3-${{ runner.os }}
-          restore-keys: gradle-v3-
+          key: gradle-v4-${{ runner.os }}
+          restore-keys: gradle-v4-
 
       - name: Install dependencies
         run: npm ci

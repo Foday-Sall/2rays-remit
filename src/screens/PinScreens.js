@@ -6,6 +6,7 @@ import RemitLogo from '../components/RemitLogo';
 import Keypad from '../components/Keypad';
 import PinDots from '../components/PinDots';
 import { useStore } from '../store';
+import { savePin, verifyPin } from '../lib/pinVault';
 import { colors, fonts } from '../theme';
 
 function PinLayout({ children, showBack, compact = false }) {
@@ -70,14 +71,22 @@ export function ConfirmPin() {
   useEffect(() => {
     if (confirm.length !== 4) return;
     if (confirm === pin) {
-      if (changeMode) {
-        dispatch({ type: 'SET_PIN', pin: confirm });
-        Alert.alert('PIN updated', 'Your new 4-digit PIN is saved.', [{ text: 'Done', onPress: () => nav.popToTop() }]);
-      } else {
-        dispatch({ type: 'REGISTER', profile, pin: confirm, auth });
-        nav.reset({ index: 0, routes: [{ name: 'Main' }] });
-      }
-      setConfirm('');
+      (async () => {
+        try {
+          await savePin(confirm);
+        } catch (e) {
+          Alert.alert('Could not save your PIN', 'Please try again.', [{ text: 'OK', onPress: () => setConfirm('') }]);
+          return;
+        }
+        if (changeMode) {
+          dispatch({ type: 'SET_PIN' });
+          Alert.alert('PIN updated', 'Your new 4-digit PIN is saved.', [{ text: 'Done', onPress: () => nav.popToTop() }]);
+        } else {
+          dispatch({ type: 'REGISTER', profile, auth });
+          nav.reset({ index: 0, routes: [{ name: 'Main' }] });
+        }
+        setConfirm('');
+      })();
     } else {
       setError(true);
       Alert.alert('PINs do not match', 'Both entries must be the same 4 digits.', [{ text: 'Try again', onPress: () => { setConfirm(''); setError(false); } }]);
@@ -109,16 +118,24 @@ export function Unlock() {
     return () => clearInterval(id);
   }, [locked]);
   useEffect(() => {
-    if (pin.length !== 4 || locked) return;
-    if (pin === state.pin) {
-      dispatch({ type: 'PIN_OK' });
-      nav.reset({ index: 0, routes: [{ name: 'Main' }] });
-    } else {
-      dispatch({ type: 'PIN_FAIL' });
-      setNow(Date.now());
-      setError(true);
-      setTimeout(() => { setPin(''); setError(false); }, 650);
-    }
+    if (pin.length !== 4 || locked) return undefined;
+    let cancelled = false;
+    (async () => {
+      let ok = false;
+      try { ok = await verifyPin(pin); } catch (e) { ok = false; }
+      if (!ok && state.pin) ok = pin === state.pin; // only if migration to secure storage failed
+      if (cancelled) return;
+      if (ok) {
+        dispatch({ type: 'PIN_OK' });
+        nav.reset({ index: 0, routes: [{ name: 'Main' }] });
+      } else {
+        dispatch({ type: 'PIN_FAIL' });
+        setNow(Date.now());
+        setError(true);
+        setTimeout(() => { setPin(''); setError(false); }, 650);
+      }
+    })();
+    return () => { cancelled = true; };
   }, [pin, state.pin, locked, nav, dispatch]);
   return (
     <PinLayout compact>

@@ -7,7 +7,7 @@
 // Motion: sections fade/rise in one after another, the balance counts up, the
 // logo floats gently. All motion is skipped when the OS "reduce motion" is on.
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, Pressable, StatusBar, Animated, Platform } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Pressable, StatusBar, Animated } from 'react-native';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import QuickActions from '../components/QuickActions';
@@ -58,12 +58,10 @@ export default function HomeScreen() {
   // icons when leaving, otherwise they vanish on the white screens that follow.
   useFocusEffect(
     useCallback(() => {
+      // Edge-to-edge (API 36) makes the system bar transparent: the indigo behind
+      // it comes from this screen's own background, so only the icon colour changes.
       StatusBar.setBarStyle('light-content');
-      if (Platform.OS === 'android') StatusBar.setBackgroundColor(HERO);
-      return () => {
-        StatusBar.setBarStyle('dark-content');
-        if (Platform.OS === 'android') StatusBar.setBackgroundColor('#FFFFFF');
-      };
+      return () => StatusBar.setBarStyle('dark-content');
     }, [])
   );
 

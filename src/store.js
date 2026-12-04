@@ -1,7 +1,8 @@
 // App state: registration, PIN, balance, transactions.
 // Persisted to AsyncStorage so the demo survives app restarts.
-import React, { createContext, useContext, useEffect, useReducer } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useReducer } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { savePin, clearPin } from './lib/pinVault';
 
 // v4: adds the local auth record (method, userId, wallet address,
 // email/phone) filled by the demo sign-in flows. Everything runs on local
@@ -18,7 +19,7 @@ const seedState = {
   hydrated: false,
   registered: false,
   profile: { name: '', phone: '' },
-  pin: null,
+  pinSet: false, // the PIN itself lives in secure storage (lib/pinVault)
   pinFails: 0, // wrong unlock attempts in a row
   lockUntil: 0, // epoch ms; unlock is refused until then
   auth: null, // { method: 'sms'|'email'|'google', userId, evmAddress, phone, email }
@@ -45,7 +46,7 @@ function reducer(state, action) {
         ...state,
         registered: true,
         profile: action.profile,
-        pin: action.pin,
+        pinSet: true,
         auth: action.auth || null,
       };
     case 'AUTH_USER':
@@ -60,7 +61,7 @@ function reducer(state, action) {
         },
       };
     case 'SET_PIN':
-      return { ...state, pin: action.pin };
+      return { ...state, pinSet: true };
     case 'ADD_TX': {
       const txs = [action.tx, ...state.txs];
       return { ...state, balance: Math.max(0, +(state.balance + action.delta).toFixed(2)), txs };
@@ -91,7 +92,12 @@ export function useStore() {
 }
 
 export default function Store({ children }) {
-  const [state, dispatch] = useReducer(reducer, seedState);
+  const [state, rawDispatch] = useReducer(reducer, seedState);
+  // Logging out also wipes the PIN from secure storage.
+  const dispatch = useCallback((action) => {
+    if (action.type === 'LOGOUT') clearPin().catch(() => {});
+    rawDispatch(action);
+  }, []);
 
   // hydrate once
   useEffect(() => {
@@ -100,7 +106,18 @@ export default function Store({ children }) {
         const raw = await AsyncStorage.getItem(KEY);
         if (raw) {
           const saved = JSON.parse(raw);
-          dispatch({ type: 'HYDRATE', state: { ...seedState, ...saved, hydrated: true } });
+          // Migrate: older builds kept the PIN as plain text in this storage.
+          let pinSet = !!saved.pinSet;
+          let legacy = saved.pin;
+          if (legacy) {
+            try {
+              await savePin(String(legacy));
+              pinSet = true;
+              legacy = undefined;
+            } catch (e) { /* keep the legacy value so the user is not locked out */ }
+          }
+          const { pin: _drop, ...rest } = saved;
+          dispatch({ type: 'HYDRATE', state: { ...seedState, ...rest, pinSet, ...(legacy ? { pin: legacy } : {}), hydrated: true } });
           return;
         }
       } catch (e) { /* fresh start */ }

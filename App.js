@@ -11,7 +11,7 @@ export default function App() {
         <ErrorBoundary>
           <Nav />
         </ErrorBoundary>
-        <StatusBar style="dark" backgroundColor="#FFFFFF" />
+        <StatusBar style="dark" />
       </Store>
     </SafeAreaProvider>
   );

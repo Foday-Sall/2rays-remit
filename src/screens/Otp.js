@@ -30,7 +30,7 @@ export default function Otp() {
   const submit = (value) => {
     if (value === DEMO_CODE) {
       const auth = authFromUser('sms', null, { phone: profile.phone, name: profile.name });
-      if (state.pin) {
+      if (state.pinSet || state.pin) {
         dispatch({ type: 'AUTH_USER', auth });
         nav.reset({ index: 0, routes: [{ name: 'Main' }] });
       } else {

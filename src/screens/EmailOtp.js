@@ -28,7 +28,7 @@ export default function EmailOtp() {
   const submit = (value) => {
     if (value === DEMO_EMAIL_CODE) {
       const auth = authFromUser('email', null, { email, name: profile?.name });
-      if (state.pin) {
+      if (state.pinSet || state.pin) {
         dispatch({ type: 'AUTH_USER', auth });
         nav.reset({ index: 0, routes: [{ name: 'Main' }] });
       } else {

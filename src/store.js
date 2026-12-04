@@ -19,6 +19,8 @@ const seedState = {
   registered: false,
   profile: { name: '', phone: '' },
   pin: null,
+  pinFails: 0, // wrong unlock attempts in a row
+  lockUntil: 0, // epoch ms; unlock is refused until then
   auth: null, // { method: 'sms'|'email'|'google', userId, evmAddress, phone, email }
   balance: 7195.5,
   hideBalance: false,
@@ -63,6 +65,14 @@ function reducer(state, action) {
       const txs = [action.tx, ...state.txs];
       return { ...state, balance: Math.max(0, +(state.balance + action.delta).toFixed(2)), txs };
     }
+    case 'PIN_FAIL': {
+      // Every 5th wrong PIN locks unlock: 30s, then 60s, 120s ... capped at 15 min.
+      const fails = (state.pinFails || 0) + 1;
+      const lockUntil = fails % 5 === 0 ? Date.now() + Math.min(30000 * 2 ** (fails / 5 - 1), 900000) : state.lockUntil;
+      return { ...state, pinFails: fails, lockUntil };
+    }
+    case 'PIN_OK':
+      return { ...state, pinFails: 0, lockUntil: 0 };
     case 'TOGGLE_HIDE':
       return { ...state, hideBalance: !state.hideBalance };
     case 'LOGOUT':

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { View, Text, StyleSheet, ScrollView, Pressable, Alert } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { Page, FadeIn } from '../components/Motion';
@@ -18,11 +18,15 @@ export default function ConfirmSend() {
   const total = +(amount + FEE_GMD).toFixed(2);
   const payoutName = wallet?.name || bank?.name || contact?.provider || '2Rays wallet';
 
+  const sent = useRef(false); // a fast double-tap must never charge twice
+
   const send = () => {
+    if (sent.current) return;
     if (total > state.balance) {
       Alert.alert('Not enough balance', `Your balance is ${fmtGmd(state.balance)}. Top up first.`);
       return;
     }
+    sent.current = true;
     const createdAt = new Date();
     const txId = `tx${createdAt.getTime()}`;
     const tx = {

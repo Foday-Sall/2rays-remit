@@ -9,7 +9,7 @@ import Otp from './screens/Otp';
 import EmailEntry from './screens/EmailEntry';
 import EmailOtp from './screens/EmailOtp';
 import { CreatePin, ConfirmPin, Unlock } from './screens/PinScreens';
-import Dashboard from './screens/Dashboard';
+import HomeScreen from './screens/HomeScreen';
 import SendMoney from './screens/SendMoney';
 import Amount from './screens/Amount';
 import ConfirmSend from './screens/ConfirmSend';
@@ -47,7 +47,7 @@ export default function Nav() {
         <Stack.Screen name="CreatePin" component={CreatePin} />
         <Stack.Screen name="ConfirmPin" component={ConfirmPin} />
         <Stack.Screen name="Unlock" component={Unlock} options={{ gestureEnabled: false }} />
-        <Stack.Screen name="Main" component={Dashboard} options={{ gestureEnabled: false }} />
+        <Stack.Screen name="Main" component={HomeScreen} options={{ gestureEnabled: false }} />
         <Stack.Screen name="SendMoney" component={SendMoney} />
         <Stack.Screen name="Wallets" component={Wallets} />
         <Stack.Screen name="Amount" component={Amount} />

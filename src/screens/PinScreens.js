@@ -96,22 +96,39 @@ export function Unlock() {
   const { state, dispatch } = useStore();
   const [pin, setPin] = useState('');
   const [error, setError] = useState(false);
+  const [now, setNow] = useState(Date.now());
+  const lockedFor = Math.max(0, Math.ceil(((state.lockUntil || 0) - now) / 1000));
+  const locked = lockedFor > 0;
   const forgot = () => Alert.alert('Forgot PIN?', 'This demo stores your PIN on the device only. To reset it, log out and register again.', [
     { text: 'Cancel', style: 'cancel' },
     { text: 'Log out', style: 'destructive', onPress: () => { dispatch({ type: 'LOGOUT' }); nav.reset({ index: 0, routes: [{ name: 'Welcome' }] }); } },
   ]);
   useEffect(() => {
-    if (pin.length !== 4) return;
-    if (pin === state.pin) nav.reset({ index: 0, routes: [{ name: 'Main' }] });
-    else { setError(true); setTimeout(() => { setPin(''); setError(false); }, 650); }
-  }, [pin, state.pin, nav]);
+    if (!locked) return undefined;
+    const id = setInterval(() => setNow(Date.now()), 500);
+    return () => clearInterval(id);
+  }, [locked]);
+  useEffect(() => {
+    if (pin.length !== 4 || locked) return;
+    if (pin === state.pin) {
+      dispatch({ type: 'PIN_OK' });
+      nav.reset({ index: 0, routes: [{ name: 'Main' }] });
+    } else {
+      dispatch({ type: 'PIN_FAIL' });
+      setNow(Date.now());
+      setError(true);
+      setTimeout(() => { setPin(''); setError(false); }, 650);
+    }
+  }, [pin, state.pin, locked, nav, dispatch]);
   return (
     <PinLayout compact>
       <RemitLogo width={176} height={196} style={styles.unlockLogo} />
       <Text style={styles.unlockTitle}>Your secret code is required to unlock 2Rays Remit</Text>
       <PinDots filled={pin.length} error={error} />
-      <Text style={styles.unlockHint}>{error ? 'Wrong PIN — try again' : ' '}</Text>
-      <Keypad onDigit={(digit) => setPin((current) => (current + digit).slice(0, 4))} onBackspace={() => setPin((current) => current.slice(0, -1))} leftAux="FORGOT?" leftAuxPress={forgot} leftAuxLabel="Forgot PIN" />
+      <Text style={styles.unlockHint} accessibilityLiveRegion="polite">
+        {locked ? `Too many tries. Try again in ${lockedFor >= 60 ? `${Math.ceil(lockedFor / 60)} min` : `${lockedFor}s`}` : error ? 'Wrong PIN — try again' : ' '}
+      </Text>
+      <Keypad onDigit={(digit) => { if (!locked) setPin((current) => (current + digit).slice(0, 4)); }} onBackspace={() => setPin((current) => current.slice(0, -1))} leftAux="FORGOT?" leftAuxPress={forgot} leftAuxLabel="Forgot PIN" />
     </PinLayout>
   );
 }

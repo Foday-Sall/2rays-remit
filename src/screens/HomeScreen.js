@@ -1,4 +1,4 @@
-// Dashboard (home) — modelled on the reference home screen, simplified so
+// HomeScreen — modelled on the reference home screen, simplified so
 // anyone can use it at a glance:
 //   indigo hero  : settings, big balance with hide/show eye, exchange-rate card
 //   brand card   : sky-blue patterned card with our 2Rays Remit logo
@@ -6,9 +6,9 @@
 //   activity     : last three transactions in plain words
 // Motion: sections fade/rise in one after another, the balance counts up, the
 // logo floats gently. All motion is skipped when the OS "reduce motion" is on.
-import React, { useEffect, useRef, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, Pressable, StatusBar, Animated } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { View, Text, StyleSheet, ScrollView, Pressable, StatusBar, Animated, Platform } from 'react-native';
+import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import QuickActions from '../components/QuickActions';
 import TransactionRow from '../components/TransactionRow';
@@ -46,13 +46,26 @@ function useCountUp(target, duration = 900) {
   return value;
 }
 
-export default function Dashboard() {
+export default function HomeScreen() {
   const nav = useNavigation();
   const { state, dispatch } = useStore();
   const { rate } = useExchangeRate();
   const validRate = Number(rate) > 0 ? Number(rate) : 74.75;
   const recent = state.txs.slice(0, 3);
   const hidden = state.hideBalance;
+
+  // Light status-bar icons only while this indigo screen is focused; restore dark
+  // icons when leaving, otherwise they vanish on the white screens that follow.
+  useFocusEffect(
+    useCallback(() => {
+      StatusBar.setBarStyle('light-content');
+      if (Platform.OS === 'android') StatusBar.setBackgroundColor(HERO);
+      return () => {
+        StatusBar.setBarStyle('dark-content');
+        if (Platform.OS === 'android') StatusBar.setBackgroundColor('#FFFFFF');
+      };
+    }, [])
+  );
 
   const usdValue = useCountUp(state.balance / validRate);
   const gmdValue = useCountUp(state.balance);
@@ -62,7 +75,6 @@ export default function Dashboard() {
 
   return (
     <SafeAreaView edges={['top', 'right', 'bottom', 'left']} style={styles.safe}>
-      <StatusBar barStyle="light-content" backgroundColor={HERO} />
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false} bounces={false}>
         <View style={styles.hero}>
           <Pressable

@@ -3,9 +3,9 @@
 // 1) flight loading (plane + clouds) while the transfer "processes"
 // 2) device_transfer (phone-to-phone delivery)
 // then a final success state with the green check.
-import React, { useState, useEffect, useRef } from 'react';
-import { View, Text, StyleSheet } from 'react-native';
-import { useNavigation, useRoute } from '@react-navigation/native';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { View, Text, StyleSheet, BackHandler } from 'react-native';
+import { useNavigation, useRoute, useFocusEffect } from '@react-navigation/native';
 import LottieView from 'lottie-react-native';
 import Logo from '../components/Logo';
 import WIcon from '../components/Icon';
@@ -25,6 +25,18 @@ export default function Sending() {
     : bank
       ? `Handing over to ${bank.name}`
       : 'Handing over to their 2Rays wallet';
+
+  // The money is already on its way: Android back must not return to the review
+  // screen. It is ignored while sending and goes Home once the transfer is done.
+  useFocusEffect(
+    useCallback(() => {
+      const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+        if (stage === 'done') nav.reset({ index: 0, routes: [{ name: 'Main' }] });
+        return true;
+      });
+      return () => sub.remove();
+    }, [stage, nav])
+  );
 
   useEffect(() => {
     const t1 = setTimeout(() => setStage('delivering'), 1500);

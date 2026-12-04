@@ -2,7 +2,8 @@
 // "Send money across borders" copy + "Learn more" pill, and a globe with
 // orbit ring, Gambia & USA flag circles and a dashed flight trajectory.
 import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, Text, StyleSheet } from 'react-native';
+import PressableOpacity from './PressableOpacity';
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Circle, Ellipse, Path, G } from 'react-native-svg';
 import { USFlag, GambiaFlag } from './Flags';
@@ -21,7 +22,7 @@ export default function PromoBanner({ onPress }) {
         <View style={styles.left}>
           <Text style={styles.heading}>Send money across borders</Text>
           <Text style={styles.subline}>Fast, clear, reliable transfers.</Text>
-          <TouchableOpacity
+          <PressableOpacity
             style={styles.learnMore}
             activeOpacity={0.85}
             onPress={onPress}
@@ -30,7 +31,7 @@ export default function PromoBanner({ onPress }) {
           >
             <Text style={styles.learnMoreText}>Learn more</Text>
             <WIcon name="chevron" size={14} color="#FFFFFF" />
-          </TouchableOpacity>
+          </PressableOpacity>
         </View>
 
         {/* globe + orbit + dashed trajectory, flags at each end */}

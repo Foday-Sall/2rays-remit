@@ -1,7 +1,8 @@
 // Your connected devices: lock the account to this device and see which
 // devices are signed in. Demo only: nothing is sent to a server.
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Switch, Platform, Alert } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Switch, Platform, Alert } from 'react-native';
+import PressableOpacity from '../components/PressableOpacity';
 import { useNavigation } from '@react-navigation/native';
 import WIcon from '../components/Icon';
 import { Page, FadeIn, StaggerIn } from '../components/Motion';
@@ -25,7 +26,7 @@ export default function Devices() {
         <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
           <StaggerIn step={90}>
           <View style={styles.header}>
-            <TouchableOpacity
+            <PressableOpacity
               style={styles.backButton}
               activeOpacity={0.7}
               onPress={() => nav.goBack()}
@@ -33,7 +34,7 @@ export default function Devices() {
               accessibilityLabel="Back to Settings"
             >
               <WIcon name="back" size={26} color={colors.ink} />
-            </TouchableOpacity>
+            </PressableOpacity>
             <Text style={styles.title}>Your connected devices</Text>
           </View>
 
@@ -75,10 +76,10 @@ export default function Devices() {
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  scroll: { paddingHorizontal: 20, paddingTop: 16, paddingBottom: 32 },
-  header: { flexDirection: 'row', alignItems: 'center', marginBottom: 16 },
+  scroll: { paddingHorizontal: 20, paddingTop: 24, paddingBottom: 32 },
+  header: { flexDirection: 'row', alignItems: 'center', marginBottom: 24 },
   backButton: { width: 48, height: 48, alignItems: 'flex-start', justifyContent: 'center', marginRight: 4 },
-  title: { fontFamily: fonts.black, fontSize: 26, color: colors.ink, flexShrink: 1 },
+  title: { fontFamily: fonts.black, fontSize: 26, lineHeight: 32, color: colors.ink, flexShrink: 1 },
   card: { backgroundColor: colors.white, borderRadius: 20, marginBottom: 12, overflow: 'hidden' },
   lockRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 22, paddingVertical: 18 },
   lockLabel: { flex: 1, fontFamily: fonts.regular, fontSize: 17, color: colors.ink, marginRight: 12 },

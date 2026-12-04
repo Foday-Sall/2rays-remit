@@ -1,7 +1,6 @@
-// Exchange-rate card shown at the top of the home screen. Plain words, big
-// numbers: today's rate in one glance (US flag $1 = Gambia flag D rate) and the
-// balance in dalasis underneath. Honours the "hide balance" toggle; the rate
-// itself is public, so it is always visible.
+// Compact exchange-rate pill for the home hero. One glance: US flag $1 = Gambia
+// flag D rate, and the balance in dalasis underneath. The rate is public, so it
+// always shows; the dalasi balance follows the "hide balance" toggle.
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { USFlag, GambiaFlag } from './Flags';
@@ -14,22 +13,16 @@ export default function RateCard({ rate, gmdText, style }) {
       accessible
       accessibilityLabel={`Today's rate: 1 US dollar equals ${rate.toFixed(2)} Gambian dalasis. Your balance in dalasis: ${gmdText}`}
     >
-      <Text style={styles.kicker}>Today's rate</Text>
       <View style={styles.rateRow}>
-        <View style={styles.side}>
-          <USFlag size={34} />
-          <Text style={styles.big}>$1</Text>
-        </View>
+        <USFlag size={24} />
+        <Text style={styles.rate}>$1</Text>
         <Text style={styles.equals}>=</Text>
-        <View style={styles.side}>
-          <GambiaFlag size={34} />
-          <Text style={styles.big}>D {rate.toFixed(2)}</Text>
-        </View>
+        <GambiaFlag size={24} />
+        <Text style={styles.rate}>D {rate.toFixed(2)}</Text>
       </View>
-      <View style={styles.divider} />
       <View style={styles.balRow}>
-        <Text style={styles.balLabel}>Your money in dalasis</Text>
-        <Text style={styles.balValue}>{gmdText}</Text>
+        <Text style={styles.caption}>In dalasis</Text>
+        <Text style={styles.balance}>{gmdText}</Text>
       </View>
     </View>
   );
@@ -37,25 +30,19 @@ export default function RateCard({ rate, gmdText, style }) {
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: 'rgba(255,255,255,0.15)',
-    borderRadius: 24,
+    backgroundColor: 'rgba(255,255,255,0.14)',
+    borderRadius: 20,
+    borderCurve: 'continuous',
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.28)',
-    paddingVertical: 14,
-    paddingHorizontal: 18,
+    borderColor: 'rgba(255,255,255,0.24)',
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    gap: 8,
   },
-  kicker: { fontFamily: fonts.bold, fontSize: 15, color: '#E4E1FB', textAlign: 'center' },
-  rateRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 8,
-  },
-  side: { flexDirection: 'row', alignItems: 'center' },
-  big: { fontFamily: fonts.black, fontSize: 24, color: '#FFFFFF', marginLeft: 8 },
-  equals: { fontFamily: fonts.bold, fontSize: 24, color: '#E4E1FB', marginHorizontal: 12 },
-  divider: { height: 1, backgroundColor: 'rgba(255,255,255,0.22)', marginVertical: 12 },
-  balRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  balLabel: { fontFamily: fonts.regular, fontSize: 16, color: '#E4E1FB', flexShrink: 1, marginRight: 8 },
-  balValue: { fontFamily: fonts.bold, fontSize: 18, color: '#FFFFFF' },
+  rateRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  rate: { fontFamily: fonts.bold, fontSize: 16, color: '#FFFFFF' },
+  equals: { fontFamily: fonts.regular, fontSize: 16, color: '#D6D3FA' },
+  balRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  caption: { fontFamily: fonts.regular, fontSize: 13, color: '#D6D3FA' },
+  balance: { fontFamily: fonts.bold, fontSize: 16, color: '#FFFFFF' },
 });

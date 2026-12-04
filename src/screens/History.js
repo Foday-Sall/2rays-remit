@@ -1,6 +1,7 @@
 // History: all transactions grouped by day (Today / Yesterday / date).
 import React from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, ScrollView } from 'react-native';
+import PressableOpacity from '../components/PressableOpacity';
 import { useNavigation } from '@react-navigation/native';
 import { Page, FadeIn } from '../components/Motion';
 import WIcon from '../components/Icon';
@@ -24,9 +25,9 @@ export default function History() {
   return (
     <Page edges={['top', 'right', 'bottom', 'left']} bg={colors.bg}>
       <View style={styles.header}>
-        <TouchableOpacity style={styles.back} onPress={() => nav.goBack()} hitSlop={{ top: 14, bottom: 14, left: 14, right: 14 }} accessibilityLabel="Back">
+        <PressableOpacity style={styles.back} onPress={() => nav.goBack()} hitSlop={{ top: 14, bottom: 14, left: 14, right: 14 }} accessibilityLabel="Back">
           <WIcon name="back" size={24} color={colors.ink} />
-        </TouchableOpacity>
+        </PressableOpacity>
         <Text style={styles.title}>Activity</Text>
       </View>
       <FadeIn style={{ flex: 1 }}><ScrollView contentContainerStyle={styles.scroll}>

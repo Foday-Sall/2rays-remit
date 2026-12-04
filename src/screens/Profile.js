@@ -1,7 +1,8 @@
 // Settings: account actions, support, security and log out.
 // Layout mirrors the reference Settings screen; all branding is 2Rays Remit.
 import React from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Alert } from 'react-native';
+import PressableOpacity from '../components/PressableOpacity';
 import { useNavigation } from '@react-navigation/native';
 import WIcon from '../components/Icon';
 import { Page, FadeIn, StaggerIn, PressScale } from '../components/Motion';
@@ -47,7 +48,7 @@ export default function Profile() {
         <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
           <StaggerIn step={60}>
           <View style={styles.header}>
-            <TouchableOpacity
+            <PressableOpacity
               style={styles.backButton}
               activeOpacity={0.7}
               onPress={() => nav.goBack()}
@@ -55,7 +56,7 @@ export default function Profile() {
               accessibilityLabel="Back to Home"
             >
               <WIcon name="back" size={26} color={colors.ink} />
-            </TouchableOpacity>
+            </PressableOpacity>
             <Text style={styles.title}>Settings</Text>
           </View>
 
@@ -101,9 +102,9 @@ export default function Profile() {
               {'   |   '}
               <Text onPress={demo('Privacy Notice', 'The privacy notice is shown on the live app.')}>Privacy Notice</Text>
             </Text>
-            <TouchableOpacity onPress={demo('Close account', 'In this demo, accounts cannot be closed.')} accessibilityRole="button">
+            <PressableOpacity onPress={demo('Close account', 'In this demo, accounts cannot be closed.')} accessibilityRole="button">
               <Text style={styles.closeLink}>Close my 2Rays Remit account</Text>
-            </TouchableOpacity>
+            </PressableOpacity>
           </View>
         </StaggerIn>
         </ScrollView>

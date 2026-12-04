@@ -60,7 +60,7 @@ export default function BrandCard({ style }) {
         </Svg>
         <View style={styles.panel} accessible accessibilityLabel="2Rays Remit. Send money to The Gambia.">
           <Animated.View style={{ transform: [{ translateY: logoY }] }}>
-            <RemitLogo width={50} height={56} />
+            <RemitLogo width={40} height={44} />
           </Animated.View>
           <View style={styles.copy}>
             <Text style={styles.title}>2Rays Remit</Text>
@@ -81,22 +81,24 @@ const styles = StyleSheet.create({
     elevation: 6,
   },
   card: {
-    height: 150,
-    borderRadius: 28,
+    height: 112,
+    borderRadius: 24,
+    borderCurve: 'continuous',
     overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
   },
   panel: {
     backgroundColor: '#FFFFFF',
-    borderRadius: 22,
-    paddingVertical: 16,
+    borderRadius: 20,
+    borderCurve: 'continuous',
+    paddingVertical: 12,
     paddingHorizontal: 16,
     flexDirection: 'row',
     alignItems: 'center',
     maxWidth: '78%',
   },
   copy: { marginLeft: 12, flexShrink: 1 },
-  title: { fontFamily: fonts.black, fontSize: 20, color: '#14275E' },
-  sub: { fontFamily: fonts.regular, fontSize: 15, color: '#46506B', marginTop: 2 },
+  title: { fontFamily: fonts.bold, fontSize: 16, color: '#14275E' },
+  sub: { fontFamily: fonts.regular, fontSize: 13, color: '#46506B', marginTop: 2 },
 });

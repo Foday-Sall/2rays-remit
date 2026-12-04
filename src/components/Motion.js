@@ -96,5 +96,5 @@ export function PressScale({ onPress, children, style, accessibilityLabel, acces
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
-  column: { flex: 1, width: '100%', maxWidth: MAX_CONTENT_WIDTH, alignSelf: 'center' },
+  column: { flex: 1, width: '100%', maxWidth: MAX_CONTENT_WIDTH, alignSelf: 'center', paddingTop: 8 },
 });

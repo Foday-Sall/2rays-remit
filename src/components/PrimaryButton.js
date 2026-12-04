@@ -2,12 +2,13 @@
 import React from 'react';
 import { Text, Pressable, StyleSheet } from 'react-native';
 import { colors, fonts } from '../theme';
+import { tap } from '../lib/haptics';
 
 export default function PrimaryButton({ label, onPress, disabled = false, style, textStyle }) {
   return (
     <Pressable
       style={({ pressed }) => [styles.btn, disabled ? styles.btnDisabled : null, pressed && !disabled ? styles.pressed : null, style]}
-      onPress={disabled ? undefined : onPress}
+      onPress={disabled ? undefined : () => { tap(); if (onPress) onPress(); }}
       disabled={disabled}
       accessibilityRole="button"
       accessibilityLabel={label}
@@ -30,6 +31,6 @@ const styles = StyleSheet.create({
   },
   btnDisabled: { backgroundColor: '#D6DEF4' },
   pressed: { opacity: 0.85 },
-  label: { color: '#FFFFFF', fontFamily: fonts.bold, fontSize: 17 },
+  label: { color: '#FFFFFF', fontFamily: fonts.bold, fontSize: 16 },
   labelDisabled: { color: '#FFFFFF' },
 });

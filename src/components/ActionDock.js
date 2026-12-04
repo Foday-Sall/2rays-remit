@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import WIcon from './Icon';
 import { PressScale } from './Motion';
 import { colors, fonts } from '../theme';
+import { tap } from '../lib/haptics';
 
 export const DOCK_HEIGHT = 72; // 8pt grid: 8 padding + 56 button + 8 padding
 
@@ -14,11 +15,11 @@ export default function ActionDock({ onSend, onTopUp }) {
   return (
     <View pointerEvents="box-none" style={[styles.wrap, { bottom: Math.max(insets.bottom, 8) + 8 }]}>
       <View style={styles.dock}>
-        <PressScale onPress={onSend} accessibilityLabel="Send money" style={[styles.button, styles.primary]} scaleTo={0.96}>
+        <PressScale onPress={() => { tap(); onSend(); }} accessibilityLabel="Send money" style={[styles.button, styles.primary]} scaleTo={0.96}>
           <WIcon name="airplane" size={22} color="#FFFFFF" />
           <Text style={styles.primaryText}>Send money</Text>
         </PressScale>
-        <PressScale onPress={onTopUp} accessibilityLabel="Top up" style={[styles.button, styles.secondary]} scaleTo={0.96}>
+        <PressScale onPress={() => { tap(); onTopUp(); }} accessibilityLabel="Top up" style={[styles.button, styles.secondary]} scaleTo={0.96}>
           <WIcon name="arrowdown" size={22} color={colors.blue} />
           <Text style={styles.secondaryText}>Top up</Text>
         </PressScale>

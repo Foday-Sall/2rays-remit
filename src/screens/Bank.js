@@ -1,6 +1,7 @@
 // Cash out to bank — real Gambian bank logos extracted from the Wave APK
 // (Ecobank, Orabank, Access Bank, Megabank). Demo withdrawal: D 1,000.
 import React from 'react';
+import ScreenHeader from '../components/ScreenHeader';
 import { View, Text, StyleSheet, ScrollView, Pressable, Alert } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { Page, FadeIn } from '../components/Motion';
@@ -47,12 +48,7 @@ export default function Bank() {
   return (
     <Page edges={['top', 'right', 'bottom', 'left']} bg={colors.white}>
       <FadeIn style={{ flex: 1 }}><ScrollView contentContainerStyle={styles.scroll}>
-        <View style={styles.header}>
-          <Pressable style={styles.back} onPress={() => nav.goBack()} hitSlop={{ top: 14, bottom: 14, left: 14, right: 14 }} accessibilityLabel="Back">
-            <WIcon name="back" size={24} color={colors.ink} />
-          </Pressable>
-          <Text style={styles.title}>Cash out to bank</Text>
-        </View>
+        <ScreenHeader title="Cash out to bank" style={styles.header} />
         <Text style={styles.sub}>Move dalasi from your 2Rays balance to a Gambian bank account.</Text>
 
         {BANKS.map((b) => (
@@ -84,8 +80,8 @@ const styles = StyleSheet.create({
   scroll: { paddingHorizontal: 20, paddingBottom: 24 },
   header: { flexDirection: 'row', alignItems: 'center', marginTop: 10, marginBottom: 12 },
   back: { marginRight: 12 },
-  title: { fontFamily: fonts.black, fontSize: 24, color: colors.ink },
-  sub: { fontFamily: fonts.regular, fontSize: 14, color: colors.grayBlue, lineHeight: 20, marginBottom: 18 },
+  title: { fontFamily: fonts.bold, fontSize: 28, color: colors.ink },
+  sub: { fontFamily: fonts.regular, fontSize: 16, color: colors.grayBlue, lineHeight: 20, marginBottom: 18 },
   card: {
     flexDirection: 'row',
     alignItems: 'center',

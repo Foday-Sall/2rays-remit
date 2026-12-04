@@ -2,6 +2,7 @@ import React from 'react';
 import { View, Text, Pressable, StyleSheet, useWindowDimensions } from 'react-native';
 import WIcon from './Icon';
 import { fonts } from '../theme';
+import { tap } from '../lib/haptics';
 
 export default function Keypad({ onDigit, onBackspace, leftAux, leftAuxPress, leftAuxLabel }) {
   const { width } = useWindowDimensions();
@@ -11,7 +12,10 @@ export default function Keypad({ onDigit, onBackspace, leftAux, leftAuxPress, le
     <Pressable
       key={key}
       style={({ pressed }) => [styles.cell, pressed && styles.pressed]}
-      onPress={onPress}
+      onPress={() => {
+        tap();
+        if (onPress) onPress();
+      }}
       hitSlop={6}
       accessibilityRole="button"
       accessibilityLabel={label}
@@ -42,7 +46,7 @@ const styles = StyleSheet.create({
   grid: { alignSelf: 'center', marginTop: 18, gap: 2 },
   row: { flexDirection: 'row', justifyContent: 'space-between', height: 76 },
   cell: { width: 86, minHeight: 70, alignItems: 'center', justifyContent: 'center', borderRadius: 18 },
-  digit: { fontFamily: fonts.regular, fontSize: 34, lineHeight: 42, color: '#111111' },
-  aux: { fontFamily: fonts.bold, fontSize: 14, letterSpacing: 0.3, color: '#111111' },
+  digit: { fontFamily: fonts.regular, fontSize: 40, lineHeight: 50, color: '#111111' },
+  aux: { fontFamily: fonts.bold, fontSize: 16, letterSpacing: 0.3, color: '#111111' },
   pressed: { opacity: 0.42, backgroundColor: '#F2F6FA' },
 });

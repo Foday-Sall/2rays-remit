@@ -77,9 +77,9 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   scroll: { flexGrow: 1, paddingHorizontal: 24, paddingTop: 12, alignSelf: 'center', width: '100%' },
   back: { alignSelf: 'flex-start', marginBottom: 10, padding: 4 },
-  title: { fontFamily: fonts.black, fontSize: 26, color: colors.ink },
-  sub: { fontFamily: fonts.regular, fontSize: 14.5, color: colors.grayBlue, lineHeight: 21, marginTop: 8, marginBottom: 26 },
-  label: { fontFamily: fonts.bold, fontSize: 14, color: colors.ink, marginBottom: 8 },
+  title: { fontFamily: fonts.bold, fontSize: 28, color: colors.ink },
+  sub: { fontFamily: fonts.regular, fontSize: 16, color: colors.grayBlue, lineHeight: 21, marginTop: 8, marginBottom: 26 },
+  label: { fontFamily: fonts.bold, fontSize: 16, color: colors.ink, marginBottom: 8 },
   field: {
     backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#DCE4F2', borderRadius: 14,
     height: 56, justifyContent: 'center', paddingHorizontal: 14,
@@ -89,6 +89,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', flexShrink: 1,
     backgroundColor: '#EEF4FF', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8, marginTop: 20,
   },
-  chipLabel: { fontFamily: fonts.regular, fontSize: 12.5, color: colors.grayBlue, flexShrink: 1 },
+  chipLabel: { fontFamily: fonts.regular, fontSize: 13, color: colors.grayBlue, flexShrink: 1 },
   footer: { padding: 24 },
 });

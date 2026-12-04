@@ -16,6 +16,7 @@ import TransactionRow from '../components/TransactionRow';
 import BrandCard from '../components/BrandCard';
 import RateCard from '../components/RateCard';
 import ActionDock, { DOCK_HEIGHT } from '../components/ActionDock';
+import RecentRecipients from '../components/RecentRecipients';
 import WIcon from '../components/Icon';
 import { EyeIcon, EyeOffIcon } from '../components/EyeIcon';
 import { FadeIn, useReduceMotion } from '../components/Motion';
@@ -136,6 +137,10 @@ export default function HomeScreen() {
         </View>
 
         <View style={styles.body}>
+          <FadeIn delay={200}>
+            <RecentRecipients txs={state.txs} onSelect={(contact) => nav.navigate('Wallets', { contact })} />
+          </FadeIn>
+
           <FadeIn delay={260}>
             <View style={styles.activityHead}>
               <Text style={styles.sectionTitle}>Recent activity</Text>
@@ -197,7 +202,7 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.7 },
   caption: { fontFamily: fonts.regular, fontSize: 13, color: SOFT, marginTop: 16 },
   balanceRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 4 },
-  balance: { flex: 1, fontFamily: fonts.bold, fontSize: 40, lineHeight: 48, color: '#FFFFFF', marginRight: 8 },
+  balance: { flex: 1, fontFamily: fonts.bold, fontSize: 40, lineHeight: 50, color: '#FFFFFF', marginRight: 8 },
   rateCard: { marginTop: 16 },
   // The brand card straddles the indigo hero and the white body.
   cardZone: { backgroundColor: HERO, paddingHorizontal: 24 },
@@ -212,7 +217,7 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 32,
   },
   body: { backgroundColor: '#FFFFFF', flexGrow: 1, paddingHorizontal: 24, paddingTop: 24 },
-  activityHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
+  activityHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 16, marginBottom: 8 },
   sectionTitle: { fontFamily: fonts.bold, fontSize: 20, color: '#14275E' },
   seeAllBtn: { minHeight: 44, justifyContent: 'center', paddingLeft: 16 },
   seeAll: { fontFamily: fonts.bold, fontSize: 16, color: '#5B4DE8' },

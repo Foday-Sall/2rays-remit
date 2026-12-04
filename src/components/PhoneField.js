@@ -35,7 +35,7 @@ export default function PhoneField({ mode = 'boxed', value, onChange, placeholde
 const styles = StyleSheet.create({
   // boxed (registration)
   boxedWrap: { width: '100%' },
-  label: { fontFamily: fonts.bold, fontSize: 14, color: colors.ink, marginBottom: 8 },
+  label: { fontFamily: fonts.bold, fontSize: 16, color: colors.ink, marginBottom: 8 },
   boxedRow: {
     flexDirection: 'row',
     backgroundColor: '#FFFFFF',
@@ -69,5 +69,5 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.cyan,
     paddingBottom: 4,
   },
-  codeText: { fontFamily: fonts.bold, fontSize: 18, color: colors.blue },
+  codeText: { fontFamily: fonts.bold, fontSize: 20, color: colors.blue },
 });

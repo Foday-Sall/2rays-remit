@@ -20,7 +20,7 @@ export default function Logo({ width = 150, showWord = true, style }) {
 const styles = StyleSheet.create({
   wrap: { alignItems: 'center' },
   word: {
-    fontFamily: fonts.black,
+    fontFamily: fonts.bold,
     color: colors.brandRed,
     letterSpacing: 2.5,
     marginTop: 2,

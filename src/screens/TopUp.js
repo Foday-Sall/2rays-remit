@@ -2,6 +2,7 @@
 // (Wave, QMoney, Nafa, Afrimoney — official logos). Each channel credits
 // D 5,000 in this demo and records a "Top Up Dalasi Wallet" transaction.
 import React from 'react';
+import ScreenHeader from '../components/ScreenHeader';
 import { View, Text, StyleSheet, ScrollView, Pressable, Alert } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { Page, FadeIn } from '../components/Motion';
@@ -59,12 +60,7 @@ export default function TopUp() {
   return (
     <Page edges={['top', 'right', 'bottom', 'left']} bg={colors.white}>
       <FadeIn style={{ flex: 1 }}><ScrollView contentContainerStyle={styles.scroll}>
-        <View style={styles.header}>
-          <Pressable style={styles.back} onPress={() => nav.goBack()} hitSlop={{ top: 14, bottom: 14, left: 14, right: 14 }} accessibilityLabel="Back">
-            <WIcon name="back" size={24} color={colors.ink} />
-          </Pressable>
-          <Text style={styles.title}>Top up</Text>
-        </View>
+        <ScreenHeader title="Top up" style={styles.header} />
         <Text style={styles.sub}>Add dalasi to your 2Rays balance.{"\n"}Channels available across The Gambia.</Text>
 
         <Text style={styles.section}>Cash & bank</Text>
@@ -118,9 +114,9 @@ const styles = StyleSheet.create({
   scroll: { paddingHorizontal: 20, paddingBottom: 24 },
   header: { flexDirection: 'row', alignItems: 'center', marginTop: 10, marginBottom: 12 },
   back: { marginRight: 12 },
-  title: { fontFamily: fonts.black, fontSize: 24, color: colors.ink },
-  sub: { fontFamily: fonts.regular, fontSize: 14, color: colors.grayBlue, lineHeight: 20, marginBottom: 8 },
-  section: { fontFamily: fonts.bold, fontSize: 18, color: colors.ink, marginTop: 24, marginBottom: 12 },
+  title: { fontFamily: fonts.bold, fontSize: 28, color: colors.ink },
+  sub: { fontFamily: fonts.regular, fontSize: 16, color: colors.grayBlue, lineHeight: 20, marginBottom: 8 },
+  section: { fontFamily: fonts.bold, fontSize: 20, color: colors.ink, marginTop: 24, marginBottom: 12 },
   card: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -136,5 +132,5 @@ const styles = StyleSheet.create({
   mid: { flex: 1, marginLeft: 14, marginRight: 8 },
   cardTitle: { fontFamily: fonts.bold, fontSize: 16, color: colors.ink },
   cardSub: { fontFamily: fonts.regular, fontSize: 13, color: colors.grayBlue, marginTop: 3 },
-  note: { fontFamily: fonts.regular, fontSize: 12.5, color: colors.grayBlue, textAlign: 'center', marginTop: 16 },
+  note: { fontFamily: fonts.regular, fontSize: 13, color: colors.grayBlue, textAlign: 'center', marginTop: 16 },
 });

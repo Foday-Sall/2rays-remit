@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import ScreenHeader from '../components/ScreenHeader';
 import { View, Text, StyleSheet, TextInput, Pressable, ScrollView, KeyboardAvoidingView, Platform } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { Page, FadeIn } from '../components/Motion';
@@ -50,12 +51,7 @@ export default function Amount() {
   return (
     <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <Page edges={['top', 'bottom']} bg={colors.white}>
-        <View style={styles.header}>
-          <Pressable style={styles.back} onPress={() => nav.goBack()} accessibilityRole="button" accessibilityLabel="Back">
-            <WIcon name="back" size={22} color={colors.ink} />
-          </Pressable>
-          <Text style={styles.title}>Transfer amount</Text>
-        </View>
+        <ScreenHeader title="Transfer amount" style={styles.header} />
         <FadeIn style={{ flex: 1 }}><ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
           <View style={styles.recipient}>
             {wallet ? <ProviderLogo xml={wallet.svg} size={46} radius={15} />
@@ -148,23 +144,23 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.white },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, marginTop: 6 },
   back: { width: 46, height: 48, alignItems: 'flex-start', justifyContent: 'center' },
-  title: { fontFamily: fonts.black, fontSize: 22, color: colors.ink },
+  title: { fontFamily: fonts.bold, fontSize: 28, color: colors.ink },
   scroll: { paddingHorizontal: 20, paddingTop: 10, paddingBottom: 18 },
   recipient: { minHeight: 72, flexDirection: 'row', alignItems: 'center', backgroundColor: colors.bg, borderRadius: 18, padding: 12, marginBottom: 24 },
   personAvatar: { width: 46, height: 46, borderRadius: 15, backgroundColor: colors.periwinkle, alignItems: 'center', justifyContent: 'center' },
   recMid: { marginLeft: 12, flex: 1 },
-  recipientLabel: { fontFamily: fonts.regular, fontSize: 12, color: colors.grayBlue },
-  recName: { fontFamily: fonts.bold, fontSize: 15, color: colors.ink, marginTop: 2 },
-  recSub: { fontFamily: fonts.regular, fontSize: 12, color: colors.grayBlue, marginTop: 1 },
-  section: { fontFamily: fonts.bold, fontSize: 17, color: colors.ink, marginBottom: 12 },
+  recipientLabel: { fontFamily: fonts.regular, fontSize: 13, color: colors.grayBlue },
+  recName: { fontFamily: fonts.bold, fontSize: 16, color: colors.ink, marginTop: 2 },
+  recSub: { fontFamily: fonts.regular, fontSize: 13, color: colors.grayBlue, marginTop: 1 },
+  section: { fontFamily: fonts.bold, fontSize: 16, color: colors.ink, marginBottom: 12 },
   currencySwitch: { flexDirection: 'row', backgroundColor: colors.bg, borderRadius: 14, padding: 4 },
   currencyButton: { flex: 1, minHeight: 42, alignItems: 'center', justifyContent: 'center', borderRadius: 11 },
   currencyActive: { backgroundColor: colors.white, elevation: 2, shadowColor: '#19326C', shadowOpacity: 0.08, shadowRadius: 4, shadowOffset: { width: 0, height: 1 } },
   currencyText: { fontFamily: fonts.bold, fontSize: 13, color: colors.grayBlue },
   currencyTextActive: { color: colors.blue },
   amountWrap: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginTop: 26, paddingBottom: 8, borderBottomWidth: 1, borderBottomColor: colors.hairline },
-  symbol: { fontFamily: fonts.bold, fontSize: 29, color: colors.grayBlue, marginRight: 9 },
-  amountInput: { fontFamily: fonts.black, fontSize: 48, color: colors.ink, minWidth: 170, textAlign: 'center', paddingVertical: 4 },
+  symbol: { fontFamily: fonts.bold, fontSize: 28, color: colors.grayBlue, marginRight: 9 },
+  amountInput: { fontFamily: fonts.bold, fontSize: 40, color: colors.ink, minWidth: 170, textAlign: 'center', paddingVertical: 4 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', marginTop: 16 },
   chip: { borderWidth: 1, borderColor: colors.hairline, borderRadius: 20, paddingHorizontal: 14, minHeight: 40, alignItems: 'center', justifyContent: 'center', margin: 5, backgroundColor: colors.white },
   chipActive: { backgroundColor: colors.blue, borderColor: colors.blue },
@@ -175,7 +171,7 @@ const styles = StyleSheet.create({
   quoteRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 5 },
   quoteLabel: { fontFamily: fonts.regular, fontSize: 13, color: colors.grayBlue },
   quoteValue: { fontFamily: fonts.bold, fontSize: 13, color: colors.ink },
-  payoutValue: { fontFamily: fonts.black, fontSize: 17, color: colors.blue },
-  rateNote: { fontFamily: fonts.regular, fontSize: 11.5, lineHeight: 16, color: colors.grayBlue, marginTop: 6 },
+  payoutValue: { fontFamily: fonts.bold, fontSize: 16, color: colors.blue },
+  rateNote: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 16, color: colors.grayBlue, marginTop: 6 },
   footer: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 10, borderTopWidth: 1, borderTopColor: colors.hairline },
 });

@@ -28,6 +28,6 @@ const styles = StyleSheet.create({
   row: { minHeight: 68, flexDirection: 'row', alignItems: 'center', paddingVertical: 9, borderBottomWidth: 1, borderBottomColor: colors.hairline },
   pressed: { opacity: 0.72 },
   mid: { marginLeft: 14, flex: 1, marginRight: 8 },
-  name: { fontFamily: fonts.bold, fontSize: 15, color: colors.ink },
+  name: { fontFamily: fonts.bold, fontSize: 16, color: colors.ink },
   sub: { fontFamily: fonts.regular, fontSize: 13, color: colors.grayBlue, marginTop: 3 },
 });

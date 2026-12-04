@@ -1,5 +1,6 @@
 // History: all transactions grouped by day (Today / Yesterday / date).
 import React from 'react';
+import ScreenHeader from '../components/ScreenHeader';
 import { View, Text, StyleSheet, ScrollView } from 'react-native';
 import PressableOpacity from '../components/PressableOpacity';
 import { useNavigation } from '@react-navigation/native';
@@ -24,12 +25,7 @@ export default function History() {
 
   return (
     <Page edges={['top', 'right', 'bottom', 'left']} bg={colors.bg}>
-      <View style={styles.header}>
-        <PressableOpacity style={styles.back} onPress={() => nav.goBack()} hitSlop={{ top: 14, bottom: 14, left: 14, right: 14 }} accessibilityLabel="Back">
-          <WIcon name="back" size={24} color={colors.ink} />
-        </PressableOpacity>
-        <Text style={styles.title}>Activity</Text>
-      </View>
+      <ScreenHeader title="Activity" style={styles.header} />
       <FadeIn style={{ flex: 1 }}><ScrollView contentContainerStyle={styles.scroll}>
         {groups.map((g) => (
           <View key={g.label} style={styles.group}>
@@ -53,10 +49,10 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, marginTop: 10, marginBottom: 8 },
   back: { marginRight: 12 },
-  title: { fontFamily: fonts.black, fontSize: 24, color: colors.ink },
+  title: { fontFamily: fonts.bold, fontSize: 28, color: colors.ink },
   scroll: { paddingHorizontal: 16, paddingBottom: 24 },
   group: { marginTop: 12 },
-  groupLabel: { fontFamily: fonts.bold, fontSize: 15, color: colors.grayBlue, marginBottom: 8, marginLeft: 6 },
+  groupLabel: { fontFamily: fonts.bold, fontSize: 16, color: colors.grayBlue, marginBottom: 8, marginLeft: 6 },
   card: {
     backgroundColor: colors.white,
     borderRadius: 24,

@@ -76,3 +76,6 @@ export const radius = {
 // Fixed demo exchange rate (GMD -> USD). Clearly labelled in the UI.
 export const GMD_PER_USD = 72;
 export const FEE_GMD = 50;
+
+// Type scale (mobile-app-ui-design skill): 4 text sizes + 1 amount size, 2 weights.
+export const type = { caption: 13, body: 16, title: 20, heading: 28, amount: 40 };

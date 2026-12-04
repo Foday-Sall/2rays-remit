@@ -86,8 +86,8 @@ const styles = StyleSheet.create({
     marginTop: 18,
   },
   left: { flex: 1, paddingRight: 6 },
-  heading: { fontFamily: fonts.bold, fontSize: 18, color: colors.blue, lineHeight: 23 },
-  subline: { fontFamily: fonts.regular, fontSize: 14, color: colors.grayBlue, marginTop: 4 },
+  heading: { fontFamily: fonts.bold, fontSize: 20, color: colors.blue, lineHeight: 25 },
+  subline: { fontFamily: fonts.regular, fontSize: 16, color: colors.grayBlue, marginTop: 4 },
   learnMore: {
     flexDirection: 'row',
     alignItems: 'center',

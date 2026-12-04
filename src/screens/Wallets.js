@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import ScreenHeader from '../components/ScreenHeader';
 import { View, Text, StyleSheet, TextInput, ScrollView, Pressable, KeyboardAvoidingView, Platform } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { Page, FadeIn } from '../components/Motion';
@@ -49,12 +50,7 @@ export default function Wallets() {
     <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <Page edges={['top', 'bottom']} bg={colors.white}>
         <FadeIn style={{ flex: 1 }}><ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-          <View style={styles.header}>
-            <Pressable style={styles.back} onPress={() => nav.goBack()} accessibilityRole="button" accessibilityLabel="Back">
-              <WIcon name="back" size={22} color={colors.ink} />
-            </Pressable>
-            <Text style={styles.title}>How should they receive it?</Text>
-          </View>
+          <ScreenHeader title="How should they receive it?" style={styles.header} />
           <View style={styles.stepRow}>
             <Text style={styles.step}>STEP 2 OF 3</Text>
             <View style={styles.stepTrack}><View style={styles.stepFill} /></View>
@@ -179,35 +175,35 @@ const styles = StyleSheet.create({
   scroll: { paddingHorizontal: 20, paddingBottom: 20 },
   header: { flexDirection: 'row', alignItems: 'center', marginTop: 8 },
   back: { width: 46, height: 48, alignItems: 'flex-start', justifyContent: 'center' },
-  title: { flex: 1, fontFamily: fonts.black, fontSize: 21, color: colors.ink },
+  title: { flex: 1, fontFamily: fonts.bold, fontSize: 28, color: colors.ink },
   stepRow: { flexDirection: 'row', alignItems: 'center', marginTop: 5, marginBottom: 19 },
-  step: { fontFamily: fonts.bold, fontSize: 11, color: colors.blue, letterSpacing: 0.8, marginRight: 12 },
+  step: { fontFamily: fonts.bold, fontSize: 13, color: colors.blue, letterSpacing: 0.8, marginRight: 12 },
   stepTrack: { flex: 1, height: 4, borderRadius: 4, backgroundColor: colors.hairline, overflow: 'hidden' },
   stepFill: { width: '66%', height: '100%', backgroundColor: colors.blue, borderRadius: 4 },
   recipient: { flexDirection: 'row', alignItems: 'center', minHeight: 70, borderRadius: 18, backgroundColor: colors.bg, paddingHorizontal: 14, marginBottom: 22 },
   recipientAvatar: { width: 42, height: 42, borderRadius: 15, backgroundColor: colors.periwinkle, alignItems: 'center', justifyContent: 'center' },
   recipientInfo: { flex: 1, marginLeft: 12 },
-  recipientLabel: { fontFamily: fonts.regular, fontSize: 12, color: colors.grayBlue },
-  recipientName: { fontFamily: fonts.bold, fontSize: 15, color: colors.ink, marginTop: 2 },
-  section: { fontFamily: fonts.black, fontSize: 17, color: colors.ink, marginBottom: 10 },
+  recipientLabel: { fontFamily: fonts.regular, fontSize: 13, color: colors.grayBlue },
+  recipientName: { fontFamily: fonts.bold, fontSize: 16, color: colors.ink, marginTop: 2 },
+  section: { fontFamily: fonts.bold, fontSize: 16, color: colors.ink, marginBottom: 10 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 10 },
   methodCard: { width: '48.5%', minHeight: 74, flexDirection: 'row', alignItems: 'center', backgroundColor: colors.white, borderWidth: 1, borderColor: colors.hairline, borderRadius: 19, paddingHorizontal: 9, elevation: 1, shadowColor: '#16316D', shadowOpacity: 0.04, shadowRadius: 6, shadowOffset: { width: 0, height: 2 } },
   activeCard: { backgroundColor: '#F3F6FF', borderColor: colors.blue, borderWidth: 1.5 },
   pressed: { opacity: 0.75 },
   methodText: { flex: 1, marginLeft: 8, marginRight: 3 },
   methodName: { fontFamily: fonts.bold, fontSize: 13, color: colors.ink },
-  methodSub: { fontFamily: fonts.regular, fontSize: 11, color: colors.grayBlue, marginTop: 2 },
+  methodSub: { fontFamily: fonts.regular, fontSize: 13, color: colors.grayBlue, marginTop: 2 },
   destination: { marginTop: 22 },
   helper: { fontFamily: fonts.regular, fontSize: 13, color: colors.grayBlue, marginTop: -5, marginBottom: 10 },
   numberRow: { height: 54, borderRadius: 16, borderWidth: 1, borderColor: colors.hairline, backgroundColor: colors.bg, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14 },
   dialCode: { fontFamily: fonts.bold, fontSize: 16, color: colors.ink, marginRight: 13 },
-  numberInput: { flex: 1, fontFamily: fonts.bold, fontSize: 17, color: colors.ink, paddingVertical: 0 },
+  numberInput: { flex: 1, fontFamily: fonts.bold, fontSize: 16, color: colors.ink, paddingVertical: 0 },
   bankList: { gap: 8 },
   bankCard: { minHeight: 58, flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 16, borderWidth: 1, borderColor: colors.hairline, paddingHorizontal: 10, backgroundColor: colors.white },
   activeBank: { borderColor: colors.blue, backgroundColor: '#F3F6FF' },
-  bankName: { flex: 1, fontFamily: fonts.bold, fontSize: 14, color: colors.ink },
+  bankName: { flex: 1, fontFamily: fonts.bold, fontSize: 16, color: colors.ink },
   accountTitle: { marginTop: 18 },
   accountInput: { minHeight: 52, borderRadius: 16, borderWidth: 1, borderColor: colors.hairline, backgroundColor: colors.bg, paddingHorizontal: 14, fontFamily: fonts.regular, fontSize: 16, color: colors.ink },
-  note: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 18, color: colors.grayBlue, marginTop: 22, textAlign: 'center' },
+  note: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.grayBlue, marginTop: 22, textAlign: 'center' },
   footer: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 10, backgroundColor: colors.white, borderTopWidth: 1, borderTopColor: colors.hairline },
 });

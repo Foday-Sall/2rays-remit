@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import ScreenHeader from '../components/ScreenHeader';
 import { View, Text, StyleSheet, TextInput, FlatList, Pressable, ActivityIndicator, Linking } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { Page, FadeIn } from '../components/Motion';
@@ -70,12 +71,7 @@ export default function SendMoney() {
 
   const header = (
     <View>
-      <View style={styles.header}>
-        <Pressable style={styles.back} onPress={() => nav.goBack()} accessibilityRole="button" accessibilityLabel="Back">
-          <WIcon name="back" size={22} color={colors.ink} />
-        </Pressable>
-        <Text style={styles.title}>Send money</Text>
-      </View>
+      <ScreenHeader title="Send money" style={styles.header} />
       <Text style={styles.subtitle}>Send to a Gambian wallet or bank account.</Text>
 
       <Text style={styles.label}>Enter a new number</Text>
@@ -150,22 +146,22 @@ const styles = StyleSheet.create({
   list: { paddingHorizontal: 20, paddingBottom: 28 },
   header: { flexDirection: 'row', alignItems: 'center', marginTop: 8 },
   back: { width: 48, height: 48, alignItems: 'flex-start', justifyContent: 'center' },
-  title: { fontFamily: fonts.black, fontSize: 25, color: '#17191E' },
-  subtitle: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 20, color: colors.grayBlue, marginTop: 2, marginBottom: 22 },
-  label: { fontFamily: fonts.bold, fontSize: 14, color: colors.ink, marginBottom: 8 },
+  title: { fontFamily: fonts.bold, fontSize: 28, color: '#17191E' },
+  subtitle: { fontFamily: fonts.regular, fontSize: 16, lineHeight: 20, color: colors.grayBlue, marginTop: 2, marginBottom: 22 },
+  label: { fontFamily: fonts.bold, fontSize: 16, color: colors.ink, marginBottom: 8 },
   inputRow: { minHeight: 54, flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 0, backgroundColor: colors.white, borderBottomWidth: 3, borderBottomColor: '#2DBADD', paddingHorizontal: 0 },
   input: { flex: 1, fontFamily: fonts.regular, fontSize: 16, color: colors.ink, paddingVertical: 12 },
   manualButton: { minHeight: 50, marginTop: 10, borderRadius: 16, paddingHorizontal: 16, backgroundColor: colors.blue, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   disabled: { backgroundColor: '#C5CEE3' },
   manualPressed: { opacity: 0.82 },
-  manualButtonText: { fontFamily: fonts.bold, fontSize: 15, color: '#FFFFFF' },
+  manualButtonText: { fontFamily: fonts.bold, fontSize: 16, color: '#FFFFFF' },
   contactHeader: { flexDirection: 'row', alignItems: 'center', marginTop: 28, marginBottom: 4 },
-  sectionTitle: { fontFamily: fonts.black, fontSize: 19, color: '#111111' },
+  sectionTitle: { fontFamily: fonts.bold, fontSize: 20, color: '#111111' },
   count: { fontFamily: fonts.bold, fontSize: 13, color: colors.grayBlue, marginLeft: 8 },
   permissionCard: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12 },
   permissionText: { flex: 1, fontFamily: fonts.regular, fontSize: 13, color: colors.grayBlue, lineHeight: 18 },
   settingsLink: { fontFamily: fonts.bold, fontSize: 13, color: colors.blue },
   loading: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 18 },
-  loadingText: { fontFamily: fonts.regular, fontSize: 14, color: colors.grayBlue },
-  empty: { fontFamily: fonts.regular, fontSize: 14, color: colors.grayBlue, marginTop: 12, lineHeight: 20 },
+  loadingText: { fontFamily: fonts.regular, fontSize: 16, color: colors.grayBlue },
+  empty: { fontFamily: fonts.regular, fontSize: 16, color: colors.grayBlue, marginTop: 12, lineHeight: 20 },
 });

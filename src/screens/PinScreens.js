@@ -7,6 +7,7 @@ import Keypad from '../components/Keypad';
 import PinDots from '../components/PinDots';
 import { useStore } from '../store';
 import { savePin, verifyPin } from '../lib/pinVault';
+import { failure as hapticFailure } from '../lib/haptics';
 import { colors, fonts } from '../theme';
 
 function PinLayout({ children, showBack, compact = false }) {
@@ -89,6 +90,7 @@ export function ConfirmPin() {
       })();
     } else {
       setError(true);
+      hapticFailure();
       Alert.alert('PINs do not match', 'Both entries must be the same 4 digits.', [{ text: 'Try again', onPress: () => { setConfirm(''); setError(false); } }]);
     }
   }, [confirm, pin, profile, auth, changeMode, dispatch, nav]);
@@ -130,6 +132,7 @@ export function Unlock() {
         nav.reset({ index: 0, routes: [{ name: 'Main' }] });
       } else {
         dispatch({ type: 'PIN_FAIL' });
+        hapticFailure();
         setNow(Date.now());
         setError(true);
         setTimeout(() => { setPin(''); setError(false); }, 650);
@@ -155,11 +158,11 @@ const styles = StyleSheet.create({
   content: { flexGrow: 1, alignItems: 'center', paddingHorizontal: 18, paddingTop: 26, paddingBottom: 12 },
   contentCompact: { paddingTop: 34 },
   back: { position: 'absolute', top: 6, left: 18, zIndex: 2, width: 48, height: 48, justifyContent: 'center' },
-  backText: { fontFamily: fonts.regular, color: '#111111', fontSize: 42, lineHeight: 42 },
+  backText: { fontFamily: fonts.regular, color: '#111111', fontSize: 40, lineHeight: 50 },
   logo: { marginBottom: 22 },
   unlockLogo: { marginBottom: 18 },
-  title: { fontFamily: fonts.regular, fontSize: 25, lineHeight: 31, color: '#111111', textAlign: 'center', marginBottom: 30 },
-  hint: { minHeight: 20, marginTop: 15, marginBottom: 0, fontFamily: fonts.regular, fontSize: 13.5, color: colors.grayBlue, textAlign: 'center' },
+  title: { fontFamily: fonts.regular, fontSize: 28, lineHeight: 35, color: '#111111', textAlign: 'center', marginBottom: 30 },
+  hint: { minHeight: 20, marginTop: 15, marginBottom: 0, fontFamily: fonts.regular, fontSize: 13, color: colors.grayBlue, textAlign: 'center' },
   unlockTitle: { maxWidth: 350, fontFamily: fonts.regular, fontSize: 20, lineHeight: 27, color: '#111111', textAlign: 'center', marginBottom: 26 },
   unlockHint: { minHeight: 20, fontFamily: fonts.regular, fontSize: 13, color: colors.brandRed, marginTop: 12 },
   errorText: { color: colors.brandRed },

@@ -95,7 +95,7 @@ export default function Welcome() {
         logo: { width: logoW, height: logoW * (233 / 210), alignSelf: 'center' },
         headline: {
           marginTop: Math.max(s(36), 36),
-          fontFamily: fonts.black,
+          fontFamily: fonts.bold,
           fontSize: headlineSize,
           lineHeight: Math.round(headlineSize * 1.22),
           color: HEADING,

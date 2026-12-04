@@ -1,4 +1,5 @@
 import React, { useRef } from 'react';
+import ScreenHeader from '../components/ScreenHeader';
 import { View, Text, StyleSheet, ScrollView, Pressable, Alert } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { Page, FadeIn } from '../components/Motion';
@@ -47,7 +48,7 @@ export default function ConfirmSend() {
       date: createdAt.toISOString(),
     };
     dispatch({ type: 'ADD_TX', tx, delta: -total });
-    nav.replace('Sending', { contact, amount, amountUsd, rate, wallet, bank });
+    nav.replace('Sending', { contact, amount, amountUsd, rate, wallet, bank, reference: tx.reference });
   };
 
   const Row = ({ label, value, strong = false }) => (
@@ -59,12 +60,7 @@ export default function ConfirmSend() {
 
   return (
     <Page edges={['top', 'bottom']} bg={colors.white}>
-      <View style={styles.header}>
-        <Pressable style={styles.back} onPress={() => nav.goBack()} accessibilityRole="button" accessibilityLabel="Back">
-          <WIcon name="back" size={22} color={colors.ink} />
-        </Pressable>
-        <Text style={styles.title}>Review transfer</Text>
-      </View>
+      <ScreenHeader title="Review transfer" style={styles.header} />
 
       <FadeIn style={{ flex: 1 }}><ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
         <View style={styles.card}>
@@ -102,20 +98,20 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.white },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, marginTop: 6 },
   back: { width: 46, height: 48, alignItems: 'flex-start', justifyContent: 'center' },
-  title: { fontFamily: fonts.black, fontSize: 22, color: colors.ink },
+  title: { fontFamily: fonts.bold, fontSize: 28, color: colors.ink },
   scroll: { padding: 20, paddingBottom: 26 },
   card: { backgroundColor: colors.bg, borderRadius: 24, padding: 17 },
   recipient: { flexDirection: 'row', alignItems: 'center' },
   personAvatar: { width: 50, height: 50, borderRadius: 16, backgroundColor: colors.periwinkle, alignItems: 'center', justifyContent: 'center' },
   recMid: { marginLeft: 12, flex: 1 },
   recName: { fontFamily: fonts.bold, fontSize: 16, color: colors.ink },
-  recSub: { fontFamily: fonts.regular, fontSize: 12, color: colors.grayBlue, marginTop: 2 },
-  recVia: { fontFamily: fonts.bold, fontSize: 12, color: colors.cyanText, marginTop: 3 },
+  recSub: { fontFamily: fonts.regular, fontSize: 13, color: colors.grayBlue, marginTop: 2 },
+  recVia: { fontFamily: fonts.bold, fontSize: 13, color: colors.cyanText, marginTop: 3 },
   hairline: { height: 1, backgroundColor: colors.hairline, marginVertical: 13 },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', paddingVertical: 6, gap: 10 },
   rowLabel: { flex: 1, fontFamily: fonts.regular, fontSize: 13, color: colors.grayBlue },
   rowValue: { maxWidth: '62%', textAlign: 'right', fontFamily: fonts.bold, fontSize: 13, color: colors.ink },
   rowStrong: { fontSize: 16, color: colors.blue },
-  note: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 17, color: colors.grayBlue, textAlign: 'center', marginTop: 14 },
+  note: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 17, color: colors.grayBlue, textAlign: 'center', marginTop: 14 },
   footer: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 10, borderTopWidth: 1, borderTopColor: colors.hairline },
 });

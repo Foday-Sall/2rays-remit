@@ -32,8 +32,8 @@ export default class ErrorBoundary extends React.Component {
 
 const styles = StyleSheet.create({
   wrap: { flex: 1, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', padding: 28 },
-  title: { fontFamily: fonts.black, fontSize: 24, color: colors.ink, textAlign: 'center' },
-  body: { fontFamily: fonts.regular, fontSize: 18, color: colors.gray, textAlign: 'center', marginTop: 10 },
+  title: { fontFamily: fonts.bold, fontSize: 28, color: colors.ink, textAlign: 'center' },
+  body: { fontFamily: fonts.regular, fontSize: 20, color: colors.gray, textAlign: 'center', marginTop: 10 },
   button: { minHeight: 56, minWidth: 200, borderRadius: 28, backgroundColor: colors.blue, alignItems: 'center', justifyContent: 'center', marginTop: 28, paddingHorizontal: 24 },
-  buttonText: { fontFamily: fonts.bold, fontSize: 18, color: '#FFFFFF' },
+  buttonText: { fontFamily: fonts.bold, fontSize: 20, color: '#FFFFFF' },
 });

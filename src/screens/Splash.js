@@ -35,7 +35,7 @@ const styles = StyleSheet.create({
   },
   tag: {
     fontFamily: fonts.regular,
-    fontSize: 14,
+    fontSize: 16,
     color: colors.grayBlue,
     marginTop: 8,
     letterSpacing: 0.3,

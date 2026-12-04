@@ -1,6 +1,7 @@
 // Your connected devices: lock the account to this device and see which
 // devices are signed in. Demo only: nothing is sent to a server.
 import React, { useState } from 'react';
+import ScreenHeader from '../components/ScreenHeader';
 import { View, Text, StyleSheet, ScrollView, Switch, Platform, Alert } from 'react-native';
 import PressableOpacity from '../components/PressableOpacity';
 import { useNavigation } from '@react-navigation/native';
@@ -25,18 +26,7 @@ export default function Devices() {
       <FadeIn style={styles.fill}>
         <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
           <StaggerIn step={90}>
-          <View style={styles.header}>
-            <PressableOpacity
-              style={styles.backButton}
-              activeOpacity={0.7}
-              onPress={() => nav.goBack()}
-              accessibilityRole="button"
-              accessibilityLabel="Back to Settings"
-            >
-              <WIcon name="back" size={26} color={colors.ink} />
-            </PressableOpacity>
-            <Text style={styles.title}>Your connected devices</Text>
-          </View>
+          <ScreenHeader title="Your connected devices" style={styles.header} />
 
           <View style={styles.card}>
             <View style={styles.lockRow}>
@@ -76,16 +66,16 @@ export default function Devices() {
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  scroll: { paddingHorizontal: 20, paddingTop: 24, paddingBottom: 32 },
+  scroll: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 32 },
   header: { flexDirection: 'row', alignItems: 'center', marginBottom: 24 },
   backButton: { width: 48, height: 48, alignItems: 'flex-start', justifyContent: 'center', marginRight: 4 },
-  title: { fontFamily: fonts.black, fontSize: 26, lineHeight: 32, color: colors.ink, flexShrink: 1 },
+  title: { fontFamily: fonts.bold, fontSize: 28, lineHeight: 35, color: colors.ink, flexShrink: 1 },
   card: { backgroundColor: colors.white, borderRadius: 20, marginBottom: 12, overflow: 'hidden' },
   lockRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 22, paddingVertical: 18 },
-  lockLabel: { flex: 1, fontFamily: fonts.regular, fontSize: 17, color: colors.ink, marginRight: 12 },
+  lockLabel: { flex: 1, fontFamily: fonts.regular, fontSize: 16, color: colors.ink, marginRight: 12 },
   helper: {
     fontFamily: fonts.regular,
-    fontSize: 15,
+    fontSize: 16,
     lineHeight: 22,
     color: colors.grayBlue,
     paddingHorizontal: 6,
@@ -113,8 +103,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  checkText: { color: '#FFFFFF', fontSize: 11, fontFamily: fonts.bold },
+  checkText: { color: '#FFFFFF', fontSize: 13, fontFamily: fonts.bold },
   deviceText: { flex: 1, marginLeft: 18 },
-  deviceName: { fontFamily: fonts.regular, fontSize: 18, color: colors.ink },
-  deviceSub: { fontFamily: fonts.regular, fontSize: 15, color: colors.grayBlue, marginTop: 2 },
+  deviceName: { fontFamily: fonts.regular, fontSize: 20, color: colors.ink },
+  deviceSub: { fontFamily: fonts.regular, fontSize: 16, color: colors.grayBlue, marginTop: 2 },
 });

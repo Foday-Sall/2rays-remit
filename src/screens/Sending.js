@@ -10,13 +10,24 @@ import LottieView from 'lottie-react-native';
 import Logo from '../components/Logo';
 import WIcon from '../components/Icon';
 import PrimaryButton from '../components/PrimaryButton';
-import { colors, fonts } from '../theme';
+import SuccessBurst from '../components/SuccessBurst';
+import { colors, fonts, FEE_GMD } from '../theme';
+import { success as hapticSuccess } from '../lib/haptics';
 import { fmtGmd } from '../lib/format';
+
+function SummaryRow({ label, value }) {
+  return (
+    <View style={styles.summaryRow}>
+      <Text style={styles.summaryLabel}>{label}</Text>
+      <Text style={styles.summaryValue}>{value}</Text>
+    </View>
+  );
+}
 
 export default function Sending() {
   const nav = useNavigation();
   const route = useRoute();
-  const { contact, amount, wallet, bank } = route.params || {};
+  const { contact, amount, wallet, bank, reference } = route.params || {};
   const [stage, setStage] = useState('loading'); // loading -> delivering -> done
   const lottie2 = useRef(null);
   const destination = contact?.country || (contact?.city === 'The Gambia' ? 'The Gambia' : 'the USA');
@@ -44,6 +55,10 @@ export default function Sending() {
   }, []);
 
   useEffect(() => {
+    if (stage === 'done') hapticSuccess();
+  }, [stage]);
+
+  useEffect(() => {
     if (stage === 'delivering') {
       const t2 = setTimeout(() => setStage('done'), 3400);
       lottie2.current?.play();
@@ -53,7 +68,7 @@ export default function Sending() {
 
   return (
     <View style={styles.wrap}>
-      <Logo width={110} style={styles.logo} />
+      {stage !== 'done' ? <Logo width={110} style={styles.logo} /> : null}
 
       {stage === 'loading' ? (
         <View style={styles.stage}>
@@ -82,13 +97,17 @@ export default function Sending() {
       ) : null}
 
       {stage === 'done' ? (
-        <View style={styles.stage}>
-          <View style={styles.checkCircle}>
-            <WIcon name="checkcircle" size={64} color={colors.positive} />
-          </View>
+        <View style={styles.doneStage}>
+          <SuccessBurst />
           <Text style={styles.doneAmount}>{fmtGmd(amount)} sent</Text>
           <Text style={styles.doneTo}>to {contact.name}</Text>
-          <Text style={styles.doneSub}>Arrives in {destination} instantly</Text>
+          <View style={styles.summary}>
+            <SummaryRow label="Transfer fee" value={fmtGmd(FEE_GMD)} />
+            <SummaryRow label="Total taken" value={fmtGmd(amount + FEE_GMD)} />
+            <SummaryRow label="Arrives in" value={destination} />
+            {reference ? <SummaryRow label="Reference" value={reference} /> : null}
+          </View>
+          <Text style={styles.thanks}>Thank you for choosing 2Rays Remit.</Text>
           <PrimaryButton
             label="Done"
             onPress={() => nav.reset({ index: 0, routes: [{ name: 'Main' }] })}
@@ -101,15 +120,21 @@ export default function Sending() {
 }
 
 const styles = StyleSheet.create({
+  doneStage: { alignItems: 'center', width: '100%', maxWidth: 420 },
+  summary: { width: '100%', backgroundColor: '#F5F9FF', borderRadius: 20, borderCurve: 'continuous', padding: 16, gap: 12, marginTop: 24 },
+  summaryRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 16 },
+  summaryLabel: { fontFamily: fonts.regular, fontSize: 16, color: colors.grayBlue },
+  summaryValue: { fontFamily: fonts.bold, fontSize: 16, color: colors.ink, flexShrink: 1, textAlign: 'right' },
+  thanks: { fontFamily: fonts.regular, fontSize: 16, color: colors.gray, marginTop: 24, textAlign: 'center' },
   wrap: { flex: 1, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center', padding: 24 },
   logo: { marginBottom: 26 },
   stage: { alignItems: 'center' },
   lottieWide: { width: 230, height: 130 },
-  statusText: { fontFamily: fonts.bold, fontSize: 18, color: colors.ink, marginTop: 10 },
-  statusSub: { fontFamily: fonts.regular, fontSize: 14, color: colors.grayBlue, marginTop: 6 },
+  statusText: { fontFamily: fonts.bold, fontSize: 20, color: colors.ink, marginTop: 10 },
+  statusSub: { fontFamily: fonts.regular, fontSize: 16, color: colors.grayBlue, marginTop: 6 },
   checkCircle: { marginBottom: 12 },
-  doneAmount: { fontFamily: fonts.black, fontSize: 32, color: colors.ink, marginTop: 8 },
+  doneAmount: { fontFamily: fonts.bold, fontSize: 28, color: colors.ink, marginTop: 8 },
   doneTo: { fontFamily: fonts.bold, fontSize: 16, color: colors.grayBlue, marginTop: 4 },
-  doneSub: { fontFamily: fonts.regular, fontSize: 13.5, color: colors.grayBlue, marginTop: 10 },
+  doneSub: { fontFamily: fonts.regular, fontSize: 13, color: colors.grayBlue, marginTop: 10 },
   doneBtn: { alignSelf: 'stretch', marginTop: 30 },
 });

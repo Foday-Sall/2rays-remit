@@ -1,6 +1,7 @@
 // Settings: account actions, support, security and log out.
 // Layout mirrors the reference Settings screen; all branding is 2Rays Remit.
 import React from 'react';
+import ScreenHeader from '../components/ScreenHeader';
 import { View, Text, StyleSheet, ScrollView, Alert } from 'react-native';
 import PressableOpacity from '../components/PressableOpacity';
 import { useNavigation } from '@react-navigation/native';
@@ -47,18 +48,7 @@ export default function Profile() {
       <FadeIn style={styles.fill}>
         <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
           <StaggerIn step={60}>
-          <View style={styles.header}>
-            <PressableOpacity
-              style={styles.backButton}
-              activeOpacity={0.7}
-              onPress={() => nav.goBack()}
-              accessibilityRole="button"
-              accessibilityLabel="Back to Home"
-            >
-              <WIcon name="back" size={26} color={colors.ink} />
-            </PressableOpacity>
-            <Text style={styles.title}>Settings</Text>
-          </View>
+          <ScreenHeader title="Settings" style={styles.header} />
 
           <Text style={styles.sectionLabel}>Share</Text>
           <View style={styles.card}>
@@ -118,7 +108,7 @@ const styles = StyleSheet.create({
   scroll: { paddingHorizontal: 20, paddingTop: 16, paddingBottom: 32 },
   header: { flexDirection: 'row', alignItems: 'center', marginBottom: 16 },
   backButton: { width: 48, height: 48, alignItems: 'flex-start', justifyContent: 'center', marginRight: 4 },
-  title: { fontFamily: fonts.black, fontSize: 26, color: colors.ink },
+  title: { fontFamily: fonts.bold, fontSize: 28, color: colors.ink },
   card: {
     backgroundColor: colors.white,
     borderRadius: 20,
@@ -128,7 +118,7 @@ const styles = StyleSheet.create({
   logoutCard: { marginTop: 10 },
   row: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 22, paddingVertical: 20 },
   rowIcon: { marginRight: 26 },
-  rowLabel: { flex: 1, fontFamily: fonts.regular, fontSize: 17, color: colors.ink },
+  rowLabel: { flex: 1, fontFamily: fonts.regular, fontSize: 16, color: colors.ink },
   muted: { color: colors.grayBlue },
   sectionLabel: {
     fontFamily: fonts.bold,
@@ -138,10 +128,10 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   footer: { alignItems: 'center', marginTop: 18 },
-  footerText: { fontFamily: fonts.regular, fontSize: 14, color: colors.grayBlue, marginBottom: 8 },
+  footerText: { fontFamily: fonts.regular, fontSize: 16, color: colors.grayBlue, marginBottom: 8 },
   closeLink: {
     fontFamily: fonts.regular,
-    fontSize: 14,
+    fontSize: 16,
     color: colors.grayBlue,
     textDecorationLine: 'underline',
     marginTop: 4,

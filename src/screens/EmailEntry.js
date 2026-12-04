@@ -6,7 +6,7 @@ import {
   ScrollView, Alert, useWindowDimensions, Pressable,
 } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Page, FadeIn } from '../components/Motion';
 import WIcon from '../components/Icon';
 import PrimaryButton from '../components/PrimaryButton';
 import { colors, fonts } from '../theme';
@@ -31,9 +31,9 @@ export default function EmailEntry() {
   };
 
   return (
-    <SafeAreaView edges={['top', 'bottom']} style={styles.safe}>
+    <Page edges={['top', 'bottom']} bg={colors.white}>
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView
+        <FadeIn style={{ flex: 1 }}><ScrollView
           contentContainerStyle={[styles.scroll, { maxWidth: Math.min(width, 520) }]}
           keyboardShouldPersistTaps="handled"
           bounces={false}
@@ -63,12 +63,12 @@ export default function EmailEntry() {
           <View style={styles.chip}>
             <Text style={styles.chipLabel}>Demo mode — no real email is sent.</Text>
           </View>
-        </ScrollView>
+        </ScrollView></FadeIn>
         <View style={styles.footer}>
           <PrimaryButton label="Continue" onPress={next} disabled={!valid} />
         </View>
       </KeyboardAvoidingView>
-    </SafeAreaView>
+    </Page>
   );
 }
 

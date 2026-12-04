@@ -3,7 +3,7 @@
 import React from 'react';
 import { View, Text, StyleSheet, ScrollView, Pressable, Alert } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Page, FadeIn } from '../components/Motion';
 import { SvgXml } from 'react-native-svg';
 import WIcon from '../components/Icon';
 import { useStore } from '../store';
@@ -45,8 +45,8 @@ export default function Bank() {
   };
 
   return (
-    <SafeAreaView edges={['top']} style={styles.safe}>
-      <ScrollView contentContainerStyle={styles.scroll}>
+    <Page edges={['top', 'right', 'bottom', 'left']} bg={colors.white}>
+      <FadeIn style={{ flex: 1 }}><ScrollView contentContainerStyle={styles.scroll}>
         <View style={styles.header}>
           <Pressable style={styles.back} onPress={() => nav.goBack()} hitSlop={{ top: 14, bottom: 14, left: 14, right: 14 }} accessibilityLabel="Back">
             <WIcon name="back" size={24} color={colors.ink} />
@@ -74,8 +74,8 @@ export default function Bank() {
             <WIcon name="chevron" size={22} color={colors.grayBlue} />
           </Pressable>
         ))}
-      </ScrollView>
-    </SafeAreaView>
+      </ScrollView></FadeIn>
+    </Page>
   );
 }
 

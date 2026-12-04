@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, StyleSheet, ScrollView, Pressable, Share } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Page, FadeIn } from '../components/Motion';
 import WIcon from '../components/Icon';
 import RemitLogo from '../components/RemitLogo';
 import { useStore } from '../store';
@@ -28,7 +28,7 @@ export default function TransactionDetail() {
 
   if (!tx) {
     return (
-      <SafeAreaView edges={['top', 'bottom']} style={styles.safe}>
+      <Page edges={['top', 'bottom']} bg={colors.bg}>
         <View style={styles.header}>
           <Pressable style={styles.back} onPress={() => nav.goBack()} accessibilityRole="button" accessibilityLabel="Back">
             <WIcon name="back" size={22} color={colors.ink} />
@@ -39,7 +39,7 @@ export default function TransactionDetail() {
           <Text style={styles.missingTitle}>Transaction not found</Text>
           <Text style={styles.missingCopy}>This activity may no longer be available.</Text>
         </View>
-      </SafeAreaView>
+      </Page>
     );
   }
 
@@ -66,7 +66,7 @@ export default function TransactionDetail() {
   });
 
   return (
-    <SafeAreaView edges={['top', 'bottom']} style={styles.safe}>
+    <Page edges={['top', 'bottom']} bg={colors.bg}>
       <View style={styles.header}>
         <Pressable style={styles.back} onPress={() => nav.goBack()} accessibilityRole="button" accessibilityLabel="Back to activity">
           <WIcon name="back" size={22} color={colors.ink} />
@@ -74,7 +74,7 @@ export default function TransactionDetail() {
         <Text style={styles.headerTitle}>Transaction receipt</Text>
       </View>
 
-      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+      <FadeIn style={{ flex: 1 }}><ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         <View style={styles.hero}>
           <View style={styles.avatar}>
             <WIcon name="person" size={28} color={colors.blue} />
@@ -127,8 +127,8 @@ export default function TransactionDetail() {
           <RemitLogo width={30} height={34} />
           <Text style={styles.footerText}>Powered by 2Rays</Text>
         </View>
-      </ScrollView>
-    </SafeAreaView>
+      </ScrollView></FadeIn>
+    </Page>
   );
 }
 

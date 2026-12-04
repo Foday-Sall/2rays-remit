@@ -20,6 +20,7 @@ import Wallets from './screens/Wallets';
 import History from './screens/History';
 import TransactionDetail from './screens/TransactionDetail';
 import Settings from './screens/Profile';
+import Devices from './screens/Devices';
 import { colors } from './theme';
 
 const Stack = createNativeStackNavigator();
@@ -57,6 +58,7 @@ export default function Nav() {
         <Stack.Screen name="History" component={History} />
         <Stack.Screen name="TransactionDetail" component={TransactionDetail} />
         <Stack.Screen name="Settings" component={Settings} />
+        <Stack.Screen name="Devices" component={Devices} />
       </Stack.Navigator>
     </NavigationContainer>
   );

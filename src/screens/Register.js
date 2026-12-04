@@ -11,7 +11,7 @@ import {
   Modal,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Page, FadeIn } from '../components/Motion';
 import WIcon from '../components/Icon';
 import PhoneField from '../components/PhoneField';
 import PrimaryButton from '../components/PrimaryButton';
@@ -150,9 +150,9 @@ export default function Register() {
   };
 
   return (
-    <SafeAreaView edges={['top', 'bottom']} style={styles.safe}>
+    <Page edges={['top', 'bottom']} bg={colors.white}>
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView
+        <FadeIn style={{ flex: 1 }}><ScrollView
           contentContainerStyle={[styles.scroll, { maxWidth: Math.min(width, 520) }]}
           keyboardShouldPersistTaps="handled"
           bounces={false}
@@ -215,7 +215,7 @@ export default function Register() {
             outline
           />
           <View style={{ height: 24 }} />
-        </ScrollView>
+        </ScrollView></FadeIn>
       </KeyboardAvoidingView>
 
       <GoogleSheet
@@ -224,7 +224,7 @@ export default function Register() {
         name={name}
         onPick={googlePicked}
       />
-    </SafeAreaView>
+    </Page>
   );
 }
 

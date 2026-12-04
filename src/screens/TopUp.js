@@ -4,7 +4,7 @@
 import React from 'react';
 import { View, Text, StyleSheet, ScrollView, Pressable, Alert } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Page, FadeIn } from '../components/Motion';
 import WIcon from '../components/Icon';
 import ProviderLogo from '../components/ProviderLogo';
 import { useStore } from '../store';
@@ -57,8 +57,8 @@ export default function TopUp() {
   };
 
   return (
-    <SafeAreaView edges={['top']} style={styles.safe}>
-      <ScrollView contentContainerStyle={styles.scroll}>
+    <Page edges={['top', 'right', 'bottom', 'left']} bg={colors.white}>
+      <FadeIn style={{ flex: 1 }}><ScrollView contentContainerStyle={styles.scroll}>
         <View style={styles.header}>
           <Pressable style={styles.back} onPress={() => nav.goBack()} hitSlop={{ top: 14, bottom: 14, left: 14, right: 14 }} accessibilityLabel="Back">
             <WIcon name="back" size={24} color={colors.ink} />
@@ -108,8 +108,8 @@ export default function TopUp() {
         ))}
 
         <Text style={styles.note}>Demo — every channel credits D 5,000 instantly.</Text>
-      </ScrollView>
-    </SafeAreaView>
+      </ScrollView></FadeIn>
+    </Page>
   );
 }
 

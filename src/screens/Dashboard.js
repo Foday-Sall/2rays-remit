@@ -109,7 +109,7 @@ export default function Dashboard() {
   );
 
   return (
-    <SafeAreaView edges={['top']} style={st.safe}>
+    <SafeAreaView edges={['top', 'right', 'bottom', 'left']} style={st.safe}>
       <StatusBar barStyle="light-content" backgroundColor={HERO} />
       <ScrollView contentContainerStyle={st.scroll} showsVerticalScrollIndicator={false} bounces={false}>
         <View style={st.hero}>
@@ -120,7 +120,7 @@ export default function Dashboard() {
               accessibilityRole="button"
               accessibilityLabel="Settings"
             >
-              <WIcon name="settings" size={s(42)} color="#FFFFFF" />
+              <WIcon name="settings" size={32} color="#FFFFFF" />
             </Pressable>
           </View>
           <View style={st.balanceRow}>

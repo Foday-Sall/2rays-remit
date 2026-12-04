@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { View, Text, StyleSheet, TextInput, FlatList, Pressable, ActivityIndicator, Linking } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Page, FadeIn } from '../components/Motion';
 import * as Contacts from 'expo-contacts';
 import WIcon from '../components/Icon';
 import ContactRow from '../components/ContactRow';
@@ -130,7 +130,7 @@ export default function SendMoney() {
   );
 
   return (
-    <SafeAreaView edges={['top']} style={styles.safe}>
+    <Page edges={['top', 'right', 'bottom', 'left']} bg={colors.white}>
       <FlatList
         data={permission === 'granted' ? filtered : []}
         keyExtractor={(item) => item.id}
@@ -141,7 +141,7 @@ export default function SendMoney() {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       />
-    </SafeAreaView>
+    </Page>
   );
 }
 

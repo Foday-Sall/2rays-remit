@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, StyleSheet, ScrollView, Pressable, Alert } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Page, FadeIn } from '../components/Motion';
 import WIcon from '../components/Icon';
 import ProviderLogo from '../components/ProviderLogo';
 import PrimaryButton from '../components/PrimaryButton';
@@ -54,7 +54,7 @@ export default function ConfirmSend() {
   );
 
   return (
-    <SafeAreaView edges={['top', 'bottom']} style={styles.safe}>
+    <Page edges={['top', 'bottom']} bg={colors.white}>
       <View style={styles.header}>
         <Pressable style={styles.back} onPress={() => nav.goBack()} accessibilityRole="button" accessibilityLabel="Back">
           <WIcon name="back" size={22} color={colors.ink} />
@@ -62,7 +62,7 @@ export default function ConfirmSend() {
         <Text style={styles.title}>Review transfer</Text>
       </View>
 
-      <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+      <FadeIn style={{ flex: 1 }}><ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
         <View style={styles.card}>
           <View style={styles.recipient}>
             {wallet ? <ProviderLogo xml={wallet.svg} size={50} radius={16} />
@@ -85,12 +85,12 @@ export default function ConfirmSend() {
           <Row label="Estimated arrival" value="Instantly" />
         </View>
         <Text style={styles.note}>2Rays is a demo app. This confirmation does not move real money.</Text>
-      </ScrollView>
+      </ScrollView></FadeIn>
 
       <View style={styles.footer}>
         <PrimaryButton label={`Send ${fmtGmd(total)}`} onPress={send} />
       </View>
-    </SafeAreaView>
+    </Page>
   );
 }
 

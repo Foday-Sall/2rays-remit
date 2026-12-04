@@ -3,13 +3,24 @@
 import React from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import WIcon from '../components/Icon';
+import { Page, FadeIn, StaggerIn, PressScale } from '../components/Motion';
 import { useStore } from '../store';
 import { colors, fonts } from '../theme';
 import { fmtNational } from '../lib/format';
 
 const APP_VERSION = '1.5.0';
+
+const demo = (title, message) => () => Alert.alert(title, message);
+
+function Row({ icon, label, onPress }) {
+  return (
+    <PressScale onPress={onPress} accessibilityLabel={label} style={styles.row}>
+      <WIcon name={icon} size={26} color={colors.ink} style={styles.rowIcon} />
+      <Text style={styles.rowLabel}>{label}</Text>
+    </PressScale>
+  );
+}
 
 export default function Profile() {
   const nav = useNavigation();
@@ -30,84 +41,79 @@ export default function Profile() {
     ]);
   };
 
-  const demo = (title, message) => () => Alert.alert(title, message);
-
-  const Row = ({ icon, label, onPress }) => (
-    <TouchableOpacity style={styles.row} activeOpacity={0.6} onPress={onPress} accessibilityRole="button" accessibilityLabel={label}>
-      <WIcon name={icon} size={26} color={colors.ink} style={styles.rowIcon} />
-      <Text style={styles.rowLabel}>{label}</Text>
-    </TouchableOpacity>
-  );
-
   return (
-    <SafeAreaView edges={['top']} style={styles.safe}>
-      <ScrollView contentContainerStyle={styles.scroll}>
-        <View style={styles.header}>
-          <TouchableOpacity
-            style={styles.backButton}
-            activeOpacity={0.7}
-            onPress={() => nav.goBack()}
-            accessibilityRole="button"
-            accessibilityLabel="Back to Home"
-          >
-            <WIcon name="back" size={26} color={colors.ink} />
-          </TouchableOpacity>
-          <Text style={styles.title}>Settings</Text>
-        </View>
+    <Page>
+      <FadeIn style={styles.fill}>
+        <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+          <StaggerIn step={60}>
+          <View style={styles.header}>
+            <TouchableOpacity
+              style={styles.backButton}
+              activeOpacity={0.7}
+              onPress={() => nav.goBack()}
+              accessibilityRole="button"
+              accessibilityLabel="Back to Home"
+            >
+              <WIcon name="back" size={26} color={colors.ink} />
+            </TouchableOpacity>
+            <Text style={styles.title}>Settings</Text>
+          </View>
 
-        <Text style={styles.sectionLabel}>Share</Text>
-        <View style={styles.card}>
-          <Row
-            icon="share"
-            label="Invite a friend to join 2Rays Remit"
-            onPress={demo('Invite a friend', 'In this demo, invitations are not sent.')}
-          />
-          <Row icon="sparkle" label="Redeem promo code" onPress={demo('Promo codes', 'In this demo, promo codes are not available.')} />
-        </View>
+          <Text style={styles.sectionLabel}>Share</Text>
+          <View style={styles.card}>
+            <Row
+              icon="share"
+              label="Invite a friend to join 2Rays Remit"
+              onPress={demo('Invite a friend', 'In this demo, invitations are not sent.')}
+            />
+            <Row icon="sparkle" label="Redeem promo code" onPress={demo('Promo codes', 'In this demo, promo codes are not available.')} />
+          </View>
 
-        <Text style={styles.sectionLabel}>Support</Text>
-        <View style={styles.card}>
-          <Row icon="call" label="Contact support" onPress={demo('2Rays support', 'In this demo, support is not staffed.')} />
-          <Row
-            icon="assignment"
-            label="Check limits"
-            onPress={demo('Limits', 'Your transfer limits are shown on the live app.')}
-          />
-        </View>
+          <Text style={styles.sectionLabel}>Support</Text>
+          <View style={styles.card}>
+            <Row icon="call" label="Contact support" onPress={demo('2Rays support', 'In this demo, support is not staffed.')} />
+            <Row
+              icon="assignment"
+              label="Check limits"
+              onPress={demo('Limits', 'Your transfer limits are shown on the live app.')}
+            />
+          </View>
 
-        <Text style={styles.sectionLabel}>Security</Text>
-        <View style={styles.card}>
-          <Row icon="smartphone" label="Your connected devices" onPress={demo('Devices', 'This demo runs on this device only.')} />
-          <Row icon="security" label="Reset secret code" onPress={() => nav.navigate('CreatePin', {})} />
-        </View>
+          <Text style={styles.sectionLabel}>Security</Text>
+          <View style={styles.card}>
+            <Row icon="smartphone" label="Your connected devices" onPress={() => nav.navigate('Devices')} />
+            <Row icon="security" label="Reset secret code" onPress={() => nav.navigate('CreatePin', {})} />
+          </View>
 
-        <View style={[styles.card, styles.logoutCard]}>
-          <TouchableOpacity style={styles.row} activeOpacity={0.6} onPress={logout} accessibilityRole="button" accessibilityLabel="Log out">
-            <WIcon name="logout" size={26} color={colors.ink} style={styles.rowIcon} />
-            <Text style={styles.rowLabel}>
-              Log out <Text style={styles.muted}>({fmtNational(profile.phone)})</Text>
+          <View style={[styles.card, styles.logoutCard]}>
+            <PressScale onPress={logout} accessibilityLabel="Log out" style={styles.row}>
+              <WIcon name="logout" size={26} color={colors.ink} style={styles.rowIcon} />
+              <Text style={styles.rowLabel}>
+                Log out <Text style={styles.muted}>({fmtNational(profile.phone)})</Text>
+              </Text>
+            </PressScale>
+          </View>
+
+          <View style={styles.footer}>
+            <Text style={styles.footerText}>Version {APP_VERSION}</Text>
+            <Text style={styles.footerText}>
+              <Text onPress={demo('Terms & Conditions', 'Terms are shown on the live app.')}>Terms & Conditions</Text>
+              {'   |   '}
+              <Text onPress={demo('Privacy Notice', 'The privacy notice is shown on the live app.')}>Privacy Notice</Text>
             </Text>
-          </TouchableOpacity>
-        </View>
-
-        <View style={styles.footer}>
-          <Text style={styles.footerText}>Version {APP_VERSION}</Text>
-          <Text style={styles.footerText}>
-            <Text onPress={demo('Terms & Conditions', 'Terms are shown on the live app.')}>Terms & Conditions</Text>
-            {'   |   '}
-            <Text onPress={demo('Privacy Notice', 'The privacy notice is shown on the live app.')}>Privacy Notice</Text>
-          </Text>
-          <TouchableOpacity onPress={demo('Close account', 'In this demo, accounts cannot be closed.')} accessibilityRole="button">
-            <Text style={styles.closeLink}>Close my 2Rays Remit account</Text>
-          </TouchableOpacity>
-        </View>
-      </ScrollView>
-    </SafeAreaView>
+            <TouchableOpacity onPress={demo('Close account', 'In this demo, accounts cannot be closed.')} accessibilityRole="button">
+              <Text style={styles.closeLink}>Close my 2Rays Remit account</Text>
+            </TouchableOpacity>
+          </View>
+        </StaggerIn>
+        </ScrollView>
+      </FadeIn>
+    </Page>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.bg },
+  fill: { flex: 1 },
   scroll: { paddingHorizontal: 20, paddingTop: 16, paddingBottom: 32 },
   header: { flexDirection: 'row', alignItems: 'center', marginBottom: 16 },
   backButton: { width: 48, height: 48, alignItems: 'flex-start', justifyContent: 'center', marginRight: 4 },

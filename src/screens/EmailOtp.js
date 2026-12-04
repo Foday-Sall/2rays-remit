@@ -7,7 +7,7 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Page, FadeIn } from '../components/Motion';
 import OtpBoxes from '../components/OtpBoxes';
 import PrimaryButton from '../components/PrimaryButton';
 import { colors, fonts } from '../theme';
@@ -48,9 +48,9 @@ export default function EmailOtp() {
   }, [code]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <SafeAreaView edges={['top', 'bottom']} style={styles.safe}>
+    <Page edges={['top', 'bottom']} bg={colors.white}>
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView contentContainerStyle={[styles.scroll, { maxWidth: Math.min(width, 520) }]} keyboardShouldPersistTaps="handled" bounces={false}>
+        <FadeIn style={{ flex: 1 }}><ScrollView contentContainerStyle={[styles.scroll, { maxWidth: Math.min(width, 520) }]} keyboardShouldPersistTaps="handled" bounces={false}>
           <Text style={styles.title}>Check your email</Text>
           <Text style={styles.sub}>
             Enter the 6-digit code we sent to{'\n'}
@@ -62,7 +62,7 @@ export default function EmailOtp() {
             <Text style={styles.chipLabel}>Demo app — your code is</Text>
             <Text style={styles.chipCode}>{DEMO_EMAIL_CODE}</Text>
           </View>
-        </ScrollView>
+        </ScrollView></FadeIn>
         <View style={styles.footer}>
           <PrimaryButton label="Verify" onPress={() => submit(code)} disabled={code.length !== 6} />
           <Text
@@ -73,7 +73,7 @@ export default function EmailOtp() {
           </Text>
         </View>
       </KeyboardAvoidingView>
-    </SafeAreaView>
+    </Page>
   );
 }
 

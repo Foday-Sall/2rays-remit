@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, TextInput, Pressable, ScrollView, KeyboardAvoidingView, Platform } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Page, FadeIn } from '../components/Motion';
 import WIcon from '../components/Icon';
 import ProviderLogo from '../components/ProviderLogo';
 import PrimaryButton from '../components/PrimaryButton';
@@ -49,14 +49,14 @@ export default function Amount() {
 
   return (
     <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <SafeAreaView edges={['top', 'bottom']} style={styles.safe}>
+      <Page edges={['top', 'bottom']} bg={colors.white}>
         <View style={styles.header}>
           <Pressable style={styles.back} onPress={() => nav.goBack()} accessibilityRole="button" accessibilityLabel="Back">
             <WIcon name="back" size={22} color={colors.ink} />
           </Pressable>
           <Text style={styles.title}>Transfer amount</Text>
         </View>
-        <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+        <FadeIn style={{ flex: 1 }}><ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
           <View style={styles.recipient}>
             {wallet ? <ProviderLogo xml={wallet.svg} size={46} radius={15} />
               : bank ? <ProviderLogo xml={BANK_LOGOS[bank.svg]} size={46} radius={15} />
@@ -129,7 +129,7 @@ export default function Amount() {
             </View>
             <Text style={styles.rateNote}>{source === 'current' && updatedAt ? `Reference quote updated ${updatedAt.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}.` : 'Indicative reference rate; final payout may differ.'}</Text>
           </View>
-        </ScrollView>
+        </ScrollView></FadeIn>
 
         <View style={styles.footer}>
           <PrimaryButton
@@ -138,7 +138,7 @@ export default function Amount() {
             onPress={continueToConfirm}
           />
         </View>
-      </SafeAreaView>
+      </Page>
     </KeyboardAvoidingView>
   );
 }

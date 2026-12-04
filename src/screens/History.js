@@ -2,7 +2,7 @@
 import React from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Page, FadeIn } from '../components/Motion';
 import WIcon from '../components/Icon';
 import TransactionRow from '../components/TransactionRow';
 import { useStore } from '../store';
@@ -22,14 +22,14 @@ export default function History() {
   });
 
   return (
-    <SafeAreaView edges={['top']} style={styles.safe}>
+    <Page edges={['top', 'right', 'bottom', 'left']} bg={colors.bg}>
       <View style={styles.header}>
         <TouchableOpacity style={styles.back} onPress={() => nav.goBack()} hitSlop={{ top: 14, bottom: 14, left: 14, right: 14 }} accessibilityLabel="Back">
           <WIcon name="back" size={24} color={colors.ink} />
         </TouchableOpacity>
         <Text style={styles.title}>Activity</Text>
       </View>
-      <ScrollView contentContainerStyle={styles.scroll}>
+      <FadeIn style={{ flex: 1 }}><ScrollView contentContainerStyle={styles.scroll}>
         {groups.map((g) => (
           <View key={g.label} style={styles.group}>
             <Text style={styles.groupLabel}>{g.label}</Text>
@@ -43,8 +43,8 @@ export default function History() {
             </View>
           </View>
         ))}
-      </ScrollView>
-    </SafeAreaView>
+      </ScrollView></FadeIn>
+    </Page>
   );
 }
 

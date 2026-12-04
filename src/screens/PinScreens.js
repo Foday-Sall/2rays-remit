@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, Alert, Pressable, ScrollView } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Page, FadeIn } from '../components/Motion';
 import RemitLogo from '../components/RemitLogo';
 import Keypad from '../components/Keypad';
 import PinDots from '../components/PinDots';
@@ -11,16 +11,16 @@ import { colors, fonts } from '../theme';
 function PinLayout({ children, showBack, compact = false }) {
   const nav = useNavigation();
   return (
-    <SafeAreaView edges={['top', 'bottom']} style={styles.safe}>
-      <ScrollView contentContainerStyle={[styles.content, compact && styles.contentCompact]} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+    <Page edges={['top', 'bottom']} bg={colors.white}>
+      <FadeIn style={{ flex: 1 }}><ScrollView contentContainerStyle={[styles.content, compact && styles.contentCompact]} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
         {showBack ? (
           <Pressable style={styles.back} onPress={() => nav.goBack()} accessibilityRole="button" accessibilityLabel="Back">
             <Text style={styles.backText}>‹</Text>
           </Pressable>
         ) : null}
         {children}
-      </ScrollView>
-    </SafeAreaView>
+      </ScrollView></FadeIn>
+    </Page>
   );
 }
 

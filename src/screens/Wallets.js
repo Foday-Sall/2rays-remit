@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, TextInput, ScrollView, Pressable, KeyboardAvoidingView, Platform } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Page, FadeIn } from '../components/Motion';
 import { SvgXml } from 'react-native-svg';
 import WIcon from '../components/Icon';
 import ProviderLogo from '../components/ProviderLogo';
@@ -52,8 +52,8 @@ export default function Wallets() {
 
   return (
     <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <SafeAreaView edges={['top', 'bottom']} style={styles.safe}>
-        <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+      <Page edges={['top', 'bottom']} bg={colors.white}>
+        <FadeIn style={{ flex: 1 }}><ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
           <View style={styles.header}>
             <Pressable style={styles.back} onPress={() => nav.goBack()} accessibilityRole="button" accessibilityLabel="Back">
               <WIcon name="back" size={22} color={colors.ink} />
@@ -169,11 +169,11 @@ export default function Wallets() {
             </View>
           ) : null}
           <Text style={styles.note}>Transfers are estimates in this demo. No real money moves.</Text>
-        </ScrollView>
+        </ScrollView></FadeIn>
         <View style={styles.footer}>
           <PrimaryButton label="Continue to amount" disabled={!canContinue} onPress={continueToAmount} />
         </View>
-      </SafeAreaView>
+      </Page>
     </KeyboardAvoidingView>
   );
 }

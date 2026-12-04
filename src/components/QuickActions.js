@@ -40,10 +40,11 @@ function ActionButton({ action, circle, fontSize, onPress }) {
 export default function QuickActions({ onAction, style }) {
   const { width } = useWindowDimensions();
   const S = width / 864;
-  const circle = Math.round(104 * S);
-  const fontSize = Math.max(26 * S, 13);
+  // Big, easy targets: circles 76-96dp, labels never smaller than 18sp.
+  const circle = Math.round(Math.min(Math.max(104 * S, 76), 96));
+  const fontSize = Math.max(26 * S, 18);
   return (
-    <View style={[styles.row, { gap: 82 * S }, style]}>
+    <View style={[styles.row, { gap: Math.max(82 * S, 48) }, style]}>
       {ACTIONS.map((action) => (
         <ActionButton key={action.key} action={action} circle={circle} fontSize={fontSize} onPress={onAction} />
       ))}

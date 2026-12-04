@@ -1,172 +1,144 @@
-// Dashboard (home) — rebuilt to match the approved reference mockup
-// (864x1152 design space): royal-indigo hero with centered balance + inline
-// hide-eye, overlapping light-blue brand card, compact Send / Top Up circles,
-// clean activity rows without icon circles. The indigo band covers ONLY the
-// top hero (≈36% of screen height, like the reference) and ends around the
-// brand card; the white body always fills the rest of every screen size.
-import React, { useMemo } from 'react';
-import { View, Text, StyleSheet, ScrollView, Pressable, StatusBar, useWindowDimensions } from 'react-native';
+// Dashboard (home) — modelled on the reference home screen, simplified so
+// anyone can use it at a glance:
+//   indigo hero  : settings, big balance with hide/show eye, exchange-rate card
+//   brand card   : sky-blue patterned card with our 2Rays Remit logo
+//   two actions  : Send and Top Up (big circles, big labels)
+//   activity     : last three transactions in plain words
+// Motion: sections fade/rise in one after another, the balance counts up, the
+// logo floats gently. All motion is skipped when the OS "reduce motion" is on.
+import React, { useEffect, useRef, useState } from 'react';
+import { View, Text, StyleSheet, ScrollView, Pressable, StatusBar, Animated } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { LinearGradient } from 'expo-linear-gradient';
 import QuickActions from '../components/QuickActions';
 import TransactionRow from '../components/TransactionRow';
+import BrandCard from '../components/BrandCard';
+import RateCard from '../components/RateCard';
 import WIcon from '../components/Icon';
 import { EyeIcon, EyeOffIcon } from '../components/EyeIcon';
-import RemitLogo from '../components/RemitLogo';
+import { FadeIn, useReduceMotion } from '../components/Motion';
 import { useStore } from '../store';
 import { fonts } from '../theme';
 import useExchangeRate from '../lib/useExchangeRate';
 import { fmtGmd, fmtUsd } from '../lib/format';
 
-const HERO = '#4F40E2'; // measured from the reference hero
+const HERO = '#4F40E2';
+
+// Animates a number from 0 up to `target` (and between later values).
+function useCountUp(target, duration = 900) {
+  const reduce = useReduceMotion();
+  const anim = useRef(new Animated.Value(0)).current;
+  const [value, setValue] = useState(0);
+
+  useEffect(() => {
+    const id = anim.addListener(({ value: v }) => setValue(v));
+    return () => anim.removeListener(id);
+  }, [anim]);
+
+  useEffect(() => {
+    if (reduce) {
+      anim.setValue(target);
+      return;
+    }
+    Animated.timing(anim, { toValue: target, duration, useNativeDriver: false }).start();
+  }, [target, reduce, duration, anim]);
+
+  return value;
+}
 
 export default function Dashboard() {
   const nav = useNavigation();
-  const { width, height } = useWindowDimensions();
   const { state, dispatch } = useStore();
   const { rate } = useExchangeRate();
   const validRate = Number(rate) > 0 ? Number(rate) : 74.75;
   const recent = state.txs.slice(0, 3);
-  const usd = state.hideBalance ? '•••••' : fmtUsd(state.balance / validRate);
+  const hidden = state.hideBalance;
 
-  const S = useMemo(() => width / 864, [width]);
-  const s = (v) => v * S;
-  const F = (v, min) => Math.max(v * S, min == null ? 11 : min);
-  // Hero height tracks the reference proportion (414/1152 ≈ 36% of screen
-  // height) and clamps so balance + rate never clip on short/small phones.
-  const heroH = Math.min(Math.max(height * 0.36, 232), 400);
-
-  const st = useMemo(
-    () =>
-      StyleSheet.create({
-        safe: { flex: 1, backgroundColor: HERO },
-        scroll: { flexGrow: 1, paddingBottom: 0 },
-        hero: {
-          height: heroH,
-          backgroundColor: HERO,
-          paddingHorizontal: s(34),
-          paddingTop: s(30),
-        },
-        balanceRow: {
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'center',
-          marginTop: s(34),
-        },
-        balance: { fontFamily: fonts.black, fontSize: F(61, 24), color: '#FFFFFF' },
-        eye: { marginLeft: s(14), padding: s(4) },
-        rate: {
-          fontFamily: fonts.regular,
-          fontSize: F(25, 12.5),
-          color: '#D6D3FA',
-          marginTop: s(10),
-          textAlign: 'center',
-        },
-        body: {
-          backgroundColor: '#FFFFFF',
-          borderTopLeftRadius: s(40),
-          borderTopRightRadius: s(40),
-          paddingHorizontal: s(34),
-          // Always fill the space below the hero — no indigo bleeding under
-          // the white section on tall or short devices.
-          flexGrow: 1,
-          paddingBottom: 28,
-        },
-        promo: {
-          alignSelf: 'center',
-          width: s(528),
-          height: s(195),
-          marginTop: -s(100),
-          borderRadius: s(24),
-          borderWidth: 1,
-          borderColor: '#DCE6F2',
-          flexDirection: 'row',
-          alignItems: 'center',
-          paddingLeft: s(36),
-          shadowColor: '#26358A',
-          shadowOpacity: 0.1,
-          shadowRadius: 12,
-          shadowOffset: { width: 0, height: 6 },
-          elevation: 3,
-        },
-        promoCopy: { flex: 1, marginLeft: s(28) },
-        promoTitle: { fontFamily: fonts.black, color: '#14275E', fontSize: F(33, 16) },
-        promoSub: { fontFamily: fonts.regular, color: '#46506B', fontSize: F(22, 11.5), marginTop: s(5) },
-        activityHead: {
-          flexDirection: 'row',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          marginTop: s(34),
-          marginBottom: s(6),
-        },
-        sectionTitle: { fontFamily: fonts.black, color: '#14275E', fontSize: F(29, 14.5) },
-        seeAll: { fontFamily: fonts.bold, color: '#ADA7F8', fontSize: F(24, 12.5) },
-        line: { height: 1, backgroundColor: '#EFF2F6' },
-      }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [width, height]
-  );
+  const usdValue = useCountUp(state.balance / validRate);
+  const gmdValue = useCountUp(state.balance);
+  // fmtUsd adds the "$", fmtGmd adds the "D " — don't add them again.
+  const usdText = hidden ? '$•••••' : fmtUsd(usdValue);
+  const gmdText = hidden ? 'D •••••' : fmtGmd(gmdValue);
 
   return (
-    <SafeAreaView edges={['top', 'right', 'bottom', 'left']} style={st.safe}>
+    <SafeAreaView edges={['top', 'right', 'bottom', 'left']} style={styles.safe}>
       <StatusBar barStyle="light-content" backgroundColor={HERO} />
-      <ScrollView contentContainerStyle={st.scroll} showsVerticalScrollIndicator={false} bounces={false}>
-        <View style={st.hero}>
-          <View style={styles.topline}>
-            <Pressable
-              onPress={() => nav.navigate('Settings')}
-              hitSlop={12}
-              accessibilityRole="button"
-              accessibilityLabel="Settings"
-            >
-              <WIcon name="settings" size={32} color="#FFFFFF" />
-            </Pressable>
-          </View>
-          <View style={st.balanceRow}>
-            <Text style={st.balance}>${usd} USD</Text>
-            <Pressable
-              style={st.eye}
-              onPress={() => dispatch({ type: 'TOGGLE_HIDE' })}
-              hitSlop={10}
-              accessibilityRole="button"
-              accessibilityLabel={state.hideBalance ? 'Show balance' : 'Hide balance'}
-            >
-              {state.hideBalance ? <EyeOffIcon size={s(42)} color="#FFFFFF" /> : <EyeIcon size={s(42)} color="#FFFFFF" />}
-            </Pressable>
-          </View>
-          <Text style={st.rate}>
-            ≈ {fmtGmd(state.balance)} GMD  ·  1 USD = D {validRate.toFixed(2)}
-          </Text>
-        </View>
-        <View style={st.body}>
-          <LinearGradient
-            colors={['#F7FBFF', '#E4F1FD']}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={st.promo}
+      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false} bounces={false}>
+        <View style={styles.hero}>
+          <Pressable
+            onPress={() => nav.navigate('Settings')}
+            hitSlop={8}
+            style={styles.gear}
+            accessibilityRole="button"
+            accessibilityLabel="Settings"
           >
-            <RemitLogo width={s(110)} height={s(122)} />
-            <View style={st.promoCopy}>
-              <Text style={st.promoTitle}>2Rays Remit</Text>
-              <Text style={st.promoSub}>Send Money to The Gambia</Text>
+            <WIcon name="settings" size={30} color="#FFFFFF" />
+          </Pressable>
+
+          <FadeIn delay={40}>
+            <Text style={styles.caption}>Your money</Text>
+            <View style={styles.balanceRow}>
+              <Text style={styles.balance} accessibilityLabel={hidden ? 'Balance hidden' : `Balance ${usdText} US dollars`}>
+                {usdText} <Text style={styles.currency}>USD</Text>
+              </Text>
+              <Pressable
+                style={styles.eye}
+                onPress={() => dispatch({ type: 'TOGGLE_HIDE' })}
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel={hidden ? 'Show balance' : 'Hide balance'}
+              >
+                {hidden ? <EyeOffIcon size={30} color="#FFFFFF" /> : <EyeIcon size={30} color="#FFFFFF" />}
+              </Pressable>
             </View>
-          </LinearGradient>
-          <QuickActions style={{ marginTop: s(49) }} onAction={(key) => nav.navigate(key === 'send' ? 'SendMoney' : 'TopUp')} />
-          <View style={st.activityHead}>
-            <Text style={st.sectionTitle}>Recent activity</Text>
-            <Pressable onPress={() => nav.navigate('History')} accessibilityRole="button" hitSlop={8}>
-              <Text style={st.seeAll}>See all</Text>
-            </Pressable>
-          </View>
-          <View>
-            {recent.map((tx, i) => (
-              <View key={tx.id}>
-                <TransactionRow tx={tx} compact onPress={() => nav.navigate('TransactionDetail', { transactionId: tx.id })} />
-                {i < recent.length - 1 ? <View style={st.line} /> : null}
-              </View>
-            ))}
-          </View>
+          </FadeIn>
+
+          <FadeIn delay={140}>
+            <RateCard rate={validRate} gmdText={gmdText} style={styles.rateCard} />
+          </FadeIn>
+        </View>
+
+        <View style={styles.cardZone}>
+          <View style={styles.cardZoneWhite} />
+          <BrandCard style={styles.brandCard} />
+        </View>
+
+        <View style={styles.body}>
+          <FadeIn delay={260}>
+            <QuickActions onAction={(key) => nav.navigate(key === 'send' ? 'SendMoney' : 'TopUp')} />
+          </FadeIn>
+
+          <FadeIn delay={360}>
+            <View style={styles.activityHead}>
+              <Text style={styles.sectionTitle}>Recent activity</Text>
+              <Pressable
+                onPress={() => nav.navigate('History')}
+                accessibilityRole="button"
+                accessibilityLabel="See all activity"
+                hitSlop={10}
+                style={styles.seeAllBtn}
+              >
+                <Text style={styles.seeAll}>See all</Text>
+              </Pressable>
+            </View>
+          </FadeIn>
+
+          {recent.length === 0 ? (
+            <FadeIn delay={420}>
+              <Text style={styles.empty}>Nothing here yet. Tap Send to send money home.</Text>
+            </FadeIn>
+          ) : (
+            recent.map((tx, i) => (
+              <FadeIn key={tx.id} delay={420 + i * 90}>
+                <TransactionRow
+                  tx={tx}
+                  compact
+                  onPress={() => nav.navigate('TransactionDetail', { transactionId: tx.id })}
+                />
+                {i < recent.length - 1 ? <View style={styles.line} /> : null}
+              </FadeIn>
+            ))
+          )}
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -174,5 +146,41 @@ export default function Dashboard() {
 }
 
 const styles = StyleSheet.create({
-  topline: { flexDirection: 'row', alignItems: 'center' },
+  safe: { flex: 1, backgroundColor: HERO },
+  scroll: { flexGrow: 1 },
+  hero: { backgroundColor: HERO, paddingHorizontal: 20, paddingTop: 8, paddingBottom: 22 },
+  gear: { width: 48, height: 48, alignItems: 'flex-start', justifyContent: 'center' },
+  caption: { fontFamily: fonts.bold, fontSize: 16, color: '#D6D3FA', textAlign: 'center', marginTop: 2 },
+  balanceRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginTop: 4 },
+  balance: { fontFamily: fonts.black, fontSize: 46, color: '#FFFFFF' },
+  currency: { fontFamily: fonts.bold, fontSize: 22, color: '#D6D3FA' },
+  eye: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center', marginLeft: 6 },
+  rateCard: { marginTop: 16 },
+  // The brand card straddles the indigo hero and the white body, like the
+  // reference: indigo behind its top half, white (with rounded top) behind its bottom.
+  cardZone: { backgroundColor: HERO, paddingHorizontal: 20, paddingBottom: 4 },
+  cardZoneWhite: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    height: '58%',
+    backgroundColor: '#FFFFFF',
+    borderTopLeftRadius: 34,
+    borderTopRightRadius: 34,
+  },
+  brandCard: {},
+  body: { backgroundColor: '#FFFFFF', flexGrow: 1, paddingHorizontal: 20, paddingTop: 8, paddingBottom: 28 },
+  activityHead: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginTop: 18,
+    marginBottom: 4,
+  },
+  sectionTitle: { fontFamily: fonts.black, color: '#14275E', fontSize: 21 },
+  seeAllBtn: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 },
+  seeAll: { fontFamily: fonts.bold, color: '#5B4DE8', fontSize: 17 },
+  empty: { fontFamily: fonts.regular, color: '#46506B', fontSize: 17, lineHeight: 24, paddingVertical: 16 },
+  line: { height: 1, backgroundColor: '#EFF2F6' },
 });

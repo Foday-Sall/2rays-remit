@@ -34,19 +34,19 @@ export default function TransactionRow({ tx, compact = false, onPress }) {
   const positive = tx.amount > 0;
   const amountColor = tx.currency === 'USD' && positive ? colors.positive : colors.blue;
   const Body = (
-    <View style={[compact ? styles.wrapCompact : styles.wrap, compact && { paddingVertical: s(18) }]}>
+    <View style={[compact ? styles.wrapCompact : styles.wrap, compact && { paddingVertical: Math.max(s(18), 14), minHeight: 56 }]}>
       {!compact && (
         <View style={[styles.circle, { backgroundColor: meta.bg }]}>
           <WIcon name={meta.icon} size={22} color={meta.tint} />
         </View>
       )}
       <View style={styles.mid}>
-        <Text style={[styles.title, { fontSize: F(25, 13), lineHeight: F(29, 16) }, compact && { color: '#1B2653' }]} numberOfLines={2}>
+        <Text style={[styles.title, { fontSize: F(25, 16), lineHeight: F(29, 21) }, compact && { color: '#1B2653' }]} numberOfLines={2}>
           {tx.title}
         </Text>
-        <Text style={[styles.date, { fontSize: F(19, 11), marginTop: s(4) }]}>{fmtTxDate(tx.date)}</Text>
+        <Text style={[styles.date, { fontSize: F(19, 13), marginTop: s(4) }]}>{fmtTxDate(tx.date)}</Text>
       </View>
-      <Text style={[styles.amount, { fontSize: F(25, 13.5), color: amountColor }]}>{amountLabel(tx)}</Text>
+      <Text style={[styles.amount, { fontSize: F(25, 16), color: amountColor }]}>{amountLabel(tx)}</Text>
     </View>
   );
   if (!onPress) return Body;

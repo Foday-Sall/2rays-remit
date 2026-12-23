@@ -1,0 +1,66 @@
+import * as esbuild from 'esbuild';
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import woff2 from 'wawoff2';
+
+const here = (p) => path.resolve(import.meta.dirname, p);
+// phone-only modules the app screens import, replaced by web stand-ins
+const swap = {
+  'react-native': 'shim/react-native.js',
+  'expo-linear-gradient': 'shim/gradient.js',
+  'react-native-safe-area-context': 'shim/safe-area.js',
+  '@react-navigation/native': 'shim/navigation.js',
+  'expo-haptics': 'shim/haptics.js',
+  '@react-native/assets-registry/registry': 'shim/assets.js',
+};
+
+const out = await esbuild.build({
+  entryPoints: [here('demo.js')], bundle: true, write: false, minify: true, format: 'iife', jsx: 'automatic',
+  loader: { '.js': 'jsx' }, mainFields: ['browser', 'module', 'main'], nodePaths: [here('node_modules')],
+  // src/ sits under the app's node_modules; a second copy of React breaks the page
+  alias: Object.fromEntries(['react', 'react-dom', 'react-native-svg'].map((n) => [n, here(`node_modules/${n}`)])),
+  resolveExtensions: ['.web.tsx', '.web.ts', '.web.js', '.tsx', '.ts', '.js', '.json'],
+  define: { 'process.env.NODE_ENV': '"production"', __DEV__: 'false', global: 'window' },
+  plugins: [{ name: 'swap', setup(build) {
+    build.onResolve({ filter: /.*/ }, (a) => (Object.hasOwn(swap, a.path) ? { path: here(swap[a.path]) } : undefined));
+    build.onResolve({ filter: /services\/pricing$/ }, () => ({ path: here('shim/pricing.js') }));
+  } }],
+});
+
+// files are named after their content, so browsers can keep them for a year
+fs.rmSync(here('dist'), { recursive: true, force: true });
+fs.mkdirSync(here('dist/fonts'), { recursive: true });
+const save = (name, ext, data) => {
+  const file = `${name}.${crypto.createHash('sha256').update(data).digest('hex').slice(0, 8)}.${ext}`;
+  fs.writeFileSync(here(`dist/${file}`), data);
+  return `/${file}`;
+};
+// one at a time, and copied: the converter reuses its memory between calls
+const fonts = [];
+for (const name of ['Regular', 'Bold', 'Black']) {
+  const ttf = fs.readFileSync(here(`../assets/fonts/GTWalsheim${name}.ttf`));
+  fonts.push({ name, url: save(`fonts/GTWalsheim${name}`, 'woff2', Buffer.from(await woff2.compress(ttf))) });
+}
+const faces = fonts.map((f) => `@font-face{font-family:GTWalsheim${f.name};src:url(${f.url}) format('woff2');font-display:swap}`).join('');
+const preloads = fonts.map((f) => `<link rel="preload" href="${f.url}" as="font" type="font/woff2" crossorigin>`).join('');
+const app = save('app', 'js', out.outputFiles[0].text);
+const page = fs.readFileSync(here('page.html'), 'utf8')
+  .replace('/*FONTS*/', () => faces)
+  .replace('<style>', () => `${preloads}\n<script src="${app}" defer></script>\n<style>`);
+// intro.mp4 is uploaded through GitHub by hand, so the video section only appears once it is there
+const section = `<section id="watch" style="text-align:center"><div class="wrap"><h2>See it in action</h2>
+<video controls playsinline preload="none" src="intro.mp4" aria-label="2Rays Remit intro video" style="display:block;width:100%;max-width:360px;aspect-ratio:9/16;margin:30px auto 0;border-radius:28px;background:#101938"></video><button class="btn" id="again" hidden style="border:0;margin-top:16px;font-size:17px;cursor:pointer">Watch again</button></div></section>\n`;
+const hasVideo = fs.existsSync(here('intro.mp4'));
+const html = hasVideo ? page
+  .replace('<section id="try">', () => section + '<section id="try">')
+  .replace('<a class="btn ghost" href="#how">How it works</a>', '<a class="btn ghost" href="#watch">Watch the video</a>') : page;
+fs.writeFileSync(here('dist/_headers'), ['/fonts/*', '/app.*'].map((p) => `${p}\n  Cache-Control: public, max-age=31536000, immutable\n`).join(''));
+// the logo without its wordmark, which is unreadable at tab size
+const mark = fs.readFileSync(here('../src/icons/remitLogo.js'), 'utf8').match(/<path id="(arch|swoosh)"[^>]*\/>/g).join('');
+fs.writeFileSync(here('dist/favicon.svg'), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="10 13 740 740"><style>@media(prefers-color-scheme:dark){#swoosh{fill:#fff}}</style>${mark}</svg>`);
+const icon = '<link rel="icon" type="image/svg+xml" href="favicon.svg"><link rel="apple-touch-icon" href="favicon.png">';
+fs.writeFileSync(here('dist/index.html'), html.replace('</title>', () => `</title>\n${icon}`));
+fs.copyFileSync(here('../android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png'), here('dist/favicon.png'));
+if (hasVideo) fs.copyFileSync(here('intro.mp4'), here('dist/intro.mp4'));
+console.log('built', (page.length / 1024).toFixed(0), 'KB');

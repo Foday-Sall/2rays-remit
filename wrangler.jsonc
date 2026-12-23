@@ -1,0 +1,10 @@
+{
+  "name": "2rays-remit",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./website/dist" },
+  "build": { "command": "npm run build" },
+  "routes": [
+    { "pattern": "2raysremit.com", "custom_domain": true },
+    { "pattern": "www.2raysremit.com", "custom_domain": true }
+  ]
+}

@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>2Rays Remit · Send money from the USA to The Gambia</title>
+<meta name="claude:search" content="Landing page for the 2Rays Remit money transfer app, sending from the USA to The Gambia. It has a working demo of the app amount screen, three steps, a route animation and common questions. Light blue design.">
+<meta name="description" content="2Rays Remit: send dollars from the USA, your family receives dalasi in The Gambia. See the fee before you pay.">
+<style>
+/*FONTS*/
+:root{--bg:#F5F9FF;--ink:#1E2A5E;--soft:#4F5F7C;--blue:#1434CB;--deep:#0B2CD8;--cyan:#29B6F6;--line:#DCE4F2}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--ink);font:17px/1.55 GTWalsheimRegular,system-ui,sans-serif;overflow-x:hidden}
+h1,h2,h3,summary,.btn,nav a{font-family:GTWalsheimBold,system-ui,sans-serif;font-weight:400}
+h1{font-family:GTWalsheimBlack,system-ui,sans-serif;font-size:clamp(38px,6.4vw,66px);line-height:1.04;letter-spacing:-.02em;text-wrap:balance}
+h2{font-size:clamp(28px,4vw,42px);line-height:1.12;text-wrap:balance}
+h3{font-size:21px}
+p{color:var(--soft);max-width:54ch}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+header{position:sticky;top:0;z-index:20;background:rgba(245,249,255,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+nav{display:flex;align-items:center;gap:22px;height:68px}
+nav .space{flex:1}
+#logo{display:block;width:34px;height:40px}
+nav a.brand{display:flex;align-items:center;gap:10px;font-size:22px;white-space:nowrap}
+nav a{color:var(--ink);text-decoration:none}
+nav a:not(.btn,.brand){display:none}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 24px;border-radius:28px;background:var(--blue);color:#fff;text-decoration:none;transition:transform .15s,background .2s}
+nav a.btn{color:#fff;min-height:44px;white-space:nowrap}
+@media(max-width:370px){nav{gap:12px}nav a.brand{font-size:20px}nav a.btn{padding:0 18px}}
+.btn:hover{background:var(--deep)}.btn:active{transform:scale(.97)}
+.btn.ghost{background:#fff;color:var(--blue);border:1px solid var(--line)}
+.btn[hidden]{display:none}
+a:focus-visible,summary:focus-visible,.btn:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
+section{padding:76px 0;scroll-margin-top:68px}
+.two{display:grid;gap:40px;align-items:center}
+.two>*{min-width:0}
+.actions{display:flex;flex-wrap:wrap;gap:12px;margin:26px 0 12px}
+.lead{font-size:20px;margin-top:18px}
+.small{font-size:15px}
+#hero-art{min-height:190px;width:100%;max-width:520px;margin:0 auto}
+.frame{--k:1;width:calc(410px*var(--k));height:calc(800px*var(--k));margin:0 auto}
+.shell{width:410px;height:800px;padding:10px;background:#101938;border-radius:52px;transform:scale(var(--k));transform-origin:top left;box-shadow:0 30px 60px -25px rgba(11,44,216,.45)}
+#phone{width:390px;height:780px;border-radius:42px;overflow:hidden;background:#fff;display:flex;flex-direction:column;line-height:normal}
+@media(max-width:440px){.frame{--k:.84}}
+@media(max-width:370px){.frame{--k:.74}}
+.steps{display:grid;gap:16px;margin-top:34px;list-style:none;counter-reset:s}
+.steps li{counter-increment:s;background:#fff;border:1px solid var(--line);border-radius:24px;padding:26px}
+.steps li::before{content:counter(s);display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--blue);color:#fff;font-family:GTWalsheimBold;margin-bottom:16px}
+main{overflow-x:clip}
+#card div,#card span{font-family:GTWalsheimRegular,sans-serif!important}
+.band{background:linear-gradient(135deg,#0B2CD8,#1E4FFF 60%,#0A24B8);color:#fff;text-align:center}
+.band p{color:#fff;margin:14px auto 30px}
+#flight{min-height:220px}
+.points{list-style:none;margin-top:24px;display:grid;gap:18px}
+.points b{display:block;font:21px GTWalsheimBold,system-ui,sans-serif}
+.points span{color:var(--soft)}
+#card{min-height:240px;line-height:normal}
+details{background:#fff;border:1px solid var(--line);border-radius:18px;margin-top:12px}
+summary{cursor:pointer;padding:18px 22px;font-size:19px}
+details p{padding:0 22px 20px}
+footer{background:#0A1B7A;color:#fff;text-align:center;padding:56px 20px 40px}
+footer p{color:#D6DEFF;margin:14px auto 0}
+#big-logo{min-height:170px}
+@media(min-width:860px){nav a:not(.btn){display:inline}.two{grid-template-columns:1fr 1fr}.steps{grid-template-columns:repeat(3,1fr)}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.btn{transition:none}}
+</style>
+</head>
+<body>
+<header><nav class="wrap" aria-label="Main">
+  <a href="#top" aria-label="2Rays Remit home" class="brand"><span id="logo"></span>2Rays Remit</a><span class="space"></span>
+  <a href="#how">How it works</a><a href="#why">Why 2Rays</a><a href="#faq">Questions</a>
+  <a class="btn" href="#try">Try it</a>
+</nav></header>
+<main id="top">
+<section><div class="wrap two">
+  <div>
+    <h1>Send dollars home. They get dalasi.</h1>
+    <p class="lead">2Rays Remit sends money from the USA to mobile wallets in The Gambia, with the fee shown before you pay.</p>
+    <div class="actions"><a class="btn" href="#try">See what they receive</a><a class="btn ghost" href="#how">How it works</a></div>
+    <p class="small">Coming soon to iPhone and Android.</p>
+  </div>
+  <div id="hero-art"></div>
+</div></section>
+<section id="try"><div class="wrap two">
+  <div>
+    <h2>Try the app right here</h2>
+    <p class="lead">This is the real amount screen from the app. Tap an amount or type your own, then review.</p>
+    <p class="small" style="margin-top:14px">Demo with an example rate. The app shows the current rate and fee before you pay. No money moves on this page.</p>
+  </div>
+  <div class="frame"><div class="shell"><div id="phone"></div></div></div>
+</div></section>
+<section id="how"><div class="wrap">
+  <h2>Three steps</h2>
+  <ol class="steps">
+    <li><h3>Choose who gets it</h3><p>Pick a Gambian number from your contacts or type it, then choose their wallet.</p></li>
+    <li><h3>Enter the amount</h3><p>See the dalasi they receive, the fee, and your total before you continue.</p></li>
+    <li><h3>Pay</h3><p>Pay in the app. Your payment is processed by Stripe.</p></li>
+  </ol>
+</div></section>
+<section class="band"><div class="wrap">
+  <h2>From the USA to The Gambia</h2>
+  <p>You send dollars. Your family receives dalasi in their wallet.</p>
+  <div id="flight"></div>
+</div></section>
+<section id="why"><div class="wrap two">
+  <div id="card"></div>
+  <div>
+    <h2>Made for family back home</h2>
+    <ul class="points">
+      <li><b>One clear total</b><span>The fee and what they receive are on screen before you pay.</span></li>
+      <li><b>Locked to you</b><span>Open the app with your PIN or fingerprint.</span></li>
+      <li><b>Gambian numbers only</b><span>The app checks the number, so money is not sent to a wrong country.</span></li>
+    </ul>
+  </div>
+</div></section>
+<section id="faq"><div class="wrap" style="max-width:780px">
+  <h2>Questions</h2>
+  <details><summary>Can I use it now?</summary><p>Not yet. The app is coming soon to iPhone and Android.</p></details>
+  <details><summary>How much is the fee?</summary><p>It depends on the amount. You see it, with your total, before you pay.</p></details>
+  <details><summary>Where can I send?</summary><p>From the USA to Gambian phone numbers with a mobile wallet.</p></details>
+  <details><summary>Is the rate on this page final?</summary><p>No. It is an example. The rate shown in the app when you pay is the one that counts.</p></details>
+</div></section>
+</main>
+<footer><div id="big-logo"></div><p>Send money from the USA to The Gambia.</p><p class="small">© 2026 2Rays Remit</p></footer>
+</body>
+</html>

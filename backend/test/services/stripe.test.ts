@@ -1,0 +1,29 @@
+import { beforeEach, expect, test, vi } from "vitest";
+import type { Transfer } from "../../src/repositories/transfers.ts";
+
+const intents = { create: vi.fn(), update: vi.fn(), cancel: vi.fn(), retrieve: vi.fn() };
+vi.mock("stripe", () => ({ default: class { paymentIntents = intents; } }));
+const { stripePayments } = await import("../../src/clients/stripe.ts");
+
+const payments = stripePayments("sk", "wh");
+const transfer = (pi: string | null) => ({ id: "t1", totalCents: 5315, stripePaymentIntentId: pi }) as Transfer;
+beforeEach(() => vi.resetAllMocks());
+
+test("a second card changes the same payment instead of making another", async () => {
+  intents.update.mockResolvedValue({ id: "pi_1", client_secret: "s" });
+  expect((await payments.createPaymentIntent(transfer("pi_1"), "pm_2")).id).toBe("pi_1");
+  expect(intents.create).not.toHaveBeenCalled();
+});
+
+test("customers see card messages, never our setup errors", async () => {
+  intents.create.mockRejectedValueOnce({ type: "StripeCardError", message: "Your card was declined." });
+  await expect(payments.createPaymentIntent(transfer(null), "pm")).rejects.toThrow("Your card was declined.");
+  intents.create.mockRejectedValueOnce({ type: "StripeAuthenticationError", message: "Invalid API Key provided: abc" });
+  await expect(payments.createPaymentIntent(transfer(null), "pm")).rejects.toThrow("Payment could not be started");
+});
+
+test("closing a payment that was already paid says so", async () => {
+  intents.cancel.mockRejectedValue({ code: "payment_intent_unexpected_state" });
+  intents.retrieve.mockResolvedValue({ status: "succeeded" });
+  expect(await payments.closeUnpaid("pi_1")).toBe("succeeded");
+});

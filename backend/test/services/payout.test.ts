@@ -1,0 +1,155 @@
+import { randomUUID } from "node:crypto";
+import pg from "pg";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
+import { waychitClient } from "../../src/clients/waychit.ts";
+import { migrate } from "../../src/db/migrate.ts";
+import { findTransfer } from "../../src/repositories/transfers.ts";
+import { payoutService } from "../../src/services/payout.ts";
+
+const url = process.env.TEST_DATABASE_URL;
+
+// The real Waychit client against fake HTTP answers, so status codes and bodies are tested too.
+describe.skipIf(!url)("payouts when things go wrong", () => {
+  // Its own schema: test files run side by side on one database.
+  const pool = new pg.Pool({ connectionString: url, options: "-c search_path=payout_test" });
+  const quiet = { warn() {}, error() {} } as unknown as Console;
+  const refund = vi.fn(async () => {});
+  const service = payoutService(pool, { refund } as any, waychitClient("https://waychit.test", "k"), quiet);
+
+  let answer: (method: string, path: string, body?: any) => [number, unknown];
+  const add = async (status: string, payoutId: string | null = null) => {
+    const id = randomUUID();
+    await pool.query(
+      `insert into transfers (id, user_id, status, send_cents, fee_cents, total_cents, receive_gmd, rate, channel, phone_number, stripe_payment_intent_id, payout_id, updated_at)
+       values ($1::uuid, 'u1', $2, 5000, 315, 5315, 3600, 72, 'wave', '+2207001234', $1::text, $3, now() - interval '5 minutes')`, [id, status, payoutId]);
+    return (await findTransfer(pool, id))!;
+  };
+  const statusOf = async (id: string) => (await findTransfer(pool, id))!.status;
+  const notFound: [number, unknown] = [404, { success: false }];
+
+  beforeAll(async () => {
+    await pool.query("drop schema if exists payout_test cascade");
+    await pool.query("create schema payout_test");
+    await migrate(pool);
+  });
+  afterAll(() => pool.end());
+  afterEach(() => vi.unstubAllGlobals());
+  beforeEach(async () => {
+    refund.mockReset().mockResolvedValue(undefined);
+    await pool.query("delete from transfers");
+    vi.stubGlobal("fetch", async (u: string, init: RequestInit = {}) => {
+      const [status, body] = answer(init.method ?? "GET", u.replace("https://waychit.test", ""), init.body && JSON.parse(String(init.body)));
+      return new Response(typeof body === "string" ? body : JSON.stringify(body), { status });
+    });
+  });
+
+  test.each([401, 403])("a %i from Waychit (our key is wrong) does not refund the customer", async (status) => {
+    answer = () => [status, { message: "API key" }];
+    const t = await add("PAID");
+    await service.send(t);
+    expect(refund).not.toHaveBeenCalled();
+    expect(await statusOf(t.id)).toBe("PAID");
+  });
+
+  test.each([[409, "Idempotency key reused"], [400, "Duplicate clientReference"]])("%i %s: the payout already went out, so no refund on top", async (status, message) => {
+    answer = (method) => (method === "POST" ? [status, { message }] : [200, { data: { id: "po_1", status: "succeeded" } }]);
+    const t = await add("PAID");
+    await service.send(t);
+    expect(refund).not.toHaveBeenCalled();
+    expect(await statusOf(t.id)).toBe("DELIVERED");
+  });
+
+  test("a refused destination with no payout on record is refunded", async () => {
+    answer = (method) => (method === "POST" ? [400, { message: "Invalid phone number" }] : notFound);
+    const t = await add("PAID");
+    await service.send(t);
+    expect(refund).toHaveBeenCalledTimes(1);
+    expect(await statusOf(t.id)).toBe("REFUNDED");
+  });
+
+  test("a payout reversed after delivery refunds the customer", async () => {
+    answer = () => [200, { data: { id: "po_1", status: "reversed" } }];
+    const t = await add("DELIVERED", "po_1");
+    await service.checkPayout("po_1");
+    expect(refund).toHaveBeenCalledTimes(1);
+    expect(await statusOf(t.id)).toBe("REFUNDED");
+  });
+
+  test("a refund that failed is tried again by the retry job", async () => {
+    answer = (method) => (method === "POST" ? [400, { message: "Invalid phone number" }] : notFound);
+    refund.mockRejectedValueOnce(new Error("Stripe is down"));
+    const t = await add("PAID");
+    await service.send(t);
+    await pool.query("update transfers set updated_at = now() - interval '5 minutes'");
+    await service.retryStuck();
+    expect(await statusOf(t.id)).toBe("REFUNDED");
+  });
+
+  const runPasses = async (n: number) => {
+    for (let i = 0; i < n; i++) {
+      await pool.query("update transfers set updated_at = now() - interval '5 minutes'");
+      await service.retryStuck();
+    }
+  };
+
+  test("ten failed tries, then the customer is refunded", async () => {
+    let posts = 0;
+    answer = (method) => (method === "POST" ? (posts++, [503, "down"]) : notFound);
+    const t = await add("PAID");
+    await runPasses(10);
+    expect([posts, await statusOf(t.id), refund.mock.calls.length]).toEqual([10, "PAID", 0]);
+    await runPasses(3);
+    expect([posts, await statusOf(t.id), refund.mock.calls.length]).toEqual([10, "REFUNDED", 1]);
+  });
+
+  test("after ten tries, a payout that did go out is delivered, not refunded", async () => {
+    answer = (method) => (method === "POST" ? [503, "down"] : [200, { data: [{ id: "po_1", status: "succeeded" }] }]);
+    const t = await add("PAID");
+    await runPasses(11);
+    expect([await statusOf(t.id), refund.mock.calls.length]).toEqual(["DELIVERED", 0]);
+  });
+
+  test("no refund while Waychit cannot tell us whether it paid", async () => {
+    answer = () => [503, "down"];
+    const t = await add("PAID");
+    await runPasses(13);
+    expect([await statusOf(t.id), refund.mock.calls.length]).toEqual(["PAID", 0]);
+  });
+
+  test("every step is written to the history", async () => {
+    const t = await add("CREATED");
+    await service.markPaid(t.id);
+    answer = () => [400, "Insufficient balance"];
+    await service.send(t);
+    answer = () => [201, { data: { id: "po_1", status: "succeeded" } }];
+    await service.send(t);
+    const { rows } = await pool.query("select source, event, detail from transfer_events where transfer_id = $1 order by id", [t.id]);
+    expect(rows.map((r) => [r.source, r.event, r.detail])).toEqual([
+      ["app", "CREATED", null], ["stripe", "PAID", t.id], ["waychit", "TRY_FAILED", "Try 1: Insufficient balance"], ["waychit", "DELIVERED", "po_1"],
+    ]);
+  });
+
+  test("one broken answer does not stop the other transfers", async () => {
+    const bad = await add("PAID");
+    const good = await add("PAID");
+    answer = (_m, _p, body) => (body?.clientReference === bad.id ? [200, "<html>oops</html>"] : [201, { data: { id: "po_2", status: "succeeded" } }]);
+    await service.retryStuck().catch(() => {});
+    expect(await statusOf(good.id)).toBe("DELIVERED");
+    expect(await statusOf(bad.id)).toBe("PAID");
+  });
+
+  test("a late 'pending' answer never undoes a delivered transfer", async () => {
+    const t = await add("PAYOUT_PENDING", "po_1");
+    await service.apply(t, "succeeded");
+    await service.apply(t, "pending");
+    expect(await statusOf(t.id)).toBe("DELIVERED");
+  });
+
+  test("the request matches the Waychit docs", async () => {
+    let sent: any;
+    answer = (_m, path, body) => { sent = { path, body }; return [201, { data: { id: "po_1", status: "pending" } }]; };
+    const t = await add("PAID");
+    await service.send(t);
+    expect(sent).toEqual({ path: "/v1/payouts", body: { channel: "wave", amount: 3600, destination: { phoneNumber: "+2207001234" }, clientReference: t.id, reason: "2Rays Remit transfer" } });
+  });
+});

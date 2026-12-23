@@ -1,0 +1,106 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths-ignore: ['backend/**', '.github/workflows/backend.yml']
+  pull_request:
+    branches: [main]
+    paths-ignore: ['backend/**']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    name: Release APK (R8-minified, debug-signed)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20 (npm cache)
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Setup Java 17 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Gradle cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-v4-${{ runner.os }}
+          restore-keys: gradle-v4-
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund  # lockfile refresh pending
+
+      - name: Compile release APK (R8 minify + resource shrink, arm64 + armv7)
+        working-directory: android
+        env:
+          # repo Settings > Variables; empty keeps the built-in demo prices
+          EXPO_PUBLIC_PRICING_URL: ${{ vars.PRICING_URL || 'https://15-237-148-192.sslip.io' }}
+          EXPO_PUBLIC_API_URL: ${{ vars.PRICING_URL || 'https://15-237-148-192.sslip.io' }}
+          EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: ${{ vars.GOOGLE_WEB_CLIENT_ID }}
+          EXPO_PUBLIC_STRIPE_KEY: pk_test_51Uop3VCYxmHmwnhCx6KwB1QgCGTLLzVxSMYTVTKEn3OLV2xWvdAzyQcEwDBpG7JIi3X7o7IT9jPOBEecJ9CFjHQ200RZnJhjBb
+        run: |
+          set -o pipefail
+          # Full unfiltered log is kept in android/build-full.log (uploaded
+          # with the artifact). The console hides only the harmless Hermes
+          # "variable was not declared" sourcemap warnings that every RN
+          # release build emits — real errors and failures still show.
+          ./gradlew assembleRelease --no-daemon --stacktrace --console=plain 2>&1 \
+            | tee build-full.log \
+            | awk '
+                /warning: the variable/ { skip = 3; next }
+                skip > 0 { skip--; next }
+                /Writing sourcemap output/ { next }
+                { print }
+              '
+
+      - name: Report APK size
+        if: always()
+        run: |
+          APK=android/app/build/outputs/apk/release/app-release.apk
+          if [ -f "$APK" ]; then
+            ls -lh "$APK"
+            python3 -c "import os; s=os.path.getsize('$APK'); print(f'APK size: {s/1024/1024:.1f} MiB')"
+          else
+            echo "APK not produced — check the build log above"
+            exit 1
+          fi
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: tworays-release-apk
+          path: |
+            android/app/build/outputs/apk/release/app-release.apk
+            android/build-full.log
+          if-no-files-found: error
+      - name: Send APK to Telegram
+        if: success()
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          APK_PATH=$(find android/app/build/outputs/apk -name "*.apk" | head -n 1)
+          APK_SIZE=$(du -h "$APK_PATH" | cut -f1)
+          curl -s -F document=@"$APK_PATH" \
+            -F chat_id="$TELEGRAM_CHAT_ID" \
+            -F caption="2Rays Remit APK Built ($APK_SIZE) - ${{ github.ref_name }} (${{ github.sha }})" \
+            "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendDocument"

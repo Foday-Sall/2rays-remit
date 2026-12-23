@@ -1,0 +1,18 @@
+import { authClient } from './authClient';
+import { fetchJson } from './fetchJson';
+import { API_URL } from './config';
+
+// 'omit' because the docs warn 'include' fights the Cookie header we set by hand.
+export async function api(path, { method = 'GET', body, headers = {} } = {}) {
+  const cookie = await authClient.getCookie();
+  return fetchJson(
+    `${API_URL}${path}`,
+    {
+      method,
+      credentials: 'omit',
+      headers: { 'Content-Type': 'application/json', Cookie: cookie, ...headers },
+      body: body ? JSON.stringify(body) : undefined,
+    },
+    { retries: method === 'GET' ? 1 : 0 }, // a retried POST could charge twice
+  );
+}

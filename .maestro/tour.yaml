@@ -1,0 +1,59 @@
+appId: com.tworays.remit
+---
+- launchApp:
+    clearState: true
+- takeScreenshot: out/shots/01-intro-maestro
+- tapOn:
+    text: "Wait"
+    optional: true
+- extendedWaitUntil:
+    visible: "Get started"
+    timeout: 10000
+    optional: true
+- tapOn:
+    text: "Wait"
+    optional: true
+- extendedWaitUntil:
+    visible: "Get started"
+    timeout: 45000
+- takeScreenshot: out/shots/02-welcome
+- retry:
+    maxRetries: 3
+    commands:
+      - tapOn: "Get started"
+      - extendedWaitUntil:
+          visible: "Create your account"
+          timeout: 8000
+- takeScreenshot: out/shots/03-register
+- tapOn: "Full name"
+- inputText: "Lamin Touray"
+- takeScreenshot: out/shots/04-register-typing
+- hideKeyboard
+- assertVisible: "Continue"
+- tapOn: "Continue with Google"
+- extendedWaitUntil:
+    visible: "Continue as Lamin Touray"
+    timeout: 8000
+- takeScreenshot: out/shots/05-google-sheet
+- tapOn: "Continue as Lamin Touray"
+- extendedWaitUntil:
+    visible: "Create your 4-digit PIN"
+    timeout: 15000
+- takeScreenshot: out/shots/06-create-pin
+- tapOn: "1"
+- tapOn: "2"
+- tapOn: "3"
+- tapOn: "4"
+- extendedWaitUntil:
+    visible: "Confirm your PIN"
+    timeout: 8000
+- takeScreenshot: out/shots/07-confirm-pin
+- tapOn: "1"
+- tapOn: "2"
+- tapOn: "3"
+- tapOn: "4"
+- extendedWaitUntil:
+    notVisible: "Confirm your PIN"
+    timeout: 15000
+- waitForAnimationToEnd
+- takeScreenshot: out/shots/08-home

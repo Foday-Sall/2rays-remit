@@ -1,0 +1,66 @@
+import React from 'react';
+import { NavigationContainer, DefaultTheme } from '@react-navigation/native';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
+
+import Splash from './screens/auth/Splash';
+import Welcome from './screens/auth/Welcome';
+import Register from './screens/auth/Register';
+import LegalDetails from './screens/auth/LegalDetails';
+import EnterPin from './screens/auth/EnterPin';
+import { CreatePin, ConfirmPin, Unlock } from './screens/auth/PinScreens';
+import HomeScreen from './screens/home/HomeScreen';
+import SendMoney from './screens/send/SendMoney';
+import Amount from './screens/send/Amount';
+import ConfirmSend from './screens/send/ConfirmSend';
+import Sending from './screens/send/Sending';
+import Bank from './screens/send/Bank';
+import Wallets from './screens/send/Wallets';
+import History from './screens/home/History';
+import TransactionDetail from './screens/home/TransactionDetail';
+import Settings from './screens/account/Profile';
+import Devices from './screens/account/Devices';
+import Legal from './screens/account/Legal';
+import { colors } from './theme';
+
+const Stack = createNativeStackNavigator();
+// a plain fade keeps the route at the top still, so only its plane moves between send steps
+const step = { animation: 'fade', animationDuration: 220 };
+
+const navTheme = {
+  ...DefaultTheme,
+  colors: {
+    ...DefaultTheme.colors,
+    background: colors.bg,
+    primary: colors.blue,
+  },
+};
+
+export default function Nav() {
+  return (
+    <NavigationContainer theme={navTheme}>
+      <Stack.Navigator screenOptions={{ headerShown: false, animation: 'fade_from_bottom', animationDuration: 300 }}>
+        <Stack.Screen name="Splash" component={Splash} />
+        {/* these four share one moving background, so the page change itself must be invisible */}
+        <Stack.Screen name="Welcome" component={Welcome} options={{ animation: 'none' }} />
+        <Stack.Screen name="Register" component={Register} options={{ animation: 'none' }} />
+        <Stack.Screen name="LegalDetails" component={LegalDetails} options={{ animation: 'none' }} />
+        <Stack.Screen name="EnterPin" component={EnterPin} />
+        <Stack.Screen name="CreatePin" component={CreatePin} />
+        <Stack.Screen name="ConfirmPin" component={ConfirmPin} />
+        <Stack.Screen name="Unlock" component={Unlock} options={{ gestureEnabled: false, animation: 'fade' }} />
+        <Stack.Screen name="Main" component={HomeScreen} options={{ gestureEnabled: false }} />
+        <Stack.Screen name="SendMoney" component={SendMoney} />
+        <Stack.Screen name="Wallets" component={Wallets} options={step} />
+        <Stack.Screen name="Amount" component={Amount} options={step} />
+        <Stack.Screen name="ConfirmSend" component={ConfirmSend} options={step} />
+        <Stack.Screen name="Sending" component={Sending} options={{ gestureEnabled: false, animation: 'fade' }} />
+        <Stack.Screen name="Bank" component={Bank} />
+        <Stack.Screen name="History" component={History} />
+        <Stack.Screen name="TransactionDetail" component={TransactionDetail} />
+        <Stack.Screen name="Settings" component={Settings} />
+        <Stack.Screen name="Devices" component={Devices} />
+        <Stack.Screen name="Legal" component={Legal} />
+      </Stack.Navigator>
+    </NavigationContainer>
+  );
+}

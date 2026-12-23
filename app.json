@@ -1,0 +1,74 @@
+{
+  "expo": {
+    "name": "2Rays",
+    "slug": "tworays",
+    "scheme": "com.tworays.remit",
+    "version": "1.5.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "android": {
+      "package": "com.tworays.remit",
+      "versionCode": 3,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#FFFFFF"
+      },
+      "permissions": [
+        "VIBRATE",
+        "READ_CONTACTS"
+      ]
+    },
+    "plugins": [
+      [
+        "expo-contacts",
+        {
+          "contactsPermission": "Allow 2Rays to access your contacts so you can choose a recipient."
+        }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "compileSdkVersion": 36,
+            "targetSdkVersion": 36
+          }
+        }
+      ],
+      [
+        "expo-font",
+        {
+          "fonts": [
+            "./assets/fonts/GTWalsheimRegular.ttf",
+            "./assets/fonts/GTWalsheimBold.ttf",
+            "./assets/fonts/GTWalsheimBlack.ttf"
+          ]
+        }
+      ],
+      "expo-secure-store",
+      [
+        "@stripe/stripe-react-native",
+        {
+          "enableGooglePay": true
+        }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Allow 2Rays to unlock with Face ID."
+        }
+      ],
+      "expo-apple-authentication"
+    ],
+    "ios": {
+      "bundleIdentifier": "com.tworays.remit",
+      "buildNumber": "3",
+      "supportsTablet": true,
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      },
+      "requireFullScreen": true,
+      "usesAppleSignIn": true
+    }
+  }
+}

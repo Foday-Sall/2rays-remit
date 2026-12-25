@@ -27,7 +27,14 @@ function startTransfer({ sendUsd, channel, phone, accountNumber, recipientName }
 async function createIntent(transferId, paymentMethodId, done) {
   const res = await api(`/transfers/${transferId}/payment-intent`, { method: 'POST', body: { paymentMethodId } });
   if (res.ok) return done({ clientSecret: res.body.clientSecret });
-  done({ error: { code: 'Failed', message: res.body.error || 'Could not reach the payment server.' } });
+  const message = res.body.error || 'Could not reach the payment server.';
+  done({ error: { code: 'Failed', message, localizedMessage: message } }); // Android displays localizedMessage
+}
+
+// Stripe sometimes fails without a message. Naming the step and code keeps the cause findable.
+function failed(step, error) {
+  const code = error.stripeErrorCode || error.declineCode || error.code || 'no code';
+  return { ok: false, message: error.localizedMessage || error.message || `Payment failed at ${step} (${code}).` };
 }
 
 // What a transfer's server status means to the person who sent it.
@@ -85,15 +92,15 @@ async function sendOnce(recipient, totalUsd, label) {
     style: 'alwaysLight',
     appearance: { colors: { primary: colors.blue }, shapes: { borderRadius: 14 }, primaryButton: { shapes: { borderRadius: 28 } } },
   });
-  if (init.error) return { ok: false, message: init.error.message };
+  if (init.error) return failed('setup', init.error);
 
   const picked = await presentPaymentSheet();
-  if (picked.error) return picked.error.code === 'Canceled' ? { ok: false, canceled: true } : { ok: false, message: picked.error.message };
+  if (picked.error) return picked.error.code === 'Canceled' ? { ok: false, canceled: true } : failed('card entry', picked.error);
   if (!picked.paymentOption) return { ok: false, canceled: true };
   if (!API_URL) return { ok: true, demo: true, method: picked.paymentOption.label };
 
   const paid = await confirmPaymentSheetPayment();
   if (paid.error?.code === 'Canceled') return { ok: false, canceled: true };
-  if (paid.error && (paid.error.declineCode || !(await wasPaidAnyway(transferId)))) return { ok: false, message: paid.error.message };
+  if (paid.error && (paid.error.declineCode || !(await wasPaidAnyway(transferId)))) return failed('charge', paid.error);
   return { ok: true, method: picked.paymentOption.label, transferId };
 }

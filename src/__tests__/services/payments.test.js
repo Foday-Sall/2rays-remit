@@ -34,3 +34,9 @@ test('a declined card is reported at once', async () => {
   stripe.confirmPaymentSheetPayment.mockResolvedValue({ error: { code: 'Failed', declineCode: 'generic_decline', message: 'Your card was declined.' } });
   expect(await pay()).toEqual({ ok: false, message: 'Your card was declined.' });
 });
+
+test('a failure without a message still says where it stopped', async () => {
+  server();
+  stripe.presentPaymentSheet.mockResolvedValueOnce({ error: { code: 'Failed' } });
+  expect(await pay()).toEqual({ ok: false, message: 'Payment failed at card entry (Failed).' });
+});

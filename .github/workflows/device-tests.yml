@@ -39,6 +39,7 @@ jobs:
         run: ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon --console=plain
       - uses: actions/upload-artifact@v4
         with:
+          retention-days: 3
           name: apk-x86
           path: android/app/build/outputs/apk/release/*.apk
           if-no-files-found: error
@@ -86,6 +87,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
+          retention-days: 3
           name: device-android-${{ matrix.name }}
           path: out
           if-no-files-found: warn
@@ -114,10 +116,10 @@ jobs:
             CODE_SIGNING_ALLOWED=NO ARCHS=arm64 ONLY_ACTIVE_ARCH=NO build 2>&1 | tee xcodebuild.log | tail -n 40
           ditto -c -k --keepParent ios/build/Build/Products/Release-iphonesimulator/*.app app.zip
       - uses: actions/upload-artifact@v4
-        with: { name: ios-app, path: app.zip, if-no-files-found: error }
+        with: { name: ios-app, path: app.zip, if-no-files-found: error, retention-days: 3 }
       - uses: actions/upload-artifact@v4
         if: failure()
-        with: { name: ios-build-log, path: xcodebuild.log }
+        with: { name: ios-build-log, path: xcodebuild.log, retention-days: 3 }
 
   ios:
     name: iOS ${{ matrix.name }}
@@ -157,6 +159,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
+          retention-days: 3
           name: device-ios-${{ matrix.name }}
           path: out
           if-no-files-found: warn
@@ -174,4 +177,4 @@ jobs:
           set -o pipefail
           pip install pillow && python .github/scripts/contact_sheet.py all sheets | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
-        with: { name: contact-sheets, path: sheets }
+        with: { name: contact-sheets, path: sheets, retention-days: 3 }

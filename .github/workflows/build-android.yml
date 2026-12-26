@@ -87,6 +87,7 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
+          retention-days: 3
           name: tworays-release-apk
           path: |
             android/app/build/outputs/apk/release/app-release.apk

@@ -55,7 +55,9 @@ const hasVideo = fs.existsSync(here('intro.mp4'));
 const html = hasVideo ? page
   .replace('<section id="try">', () => section + '<section id="try">')
   .replace('<a class="btn ghost" href="#how">How it works</a>', '<a class="btn ghost" href="#watch">Watch the video</a>') : page;
-fs.writeFileSync(here('dist/_headers'), ['/fonts/*', '/app.*'].map((p) => `${p}\n  Cache-Control: public, max-age=31536000, immutable\n`).join(''));
+// the web app (built into dist/login) must never be shown inside another site's frame
+const appHeaders = "/login/*\n  Content-Security-Policy: frame-ancestors 'none'\n  X-Frame-Options: DENY\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n";
+fs.writeFileSync(here('dist/_headers'), ['/fonts/*', '/app.*', '/login/_expo/*', '/login/assets/*'].map((p) => `${p}\n  Cache-Control: public, max-age=31536000, immutable\n`).join('') + appHeaders);
 // the logo without its wordmark, which is unreadable at tab size
 const mark = fs.readFileSync(here('../src/icons/remitLogo.js'), 'utf8').match(/<path id="(arch|swoosh)"[^>]*\/>/g).join('');
 fs.writeFileSync(here('dist/favicon.svg'), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="10 13 740 740"><style>@media(prefers-color-scheme:dark){#swoosh{fill:#fff}}</style>${mark}</svg>`);

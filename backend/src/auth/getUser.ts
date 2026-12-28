@@ -1,12 +1,20 @@
 import { fromNodeHeaders } from "better-auth/node";
 import type { IncomingHttpHeaders } from "node:http";
-import { auth } from "./auth.ts";
+import type { createAuth } from "./createAuth.ts";
 
-export type SignedInUser = { id: string; phoneVerified: boolean };
+export type SignedInUser = { id: string; phoneVerified: boolean; freshSignIn?: boolean };
+
+const FRESH_MS = 10 * 60 * 1000;
 export type GetUser = (headers: IncomingHttpHeaders) => Promise<SignedInUser | null>;
 
 // Turns the request's cookie into the signed-in user, the way Better Auth's Express guide does it.
-export const getUser: GetUser = async (headers) => {
-  const user = (await auth.api.getSession({ headers: fromNodeHeaders(headers) }))?.user;
-  return user ? { id: user.id, phoneVerified: !!(user as { phoneNumberVerified?: boolean }).phoneNumberVerified } : null;
+export const makeGetUser = (auth: Awaited<ReturnType<typeof createAuth>>): GetUser => async (headers) => {
+  const found = await auth.api.getSession({ headers: fromNodeHeaders(headers) });
+  if (!found) return null;
+  const { user, session } = found;
+  return {
+    id: user.id,
+    phoneVerified: !!(user as { phoneNumberVerified?: boolean }).phoneNumberVerified,
+    freshSignIn: Date.now() - new Date(session.createdAt).getTime() < FRESH_MS,
+  };
 };

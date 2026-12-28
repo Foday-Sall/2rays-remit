@@ -1,4 +1,6 @@
+import type { RequestHandler } from "express";
 import type { Pool } from "pg";
+import type { Background } from "./services/background.ts";
 import type { GetUser } from "./auth/getUser.ts";
 import type { Payments } from "./clients/stripe.ts";
 import type { PayoutService } from "./services/payout.ts";
@@ -13,4 +15,7 @@ export type Deps = {
   requirePhoneVerified?: boolean;
   adminKey?: string;
   telegram?: TelegramConfig;
+  allowedOrigins?: string[];
+  background?: Background; // defaults to simply carrying on
+  limiter?: () => RequestHandler; // defaults to counting in this server's memory
 };

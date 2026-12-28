@@ -129,3 +129,15 @@ The PIN is stored only as a salted SHA-256 digest in the device keychain
 (`expo-secure-store`, see `src/lib/pinVault.js`), never in AsyncStorage. Older
 installs migrate automatically on first launch. Unlock locks after every 5 wrong
 tries (30s, 60s, 120s ... max 15 min).
+
+## Web app (`2raysremit.com/login`)
+
+The same screens run in a browser with React Native Web. Files ending in `.web.js` replace the phone-only parts
+(payment sheet, Google and Apple sign-in, PIN check, pop-ups). On wide screens the app is a centred phone-size column.
+
+- Run it: `npm run web`
+- `npm run build` builds the landing page and the web app into `website/dist`.
+- Set `EXPO_PUBLIC_API_URL`, `EXPO_PUBLIC_STRIPE_KEY` (publishable only) and `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`
+  in the build. Without them the web app is a demo: no real sign-in, no payments.
+- The API must allow the site: set `WEB_ORIGIN=https://2raysremit.com` on it.
+

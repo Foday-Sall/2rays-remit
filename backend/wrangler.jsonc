@@ -1,0 +1,23 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "2rays-api",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  // No custom domain yet: api.2raysremit.com still points at your server. Add the route only when you switch.
+  "workers_dev": true,
+  "observability": { "enabled": true },
+  "triggers": { "crons": ["*/2 * * * *"] },
+  // Create with query caching OFF: a cached read could show an old transfer status or PIN lock.
+  "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "REPLACE_WITH_HYPERDRIVE_ID" }],
+  "send_email": [{ "name": "EMAIL", "allowed_sender_addresses": ["no-reply@2raysremit.com"] }],
+  "ratelimits": [{ "name": "USER_LIMIT", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } }],
+  // Not secrets. Secrets go in with `wrangler secret put`.
+  "vars": {
+    "BETTER_AUTH_URL": "https://api.2raysremit.com",
+    "CLIENT_IP_HEADER": "cf-connecting-ip",
+    "MAIL_FROM": "no-reply@2raysremit.com",
+    // Where the web app is served from. Only this site may call the API from a browser.
+    "WEB_ORIGIN": "https://2raysremit.com"
+  }
+}

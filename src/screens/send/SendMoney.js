@@ -2,18 +2,19 @@ import React, { useEffect, useMemo, useState } from 'react';
 import SendHeader from '../../components/send/SendHeader';
 import ContactAvatar from '../../components/transactions/ContactAvatar';
 import PrimaryButton from '../../components/ui/PrimaryButton';
-import { View, Text, StyleSheet, TextInput, FlatList, ScrollView, Pressable, ActivityIndicator, Linking } from 'react-native';
+import { View, Text, StyleSheet, TextInput, FlatList, ScrollView, Pressable, ActivityIndicator, Linking, Platform } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { Page, FadeIn, PressScale } from '../../components/ui/Motion';
 import * as Contacts from 'expo-contacts/legacy';
 import WIcon from '../../components/ui/Icon';
 import ContactRow from '../../components/transactions/ContactRow';
 import { colors, fonts } from '../../theme';
-import { displayPhone, isGambianPhone, normalizeRecipientPhone, phoneDigits } from '../../utils/phone';
+import { canReceiveMoney, displayPhone, isGambianPhone, normalizeRecipientPhone, numberProblem, NUMBER_RULE, phoneDigits } from '../../utils/phone';
 import { hasRealName, networkName, recentRecipients, tidyContacts } from '../../utils/recipients';
 import { useStore } from '../../store';
 import { GambiaFlag } from '../../components/brand/Flags';
 import { failure } from '../../utils/haptics';
+import { canPickContact, pickContact } from '../../services/pickContact';
 
 export default function SendMoney() {
   const nav = useNavigation();
@@ -27,6 +28,8 @@ export default function SendMoney() {
   useEffect(() => {
     let mounted = true;
     const loadContacts = async () => {
+      // a browser cannot read the address book; Chrome on Android gets a button instead
+      if (Platform.OS === 'web') { setPermission('web'); setLoading(false); return; }
       try {
         const { granted } = await Contacts.requestPermissionsAsync();
         if (!mounted) return;
@@ -80,12 +83,27 @@ export default function SendMoney() {
   const manualPhone = normalizeRecipientPhone(query);
   const known = manualPhone && contacts.find((contact) => contact.phone === manualPhone);
 
-  const foreign = manualPhone && !isGambianPhone(manualPhone);
-  const warning = foreign ? 'That is not a Gambian number. You can only send to +220 numbers.' : blocked;
+  const warning = numberProblem(query) || blocked;
   const sendable = filtered.filter((contact) => contact.canReceive).length;
   const explain = (contact) => {
     failure();
-    setBlocked(`${contact.named ? contact.name : 'This number'} is not a Gambian number, so it cannot receive money.`);
+    const who = contact.named ? contact.name : 'This number';
+    setBlocked(isGambianPhone(contact.phone) ? `${who} has an old or unsupported number. ${NUMBER_RULE}` : `${who} is not a Gambian number, so it cannot receive money.`);
+  };
+
+  // One usable number goes straight on; several are listed to choose from.
+  const pick = async () => {
+    try {
+      const found = (await pickContact()).map(({ name, tel }, i) => ({ id: `picked-${i}`, name, phone: normalizeRecipientPhone(tel) })).filter((c) => c.phone);
+      if (!found.length) return;
+      const list = tidyContacts(found);
+      const usable = list.filter((c) => c.canReceive);
+      if (usable.length === 1) return chooseContact(usable[0]);
+      setContacts(list);
+      if (!usable.length) explain(list[0]);
+    } catch (_) {
+      setBlocked('Contacts could not be opened. Type the number instead.');
+    }
   };
 
   const header = (
@@ -106,10 +124,14 @@ export default function SendMoney() {
         </FadeIn>
       ) : null}
 
-      <View style={styles.contactHeader}>
-        <Text style={styles.sectionTitle}>Your contacts</Text>
-        {permission === 'granted' && !loading ? <Text style={styles.count}>{sendable}</Text> : null}
-      </View>
+      {permission === 'web' ? (canPickContact ? (
+        <View style={styles.manual}><PrimaryButton icon="person" label="Choose from contacts" onPress={pick} /></View>
+      ) : null) : (
+        <View style={styles.contactHeader}>
+          <Text style={styles.sectionTitle}>Your contacts</Text>
+          {permission === 'granted' && !loading ? <Text style={styles.count}>{sendable}</Text> : null}
+        </View>
+      )}
       {permission === 'denied' ? (
         <View style={styles.permissionCard}>
           <WIcon name="person" size={21} color={colors.grayBlue} />
@@ -128,7 +150,7 @@ export default function SendMoney() {
 
   const row = ({ item, index }) => {
     const off = !item.canReceive;
-    const line = <ContactRow contact={item} off={off} subtitle={off ? `${displayPhone(item.phone)} · Not Gambian` : item.named ? undefined : networkName(item.phone) || 'Phone number'} onPress={() => (off ? explain(item) : chooseContact(item))} />;
+    const line = <ContactRow contact={item} off={off} subtitle={off ? `${displayPhone(item.phone)} · ${isGambianPhone(item.phone) ? 'Old or unsupported number' : 'Not Gambian'}` : item.named ? undefined : networkName(item.phone) || 'Phone number'} onPress={() => (off ? explain(item) : chooseContact(item))} />;
     const firstOff = off && index === sendable;
     return (
       <FadeIn delay={index < 9 ? index * 45 : 0}>
@@ -168,9 +190,9 @@ export default function SendMoney() {
             <Text style={styles.warningText}>{warning}</Text>
           </View>
         ) : !query ? (
-          <Text style={styles.rule}>You can send to Gambian numbers (+220) only.</Text>
+          <Text style={styles.rule}>Gambian numbers only: 9 digits, starting 83 or 87.</Text>
         ) : null}
-        {manualPhone && !foreign ? (
+        {manualPhone && canReceiveMoney(manualPhone) ? (
           <FadeIn style={styles.manual}>
             <PrimaryButton
               icon="sendplane"
@@ -181,7 +203,7 @@ export default function SendMoney() {
         ) : null}
       </View>
       <FlatList
-        data={permission === 'granted' ? filtered : []}
+        data={permission === 'granted' || permission === 'web' ? filtered : []}
         keyExtractor={(item) => item.id}
         renderItem={row}
         ListHeaderComponent={header}

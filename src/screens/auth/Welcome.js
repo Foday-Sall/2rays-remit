@@ -1,6 +1,6 @@
 // Intro: story-style slides that play by themselves (timed progress bars), tap sides to skip, swipe works too.
 import React, { useEffect, useRef, useState } from 'react';
-import { View, Text, StyleSheet, Pressable, Animated, Easing, FlatList } from 'react-native';
+import { View, Text, StyleSheet, Pressable, Animated, Easing, FlatList, Platform } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation, useIsFocused } from '@react-navigation/native';
@@ -42,6 +42,8 @@ export default function Welcome() {
   const progress = useRef(new Animated.Value(0)).current;
   const [index, setIndex] = useState(0);
   const [round, setRound] = useState(0);
+  // a browser does not stretch list items to the list's height, which the art is sized from
+  const [listHeight, setListHeight] = useState(0);
 
   // coming back from sign-in, the scene folds up from where that screen left it
   useEffect(() => {
@@ -82,7 +84,7 @@ export default function Welcome() {
   const textSize = { fontSize: 16 * ui, lineHeight: 23 * ui, maxWidth: 340 * ui };
 
   const renderSlide = ({ item, index: i }) => (
-    <View style={[styles.slide, { width }]}>
+    <View style={[styles.slide, { width }, Platform.OS === 'web' && { height: listHeight }]}>
       <Fit width={art}>
         {i === index ? <item.Art key={round} width={art} /> : null}
       </Fit>
@@ -110,11 +112,11 @@ export default function Welcome() {
           ))}
         </View>
       </View>
-      <View style={styles.grow}>
+      <View style={styles.grow} onLayout={(e) => setListHeight(e.nativeEvent.layout.height)}>
         <FlatList
           ref={list}
           data={SLIDES}
-          extraData={`${index}-${round}`}
+          extraData={`${index}-${round}-${listHeight}`}
           keyExtractor={(slide) => slide.id}
           renderItem={renderSlide}
           horizontal

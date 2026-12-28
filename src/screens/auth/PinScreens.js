@@ -96,7 +96,7 @@ export function ConfirmPin() {
           if (!String(userId).startsWith('demo-')) await saveServerPin(confirm);
           await savePin(confirm);
         } catch (e) {
-          Alert.alert('Could not save your PIN', 'Please try again.', [{ text: 'OK', onPress: () => setConfirm('') }]);
+          Alert.alert('Could not save your PIN', e.message || 'Please try again.', [{ text: 'OK', onPress: () => setConfirm('') }]);
           return;
         }
         if (changeMode) {

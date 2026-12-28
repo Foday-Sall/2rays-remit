@@ -1,19 +1,28 @@
 import type { Pool } from "pg";
 import { currentPricing } from "../repositories/pricing.ts";
-import { setPricingField, type PricingField } from "../repositories/pricingControl.ts";
+import { setPricing, type PricingField } from "../repositories/pricingControl.ts";
+import { makeQuote } from "./quote.ts";
 import { addTelegramAdmin, listTelegramAdmins, removeTelegramAdmin } from "../repositories/telegramAdmins.ts";
 
+type Setting = { field: PricingField; min: number; max: number; percent?: boolean };
 // Ranges stop a typo like "/rate 720" or "/fee 15" from going live. A fee of 0 is allowed.
-const limits: Record<PricingField, { min: number; max: number; label: string }> = {
-  rate: { min: 1, max: 500, label: "rate (dalasi per dollar)" },
-  feePercent: { min: 0, max: 10, label: "fee" },
+// Percents are typed as percent and stored as a fraction.
+const commands: Record<string, { label: string; example: string; settings: Setting[] }> = {
+  "/rate": { label: "Exchange rate", example: "/rate 72", settings: [{ field: "rate", min: 1, max: 500 }] },
+  "/fee": { label: "Our fee", example: "/fee 1", settings: [{ field: "feePercent", min: 0, max: 10, percent: true }] },
+  "/stripe": { label: "Stripe cost", example: "/stripe 2.9 0.30", settings: [{ field: "stripePercent", min: 0, max: 10, percent: true }, { field: "stripeFlat", min: 0, max: 5 }] },
+  "/payout": { label: "Waychit cost", example: "/payout 1.6", settings: [{ field: "payoutPercent", min: 0, max: 10, percent: true }] },
+  "/limits": { label: "Limits", example: "/limits 5 1000", settings: [{ field: "minUsd", min: 1, max: 10000 }, { field: "maxUsd", min: 1, max: 10000 }] },
 };
 
 const help = [
   "2Rays controls",
-  "/status - show the live rate and fee",
+  "/status - show the live rate, fees and limits",
   "/rate 72 - set the exchange rate (1 to 500)",
   "/fee 1 - set our fee in percent (0 to 10, 0 is allowed)",
+  "/stripe 2.9 0.30 - what Stripe charges us: percent, then dollars",
+  "/payout 1.6 - what Waychit charges us, in percent",
+  "/limits 5 1000 - smallest and largest amount, in dollars",
   "/admins - list chats that can use these commands",
   "/admin add <chat id> - let another chat use them (owner only)",
   "/admin remove <chat id> - take that access away (owner only)",
@@ -28,7 +37,17 @@ export function parseCommand(text: string) {
 
 async function statusText(pool: Pool) {
   const p = await currentPricing(pool);
-  return `Rate: ${p.rate} GMD per USD\nFee: ${(p.profitPct * 100).toFixed(2)}%\nLimits: $${p.minUsd} to $${p.maxUsd}`;
+  const percent = (fraction: number) => `${(fraction * 100).toFixed(2)}%`;
+  const example = Math.min(Math.max(100, p.minUsd), p.maxUsd);
+  const q = makeQuote(example, p);
+  return [
+    `Rate: ${p.rate} GMD per USD`,
+    `Fee: ${percent(p.profitPct)}`,
+    `Stripe cost: ${percent(p.stripePct)} + $${p.stripeFlatUsd.toFixed(2)}`,
+    `Waychit cost: ${percent(p.payoutPct)}`,
+    `Limits: $${p.minUsd} to $${p.maxUsd}`,
+    `Example: send $${example}, customer pays $${(q.totalCents / 100).toFixed(2)}, family gets D ${q.receiveGmd}`,
+  ].join("\n");
 }
 
 async function adminCommand(pool: Pool, msg: Incoming, arg: string) {
@@ -51,15 +70,17 @@ export async function handleCommand(pool: Pool, msg: Incoming): Promise<string> 
   if (name === "/status") return statusText(pool);
   if (name === "/admins") return `Allowed chats:\n${[msg.ownerChatId, ...(await listTelegramAdmins(pool))].join("\n")}`;
   if (name === "/admin") return adminCommand(pool, msg, arg);
-  if (name !== "/rate" && name !== "/fee") return help;
+  const command = Object.hasOwn(commands, name) ? commands[name] : undefined;
+  if (!command) return help;
 
-  const field: PricingField = name === "/rate" ? "rate" : "feePercent";
-  const { min, max, label } = limits[field];
-  const value = Number(arg);
-  if (arg === "" || !Number.isFinite(value) || value < min || value > max) {
-    return `Give a number from ${min} to ${max} for the ${label}. Example: ${name} ${min === 0 ? "1" : "72"}`;
-  }
-  // Fee is typed as percent and stored as a fraction, like the other settings.
-  await setPricingField(pool, field, field === "feePercent" ? value / 100 : value, `telegram:${msg.fromName}`.slice(0, 100));
-  return `Done. ${label} is now ${value}${field === "feePercent" ? "%" : ""}.\n\n${await statusText(pool)}`;
+  const { settings, label, example } = command;
+  const typed = arg.split(/\s+/).filter(Boolean);
+  const numbers = typed.map((text) => Number(text.replace(/[%$]/g, "")));
+  const ok = numbers.length === settings.length && settings.every((s, i) => Number.isFinite(numbers[i]) && numbers[i] >= s.min && numbers[i] <= s.max);
+  if (!ok) return `Give ${settings.map((s) => `a number from ${s.min} to ${s.max}`).join(", then ")}. Example: ${example}`;
+  if (name === "/limits" && numbers[0] >= numbers[1]) return `The smallest amount must be below the largest. Example: ${example}`;
+
+  const values = Object.fromEntries(settings.map((s, i) => [s.field, s.percent ? numbers[i] / 100 : numbers[i]]));
+  await setPricing(pool, values, `telegram:${msg.fromName}`.slice(0, 100));
+  return `Done. ${label} is now ${typed.join(" ")}.\n\n${await statusText(pool)}`;
 }

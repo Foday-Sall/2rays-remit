@@ -5,7 +5,7 @@ import { BadRequest } from "../errors.ts";
 import { makeUserLimiter } from "../middleware/rateLimit.ts";
 import { requireSignIn } from "../middleware/requireSignIn.ts";
 import { currentPricing } from "../repositories/pricing.ts";
-import { attachPaymentIntent, createTransfer, findByClientKey, findTransfer, publicTransfer } from "../repositories/transfers.ts";
+import { attachPaymentIntent, createTransfer, findByClientKey, findTransfer, listTransfers, publicTransfer } from "../repositories/transfers.ts";
 import { makeQuote } from "../services/quote.ts";
 import { checkRecipient } from "../services/recipient.ts";
 import { parseBody } from "../validation/parseBody.ts";
@@ -16,7 +16,7 @@ const PRICE_HELD_MS = 30 * 60_000;
 
 export const transferRoutes = (deps: Deps) => {
   const { pool, payments } = deps;
-  const moneyLimiter = makeUserLimiter();
+  const moneyLimiter = (deps.limiter ?? makeUserLimiter)();
 
   // Someone else's transfer looks the same as one that does not exist.
   const mine = async (id: string, userId: string) => {
@@ -43,8 +43,9 @@ export const transferRoutes = (deps: Deps) => {
       const id = randomUUID();
       const created = await createTransfer(pool, {
         id, userId, ...quote, channel: b.channel, clientKey,
-        phoneNumber: bank ? null : b.phoneNumber ?? null, accountNumber: bank ? b.accountNumber ?? null : null,
-        recipientName: String(b.recipientName ?? "").slice(0, 100) || null,
+        phoneNumber: bank ? null : b.phoneNumber ?? null, accountNumber: bank ? b.accountNumber ?? null : null, bankName: bank ? b.bankName ?? null : null,
+        // A contact saved without a name arrives as its number, which is not a name to give Waychit.
+        recipientName: /\p{L}/u.test(b.recipientName ?? "") ? b.recipientName!.slice(0, 100) : null,
       });
       if (!created) return void res.json(publicTransfer((await findByClientKey(pool, userId, clientKey!))!));
       res.status(201).json(publicTransfer((await findTransfer(pool, id))!));
@@ -61,6 +62,7 @@ export const transferRoutes = (deps: Deps) => {
       await attachPaymentIntent(pool, t.id, intent.id);
       res.json({ clientSecret: intent.clientSecret });
     })
+    .get("/transfers", async (_req, res) => void res.json(await listTransfers(pool, res.locals.userId)))
     .get("/transfers/:id", async (req, res) => {
       const t = await mine(req.params.id, res.locals.userId);
       t ? res.json(publicTransfer(t)) : res.status(404).json({ error: "Not found." });

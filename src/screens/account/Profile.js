@@ -55,14 +55,14 @@ export default function Profile() {
             <Row
               icon="share"
               label="Invite a friend to join 2Rays Remit"
-              onPress={demo('Invite a friend', 'In this demo, invitations are not sent.')}
+              onPress={demo('Invite a friend', 'Invitations are coming soon.')}
             />
-            <Row icon="sparkle" label="Redeem promo code" onPress={demo('Promo codes', 'In this demo, promo codes are not available.')} />
+            <Row icon="sparkle" label="Redeem promo code" onPress={demo('Promo codes', 'Promo codes are coming soon.')} />
           </View>
 
           <Text style={styles.sectionLabel}>Support</Text>
           <View style={styles.card}>
-            <Row icon="call" label="Contact support" onPress={demo('2Rays support', 'In this demo, support is not staffed.')} />
+            <Row icon="call" label="Contact support" onPress={demo('2Rays support', 'Support chat is coming soon.')} />
             <Row
               icon="assignment"
               label="Check limits"
@@ -80,7 +80,7 @@ export default function Profile() {
             <PressScale onPress={logout} accessibilityLabel="Log out" style={styles.row}>
               <WIcon name="logout" size={26} color={colors.ink} style={styles.rowIcon} />
               <Text style={styles.rowLabel}>
-                Log out <Text style={styles.muted}>({fmtNational(profile.phone)})</Text>
+                Log out{profile.phone ? <Text style={styles.muted}> ({fmtNational(profile.phone)})</Text> : null}
               </Text>
             </PressScale>
           </View>
@@ -92,7 +92,7 @@ export default function Profile() {
               {'   |   '}
               <Text onPress={() => nav.navigate('Legal', { doc: 'privacy' })}>Privacy Policy</Text>
             </Text>
-            <PressableOpacity onPress={demo('Close account', 'In this demo, accounts cannot be closed.')} accessibilityRole="button">
+            <PressableOpacity onPress={demo('Close account', 'Closing your account here is coming soon.')} accessibilityRole="button">
               <Text style={styles.closeLink}>Close my 2Rays Remit account</Text>
             </PressableOpacity>
           </View>

@@ -2,7 +2,7 @@ import type { Pool } from "pg";
 
 export type Transfer = {
   id: string; userId: string; status: string; sendCents: number; feeCents: number; totalCents: number;
-  receiveGmd: number; rate: number; channel: string; phoneNumber: string | null; accountNumber: string | null;
+  receiveGmd: number; rate: number; channel: string; phoneNumber: string | null; accountNumber: string | null; bankName: string | null;
   recipientName: string | null; stripePaymentIntentId: string | null; payoutId: string | null; payoutTries: number; clientKey?: string | null;
   createdAt: string; updatedAt: string;
 };
@@ -10,7 +10,7 @@ export type Transfer = {
 export const toTransfer = (r: any): Transfer => ({
   id: r.id, userId: r.user_id, status: r.status, sendCents: Number(r.send_cents), feeCents: Number(r.fee_cents),
   totalCents: Number(r.total_cents), receiveGmd: Number(r.receive_gmd), rate: Number(r.rate), channel: r.channel,
-  phoneNumber: r.phone_number, accountNumber: r.account_number, recipientName: r.recipient_name,
+  phoneNumber: r.phone_number, accountNumber: r.account_number, bankName: r.bank_name, recipientName: r.recipient_name,
   stripePaymentIntentId: r.stripe_payment_intent_id, payoutId: r.payout_id, payoutTries: r.payout_tries,
   createdAt: r.created_at.toISOString(), updatedAt: r.updated_at.toISOString(),
 });
@@ -26,6 +26,17 @@ const uuid = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 export async function findTransfer(pool: Pool, id: string) {
   if (!uuid.test(id)) return null;
   const { rows } = await pool.query("select * from transfers where id = $1", [id]);
+  return rows[0] ? toTransfer(rows[0]) : null;
+}
+
+// The sender's own history, with who they sent to. Unpaid attempts are left out.
+export async function listTransfers(pool: Pool, userId: string) {
+  const { rows } = await pool.query("select * from transfers where user_id = $1 and status not in ('CREATED', 'EXPIRED') order by created_at desc limit 50", [userId]);
+  return rows.map(toTransfer).map((t) => ({ ...publicTransfer(t), phoneNumber: t.phoneNumber, accountNumber: t.accountNumber, bankName: t.bankName }));
+}
+
+export async function findByPaymentIntent(pool: Pool, paymentIntentId: string) {
+  const { rows } = await pool.query("select * from transfers where stripe_payment_intent_id = $1", [paymentIntentId]);
   return rows[0] ? toTransfer(rows[0]) : null;
 }
 
@@ -57,9 +68,13 @@ export async function countPayoutTry(pool: Pool, id: string, error: string) {
   await pool.query("update transfers set payout_tries = payout_tries + 1, payout_error = left($2, 300), updated_at = now() where id = $1 and status = 'PAID'", [id, error]);
 }
 
-export async function oldestWithStatus(pool: Pool, status: string, minutes: number) {
+export async function claimStuck(pool: Pool, status: string, minutes: number) {
+  // Taking a transfer also stamps it, so another run at the same moment skips it.
   const { rows } = await pool.query(
-    "select * from transfers where status = $1 and updated_at < now() - make_interval(mins => $2) order by updated_at limit 50",
+    `update transfers set updated_at = now() where id in (
+       select id from transfers where status = $1 and updated_at < now() - make_interval(mins => $2)
+       order by updated_at limit 50 for update skip locked
+     ) returning *`,
     [status, minutes],
   );
   return rows.map(toTransfer);
@@ -71,12 +86,12 @@ export async function findByClientKey(pool: Pool, userId: string, clientKey: str
 }
 
 // Returns false when this key already made a transfer, so nothing new was created.
-export async function createTransfer(pool: Pool, t: Pick<Transfer, "id" | "userId" | "sendCents" | "feeCents" | "totalCents" | "receiveGmd" | "rate" | "channel" | "phoneNumber" | "accountNumber" | "recipientName" | "clientKey">) {
+export async function createTransfer(pool: Pool, t: Pick<Transfer, "id" | "userId" | "sendCents" | "feeCents" | "totalCents" | "receiveGmd" | "rate" | "channel" | "phoneNumber" | "accountNumber" | "bankName" | "recipientName" | "clientKey">) {
   const { rowCount } = await pool.query(
-    `insert into transfers (id, user_id, status, send_cents, fee_cents, total_cents, receive_gmd, rate, channel, phone_number, account_number, recipient_name, client_key)
-     values ($1, $2, 'CREATED', $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+    `insert into transfers (id, user_id, status, send_cents, fee_cents, total_cents, receive_gmd, rate, channel, phone_number, account_number, recipient_name, client_key, bank_name)
+     values ($1, $2, 'CREATED', $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
      on conflict (user_id, client_key) where client_key is not null do nothing`,
-    [t.id, t.userId, t.sendCents, t.feeCents, t.totalCents, t.receiveGmd, t.rate, t.channel, t.phoneNumber, t.accountNumber, t.recipientName, t.clientKey ?? null],
+    [t.id, t.userId, t.sendCents, t.feeCents, t.totalCents, t.receiveGmd, t.rate, t.channel, t.phoneNumber, t.accountNumber, t.recipientName, t.clientKey ?? null, t.bankName],
   );
   return rowCount === 1;
 }

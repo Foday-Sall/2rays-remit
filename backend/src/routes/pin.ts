@@ -8,13 +8,16 @@ import { requireSignIn } from "../middleware/requireSignIn.ts";
 import { parseBody } from "../validation/parseBody.ts";
 import { pinInput } from "../validation/schemas.ts";
 
+// Replacing or removing a PIN needs a sign-in from the last few minutes, so a taken session cannot set its own.
+const SIGN_IN_AGAIN = "For your security, log out and sign in again to change your PIN.";
+
 const derive = promisify(scrypt) as (password: Buffer, salt: string, length: number) => Promise<Buffer>;
 // 4 digits are quick to guess, so the server secret is mixed in: a stolen database alone is not enough.
 const hashPin = (pin: string, salt: string) => derive(createHmac("sha256", env("BETTER_AUTH_SECRET")).update(pin).digest(), salt, 32);
 
-export const pinRoutes = ({ pool, getUser }: Deps) => {
+export const pinRoutes = ({ pool, getUser, limiter: makeLimiter = makeUserLimiter }: Deps) => {
   // Hashing a PIN is slow on purpose, so nobody may ask for it endlessly.
-  const limiter = makeUserLimiter();
+  const limiter = makeLimiter();
   return Router()
     .use("/pin", requireSignIn({ getUser }))
     .get("/pin", async (_req, res) => {
@@ -24,10 +27,11 @@ export const pinRoutes = ({ pool, getUser }: Deps) => {
     .put("/pin", limiter, async (req, res) => {
       const { pin } = parseBody(pinInput, req.body ?? {});
       const salt = randomBytes(16).toString("hex");
-      await pool.query(
-        "insert into user_pins (user_id, salt, pin_hash) values ($1, $2, $3) on conflict (user_id) do update set salt = $2, pin_hash = $3, fails = 0, locked_until = null",
-        [res.locals.userId, salt, (await hashPin(pin, salt)).toString("hex")],
+      const saved = await pool.query(
+        "insert into user_pins (user_id, salt, pin_hash) values ($1, $2, $3) on conflict (user_id) do update set salt = $2, pin_hash = $3, fails = 0, locked_until = null where $4::boolean",
+        [res.locals.userId, salt, (await hashPin(pin, salt)).toString("hex"), res.locals.freshSignIn],
       );
+      if (!saved.rowCount) return void res.status(403).json({ error: SIGN_IN_AGAIN });
       res.status(204).end();
     })
     .post("/pin/check", limiter, async (req, res) => {
@@ -50,6 +54,10 @@ export const pinRoutes = ({ pool, getUser }: Deps) => {
       res.json({ ok });
     })
     .delete("/pin", async (_req, res) => {
+      if (!res.locals.freshSignIn) {
+        const { rowCount } = await pool.query("select 1 from user_pins where user_id = $1", [res.locals.userId]);
+        if (rowCount) return void res.status(403).json({ error: SIGN_IN_AGAIN });
+      }
       await pool.query("delete from user_pins where user_id = $1", [res.locals.userId]);
       res.status(204).end();
     });

@@ -32,7 +32,7 @@ export default function TransactionRow({ tx, compact = false, onPress }) {
       )}
       <View style={styles.mid}>
         <Text style={styles.title} numberOfLines={1}>{prettyTitle(tx.title)}</Text>
-        <Text style={styles.date}>{fmtTxDate(tx.date)}</Text>
+        <Text style={styles.date}>{fmtTxDate(tx.date)}{tx.status && tx.status !== 'Completed' ? ` · ${tx.status}` : ''}</Text>
       </View>
       <Text style={[styles.amount, credit && styles.credit]}>{label}</Text>
     </View>

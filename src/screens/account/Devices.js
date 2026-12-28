@@ -1,5 +1,5 @@
 // Your connected devices: lock the account to this device and see which
-// devices are signed in. Demo only: nothing is sent to a server.
+// devices are signed in. Locking signs every other device out on the server.
 import React, { useState } from 'react';
 import ScreenHeader from '../../components/ui/ScreenHeader';
 import { View, Text, StyleSheet, ScrollView, Switch, Platform, Alert } from 'react-native';
@@ -8,17 +8,20 @@ import { useNavigation } from '@react-navigation/native';
 import WIcon from '../../components/ui/Icon';
 import { Page, FadeIn, StaggerIn } from '../../components/ui/Motion';
 import { colors, fonts } from '../../theme';
+import { authClient } from '../../services/authClient';
+import { API_URL } from '../../services/config';
 
 export default function Devices() {
   const nav = useNavigation();
   const [locked, setLocked] = useState(false);
-  const deviceName = Platform.OS === 'ios' ? 'iPhone' : 'Android phone';
+  const deviceName = Platform.OS === 'web' ? 'This browser' : Platform.OS === 'ios' ? 'iPhone' : 'Android phone';
 
-  const toggleLock = (value) => {
+  const toggleLock = async (value) => {
     setLocked(value);
-    if (value) {
-      Alert.alert('Account locked', 'In this demo, other devices are not signed out.');
-    }
+    if (!value || !API_URL) return;
+    const { error } = await authClient.revokeOtherSessions().catch((e) => ({ error: e }));
+    if (error) setLocked(false);
+    Alert.alert(error ? 'Not locked' : 'Account locked', error ? 'Could not reach the server. Try again.' : 'Your other devices were signed out.');
   };
 
   return (

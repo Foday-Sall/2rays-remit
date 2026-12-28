@@ -1,14 +1,17 @@
-# Control the rate and fee from Telegram
-
-Only these two settings can change from Telegram: the exchange rate and the fee percent.
-Everything else (Stripe and payout costs, limits) stays as it is.
+# Control prices from Telegram, and hear about every payment
 
 Commands (send them to your bot):
 
-- `/status` shows the live rate, fee and limits
+- `/status` shows the live rate, fees, limits and an example price
 - `/rate 72` sets the rate (1 to 500)
 - `/fee 1` sets our fee in percent (0 to 10)
+- `/stripe 2.9 0.30` sets what Stripe charges us: percent, then dollars
+- `/payout 1.6` sets what Waychit charges us, in percent
+- `/limits 5 1000` sets the smallest and largest amount, in dollars
 - `/admins`, `/admin add <chat id>`, `/admin remove <chat id>` manage who else can (owner only)
+
+The owner and every admin get a message when a payment is received, delivered, refunded, or stuck
+(for example when the Waychit balance is empty). Full phone and account numbers are never sent.
 
 The app reads the rate the next time it refreshes its prices.
 

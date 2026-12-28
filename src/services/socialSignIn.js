@@ -63,3 +63,7 @@ export async function signInWithApple() {
     return { ok: false, message: error?.message || 'Apple sign-in failed.' };
   }
 }
+
+// Only the web leaves the app to sign in, so there is never anything to resume here.
+export const signInPending = () => false;
+export const resumeSignIn = async () => null;

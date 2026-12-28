@@ -1,9 +1,10 @@
 import React, { useEffect } from 'react';
-import { View, Text, StyleSheet, ScrollView, Pressable, Share } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Pressable } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { SvgXml } from 'react-native-svg';
 import { Page, FadeIn } from '../../components/ui/Motion';
 import WIcon from '../../components/ui/Icon';
+import { shareText } from '../../platform/share';
 import RemitLogo from '../../components/brand/RemitLogo';
 import ProviderLogo from '../../components/brand/ProviderLogo';
 import { useStore } from '../../store';
@@ -12,7 +13,7 @@ import { fmtGmd, fmtGmPhone, fmtUsd } from '../../utils/format';
 import { WALLETS, BANK_LOGOS } from '../../utils/providers';
 import { BANKS } from '../../utils/contacts';
 import { txIconXml, isSquareIcon, isTransfer } from '../../utils/txIcons';
-import { isGambianPhone } from '../../utils/phone';
+import { canReceiveMoney } from '../../utils/phone';
 import { transferStatus } from '../../services/payments';
 
 
@@ -119,16 +120,14 @@ export default function TransactionDetail() {
       ...(payout && { provider: payout.name }),
       ...(tx.accountNumber && { accountNumber: tx.accountNumber }),
     };
-    // an old entry without a Gambian number cannot be repeated: pick the person again
-    if (!payout?.bank && !isGambianPhone(rawPhone)) return nav.navigate('SendMoney');
+    // an entry without a number that can receive cannot be repeated: pick the person again
+    if (!payout?.bank && !canReceiveMoney(rawPhone)) return nav.navigate('SendMoney');
     if (payout?.wallet) return nav.navigate('Amount', { contact, wallet: payout.wallet });
     if (payout?.bank) return nav.navigate('Amount', { contact, bank: payout.bank });
     return nav.navigate('Wallets', { contact });
   };
 
-  const shareReceipt = () => Share.share({
-    message: `2Rays receipt\n${title}\n${sign}${fmtGmd(amountGmd)} (${sign}${fmtUsd(amountUsd)})\nTransaction ID: ${reference}`,
-  });
+  const shareReceipt = () => shareText(`2Rays receipt\n${title}\n${sign}${fmtGmd(amountGmd)} (${sign}${fmtUsd(amountUsd)})\nTransaction ID: ${reference}`);
 
   return (
     <Page edges={['top', 'bottom']} bg={colors.bg}>

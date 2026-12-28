@@ -1,5 +1,5 @@
 // One sign-in for new and returning people: Apple or Google, legal details once, then the 4-digit PIN.
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, Pressable, Alert, ActivityIndicator, Platform } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -15,7 +15,7 @@ import TransferIllustration from '../../components/brand/TransferIllustration';
 import { colors, fonts } from '../../theme';
 import { useStore } from '../../store';
 import { authFromUser } from '../../services/authUser';
-import { signInWithGoogle, signInWithApple, googleIsLive } from '../../services/socialSignIn';
+import { signInWithGoogle, signInWithApple, googleIsLive, resumeSignIn } from '../../services/socialSignIn';
 import { savedProfileName } from '../../services/legalProfile';
 import { hasServerPin } from '../../services/serverPin';
 import { API_URL } from '../../services/config';
@@ -66,6 +66,12 @@ export default function Register() {
     setBusy(null);
   };
 
+  useEffect(() => {
+    if (state.hydrated) run('google', async () => (await resumeSignIn()) || { ok: false, canceled: true });
+    // once, after the saved state is back
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.hydrated]);
+
   const apple = () => run('apple', signInWithApple);
   const isDemo = !googleIsLive || !API_URL;
 
@@ -76,7 +82,7 @@ export default function Register() {
       <View style={{ height: openSheet }}>
         <View style={[styles.column, { top: logoTop }]}>
           <FadeIn delay={250} style={styles.back}>
-            <Pressable onPress={() => nav.goBack()} hitSlop={14} accessibilityRole="button" accessibilityLabel="Back">
+            <Pressable onPress={() => (nav.canGoBack() ? nav.goBack() : nav.replace('Welcome'))} hitSlop={14} accessibilityRole="button" accessibilityLabel="Back">
               <WIcon name="back" size={24} color={colors.white} />
             </Pressable>
           </FadeIn>

@@ -9,7 +9,7 @@ const url = process.env.TEST_DATABASE_URL;
 describe.skipIf(!url)("PIN with a real database", () => {
   // Its own schema, so it can run beside the other test files.
   const pool = new pg.Pool({ connectionString: url, options: "-c search_path=pin_test" });
-  const app = createApp({ pool, getUser: async (h: Record<string, unknown>) => (h["x-user"] ? { id: String(h["x-user"]) } : null) } as never);
+  const app = createApp({ pool, getUser: async (h: Record<string, unknown>) => (h["x-user"] ? { id: String(h["x-user"]), freshSignIn: !h["x-old"] } : null) } as never);
   const check = async (pin: string, user = "awa") => (await request(app).post("/pin/check").set("x-user", user).send({ pin })).body;
 
   beforeAll(async () => {
@@ -25,6 +25,13 @@ describe.skipIf(!url)("PIN with a real database", () => {
     expect(await check("1234")).toEqual({ ok: true });
     expect(await check("1234", "modou")).toEqual({ ok: false, missing: true });
     await request(app).get("/pin").expect(401);
+  });
+
+  test("an old sign-in can set a first PIN but cannot replace or remove it", async () => {
+    await request(app).put("/pin").set("x-user", "isa").set("x-old", "1").send({ pin: "1111" }).expect(204);
+    await request(app).put("/pin").set("x-user", "isa").set("x-old", "1").send({ pin: "2222" }).expect(403);
+    await request(app).delete("/pin").set("x-user", "isa").set("x-old", "1").expect(403);
+    expect(await check("1111", "isa")).toEqual({ ok: true });
   });
 
   test("locks after 5 wrong tries, and a reset clears it", async () => {

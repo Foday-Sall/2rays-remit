@@ -5,6 +5,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { savePin, clearPin } from './services/pinVault';
 import { authClient } from './services/authClient';
 import { forgetGoogleAccount } from './services/socialSignIn';
+import { API_URL } from './services/config';
 
 // v4: adds the local auth record (method, userId, wallet address,
 // email/phone) filled by the demo sign-in flows. Everything runs on local
@@ -27,7 +28,8 @@ const seedState = {
   auth: null, // { method: 'sms'|'email'|'google', userId, evmAddress, phone, email }
   balance: 7195.5,
   hideBalance: false,
-  txs: [
+  // Samples for the demo only. With a server, history comes from there.
+  txs: API_URL ? [] : [
     { id: 't9', type: 'send', title: 'Sent to +220 874 3990', provider: 'Wave', amount: -1000, date: hoursAgo(3) },
     { id: 't8', type: 'send', title: 'Sent to +220 711 6400', provider: 'Afrimoney', amount: -640, date: hoursAgo(6) },
     { id: 't6', type: 'wallet', title: 'Sent to Aminata Jallow', provider: 'Wave', amount: -1200, date: hoursAgo(27) },
@@ -37,6 +39,8 @@ const seedState = {
 
 
 const SEED_PROVIDERS = Object.fromEntries(seedState.txs.filter((t) => t.provider).map((t) => [t.id, t.provider]));
+
+const SAMPLE_IDS = ['t9', 't8', 't6', 't5'];
 
 function withSeedProvider(tx) {
   const seeded = SEED_PROVIDERS[tx.id];
@@ -75,6 +79,14 @@ function reducer(state, action) {
     case 'ADD_TX': {
       const txs = [action.tx, ...state.txs];
       return { ...state, balance: Math.max(0, +(state.balance + action.delta).toFixed(2)), txs };
+    }
+    case 'SERVER_TXS': {
+      // Keeps what this phone already knows about a transfer (its id, the card used) and takes the rest from the server.
+      const local = new Map(state.txs.filter((tx) => tx.transferId).map((tx) => [tx.transferId, tx]));
+      const fromServer = action.txs.map((tx) => ({ ...local.get(tx.transferId), ...tx, id: local.get(tx.transferId)?.id || tx.id }));
+      const known = new Set(action.txs.map((tx) => tx.transferId));
+      const txs = [...fromServer, ...state.txs.filter((tx) => !known.has(tx.transferId))];
+      return { ...state, txs: txs.sort((a, b) => new Date(b.date) - new Date(a.date)) };
     }
     case 'TX_STATUS':
       return { ...state, txs: state.txs.map((tx) => (tx.id === action.id ? { ...tx, status: action.status } : tx)) };
@@ -133,7 +145,7 @@ export default function Store({ children }) {
             } catch (e) { /* keep the legacy value so the user is not locked out */ }
           }
           const { pin: _drop, ...rest } = saved;
-          if (Array.isArray(rest.txs)) rest.txs = rest.txs.map(withSeedProvider);
+          if (Array.isArray(rest.txs)) rest.txs = API_URL ? rest.txs.filter((tx) => !SAMPLE_IDS.includes(tx.id)) : rest.txs.map(withSeedProvider);
           dispatch({ type: 'HYDRATE', state: { ...seedState, ...rest, pinSet, ...(legacy ? { pin: legacy } : {}), hydrated: true } });
           return;
         }

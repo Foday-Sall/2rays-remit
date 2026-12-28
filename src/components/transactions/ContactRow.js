@@ -15,7 +15,7 @@ export default function ContactRow({ contact, onPress, subtitle, off = false }) 
       style={[styles.row, off && styles.off]}
       scaleTo={0.98}
       onPress={onPress}
-      accessibilityLabel={off ? `${contact.name}, not a Gambian number` : `Choose ${contact.name}, ${displayPhone(contact.phone)}`}
+      accessibilityLabel={off ? `${contact.name}, cannot receive money` : `Choose ${contact.name}, ${displayPhone(contact.phone)}`}
     >
       <ContactAvatar name={contact.name} gambian={gambian} size={48 * k} />
       <View style={styles.mid}>

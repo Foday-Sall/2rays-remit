@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, AccessibilityInfo, Pressable, View, StyleSheet, useWindowDimensions } from 'react-native';
+import { Animated, AccessibilityInfo, Pressable, View, StyleSheet } from 'react-native';
+import { useAppWindow } from '../../platform/window';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors } from '../../theme';
 
@@ -10,7 +11,7 @@ const BASE_HEIGHT = 800;
 const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
 
 export function useResponsive() {
-  const { width, height, fontScale } = useWindowDimensions();
+  const { width, height, fontScale } = useAppWindow();
   const shortSide = Math.min(width, height);
   const isLandscape = width > height;
   const isTablet = shortSide >= 600;

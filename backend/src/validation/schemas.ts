@@ -6,6 +6,7 @@ export const transferInput = z.object({
   channel: z.string({ error: "Choose a wallet or bank." }),
   phoneNumber: z.string().optional(),
   accountNumber: z.string().optional(),
+  bankName: z.string().optional(),
   recipientName: z.string().optional(),
 });
 

@@ -13,13 +13,14 @@ import { USFlag, GambiaFlag } from '../../components/brand/Flags';
 import { useStore } from '../../store';
 import { WALLETS } from '../../utils/providers';
 import { colors, fonts } from '../../theme';
+import { fetchHistory } from '../../services/transfers';
 import { useLivePricing, refreshPricing, timeLabel } from '../../services/pricing';
 
 const HOME_TX_LIMIT = 20;
 
 export default function HomeScreen() {
   const nav = useNavigation();
-  const { state } = useStore();
+  const { state, dispatch } = useStore();
   const { width } = useResponsive();
   const recent = state.txs.slice(0, HOME_TX_LIMIT);
   const firstName = (state.profile?.name || '').split(' ')[0];
@@ -27,13 +28,15 @@ export default function HomeScreen() {
   const send = () => nav.navigate('SendMoney');
   const { pricing, updatedAt, status } = useLivePricing();
   const [refreshing, setRefreshing] = React.useState(false);
-  const onRefresh = () => { setRefreshing(true); refreshPricing().finally(() => setRefreshing(false)); };
+  const loadHistory = useCallback(() => fetchHistory().then((txs) => txs && dispatch({ type: 'SERVER_TXS', txs })).catch(() => {}), [dispatch]);
+  const onRefresh = () => { setRefreshing(true); Promise.all([refreshPricing(), loadHistory()]).finally(() => setRefreshing(false)); };
 
   useFocusEffect(
     useCallback(() => {
       StatusBar.setStyle('light');
+      loadHistory();
       return () => StatusBar.setStyle('dark');
-    }, [])
+    }, [loadHistory])
   );
 
   return (

@@ -1,0 +1,37 @@
+// Puts the pieces together. Shared by the Node server and the Worker.
+import type { Pool } from "pg";
+import { createApp } from "./app.ts";
+import type { createAuth } from "./auth/createAuth.ts";
+import { makeGetUser } from "./auth/getUser.ts";
+import { stripePayments } from "./clients/stripe.ts";
+import { waychitClient } from "./clients/waychit.ts";
+import { env, requireEnv } from "./config/env.ts";
+import type { Deps } from "./deps.ts";
+import { runAfter } from "./services/background.ts";
+import { payoutService } from "./services/payout.ts";
+import { notifyAdmins } from "./services/telegramNotify.ts";
+
+// Off until all three are set. The bot token and webhook secret live only in the server's environment.
+function telegramConfig() {
+  const token = env("TELEGRAM_BOT_TOKEN"), secret = env("TELEGRAM_WEBHOOK_SECRET"), chatId = env("TELEGRAM_CHAT_ID");
+  return token && secret && chatId ? { token, secret, chatId } : undefined;
+}
+
+export function wire(pool: Pool, auth: Awaited<ReturnType<typeof createAuth>>, extra: Pick<Deps, "background" | "limiter"> = {}) {
+  const payments = stripePayments(requireEnv("STRIPE_SECRET_KEY"), requireEnv("STRIPE_WEBHOOK_SECRET"));
+  const telegram = telegramConfig();
+  const background = extra.background ?? runAfter;
+  // In the background: a slow or broken Telegram must never hold up money.
+  const tell = telegram && ((text: string) => background(notifyAdmins(pool, telegram, text)));
+  const payouts = payoutService(pool, payments, waychitClient(env("WAYCHIT_BASE_URL", "https://api.waychit.com"), requireEnv("WAYCHIT_API_KEY")), console, tell);
+  const app = createApp(
+    {
+      pool, payments, payouts, getUser: makeGetUser(auth), requirePhoneVerified: !!env("TWILIO_VERIFY_SERVICE_SID"),
+      adminKey: env("ADMIN_API_KEY"), telegram,
+      allowedOrigins: [env("BETTER_AUTH_URL"), env("WEB_ORIGIN")].filter(Boolean).map((url) => new URL(url).origin),
+      ...extra,
+    },
+    auth,
+  );
+  return { app, payouts };
+}

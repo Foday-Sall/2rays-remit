@@ -42,7 +42,10 @@ export function waychitClient(baseUrl: string, apiKey: string): PayoutClient {
     send(t) {
       const name = t.recipientName ?? undefined;
       const destination = t.channel === "bank" ? { accountNumber: t.accountNumber, name } : { phoneNumber: t.phoneNumber, name };
-      const body = { channel: t.channel, amount: t.receiveGmd, destination, clientReference: t.id, reason: "2Rays Remit transfer" };
+      const body = {
+        channel: t.channel, amount: t.receiveGmd, destination, clientReference: t.id, reason: "2Rays Remit transfer",
+        ...(t.bankName && { metadata: { bank: t.bankName } }),
+      };
       return call("/v1/payouts", { method: "POST", headers: { "Idempotency-Key": t.id }, body: JSON.stringify(body) });
     },
     get: (payoutId) => call(`/v1/payouts/${encodeURIComponent(payoutId)}`),

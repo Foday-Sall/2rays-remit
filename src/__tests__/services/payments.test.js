@@ -10,7 +10,7 @@ const { api } = require('../../services/api');
 const stripe = require('@stripe/stripe-react-native');
 const { payWithStripe } = require('../../services/payments');
 
-const recipient = { sendUsd: 50, receiveGmd: 3600, channel: 'wave', phone: '+2207001234', recipientName: 'Binta' };
+const recipient = { sendUsd: 50, receiveGmd: 3600, channel: 'wave', phone: '+220871234567', recipientName: 'Binta' };
 const server = ({ receiveGmd = 3600, status = 'CREATED' } = {}) => api.mockImplementation(async (path, options) => ({
   ok: true, body: options?.method === 'POST' ? { id: 't1', totalCents: 5315, receiveGmd } : { status },
 }));
@@ -33,4 +33,18 @@ test('a declined card is reported at once', async () => {
   server();
   stripe.confirmPaymentSheetPayment.mockResolvedValue({ error: { code: 'Failed', declineCode: 'generic_decline', message: 'Your card was declined.' } });
   expect(await pay()).toEqual({ ok: false, message: 'Your card was declined.' });
+});
+
+test('history comes from the server in the shape the screens show', async () => {
+  const { fetchHistory } = require('../../services/transfers');
+  api.mockResolvedValue({ ok: true, body: [
+    { id: 'abcdef12-0', status: 'DELIVERED', sendCents: 5000, feeCents: 315, totalCents: 5315, receiveGmd: 3600, rate: 72, channel: 'wave', recipientName: 'Binta', phoneNumber: '+220871234567', accountNumber: null, bankName: null, createdAt: '2026-12-28T10:00:00.000Z' },
+    { id: 'abcdef13-0', status: 'PAID', sendCents: 5000, feeCents: 315, totalCents: 5315, receiveGmd: 3600, rate: 72, channel: 'bank', recipientName: null, phoneNumber: null, accountNumber: '1234567890', bankName: 'Orabank', createdAt: '2026-12-28T09:00:00.000Z' },
+  ] });
+  expect(await fetchHistory()).toMatchObject([
+    { transferId: 'abcdef12-0', title: 'Sent to Binta', provider: 'Wave', amount: -3600, status: 'Completed', type: 'wallet' },
+    { title: 'Sent to Account 1234567890', provider: 'Orabank', status: 'On its way', type: 'bank' },
+  ]);
+  api.mockResolvedValue({ ok: false, body: {} });
+  expect(await fetchHistory()).toBeNull();
 });

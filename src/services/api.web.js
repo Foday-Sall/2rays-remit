@@ -1,0 +1,11 @@
+import { fetchJson } from './fetchJson';
+import { API_URL } from './config';
+
+// The browser keeps the session in a cookie that page scripts cannot read, and sends it itself.
+export async function api(path, { method = 'GET', body, headers = {} } = {}) {
+  return fetchJson(
+    `${API_URL}${path}`,
+    { method, credentials: 'include', headers: { 'Content-Type': 'application/json', ...headers }, body: body ? JSON.stringify(body) : undefined },
+    { retries: method === 'GET' ? 1 : 0 }, // a retried POST could charge twice
+  );
+}

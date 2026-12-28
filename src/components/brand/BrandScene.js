@@ -1,7 +1,8 @@
 // The living background behind splash, intro, sign-in and legal name: ribbons of light, the logo and a white sheet.
 // Every screen draws the same scene, so moving between them looks like one continuous motion.
 import React, { useEffect, useRef } from 'react';
-import { View, Animated, Easing, StyleSheet, useWindowDimensions } from 'react-native';
+import { View, Animated, Easing, StyleSheet } from 'react-native';
+import { useAppWindow } from '../../platform/window';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient as Fill } from 'expo-linear-gradient';
 import Svg, { Defs, LinearGradient, Path, Stop } from 'react-native-svg';
@@ -51,7 +52,7 @@ export const swayBy = (size, turns, phase) =>
   clock.interpolate({ inputRange: STEPS, outputRange: STEPS.map((t) => size * (Math.sin((t * turns + phase) * 2 * Math.PI))) });
 
 export function useScene() {
-  const { width, height } = useWindowDimensions();
+  const { width, height } = useAppWindow();
   const { top } = useSafeAreaInsets();
   return { width, height, ...scenePoses({ width, height, top }) };
 }

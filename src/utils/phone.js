@@ -3,11 +3,10 @@ export function phoneDigits(value = '') {
 }
 
 const GAMBIA_CODE = '220';
-// Local (no country code) Gambian mobile prefixes:
-// 87 Africell, 83 QCell, 86 Comium (9-digit plan since Sept 2026; 7-digit numbers still accepted).
-// Gamcel numbers are not listed here: they are 7 digits and use other ranges.
-const GAMBIA_LOCAL_PREFIXES = ['83', '86', '87'];
-const GAMBIA_LOCAL_LENGTHS = [7, 9];
+const GAMBIA_LOCAL_LENGTHS = [7, 9]; // old and new numbers
+// The numbers we send to: 9 digits, 83 QCell or 87 Africell. Gamcel (89) has not moved to 9 digits yet;
+// when it does, add it here and in the server's recipient.ts.
+const RECEIVES = /^(83|87)\d{7}$/;
 
 // Strips the 00 international dial prefix when it is followed by the Gambia code.
 function withoutDialPrefix(digits) {
@@ -15,17 +14,16 @@ function withoutDialPrefix(digits) {
 }
 
 // Gambian if it has the +220 country code (with or without "+" or "00"),
-// or it is a local number starting 83, 86 or 87 with 7 or 9 digits.
+// or it is a local 9-digit number we send to.
 export function isGambianPhone(value = '') {
   const digits = withoutDialPrefix(phoneDigits(value));
   if (digits.startsWith(GAMBIA_CODE)) return GAMBIA_LOCAL_LENGTHS.includes(digits.length - GAMBIA_CODE.length);
-  return GAMBIA_LOCAL_LENGTHS.includes(digits.length) && GAMBIA_LOCAL_PREFIXES.some((prefix) => digits.startsWith(prefix));
+  return RECEIVES.test(digits);
 }
 
-// True if a local number (without +220) is complete for the Gambian plan.
+// True if a local number (without +220) is complete and can receive money.
 export function isValidGambianLocal(local = '') {
-  const digits = phoneDigits(local);
-  return GAMBIA_LOCAL_LENGTHS.includes(digits.length) && GAMBIA_LOCAL_PREFIXES.some((prefix) => digits.startsWith(prefix));
+  return RECEIVES.test(phoneDigits(local));
 }
 
 // The local part of a Gambian number, without the +220 code (empty string if not Gambian).
@@ -33,6 +31,21 @@ export function gambianLocalNumber(value = '') {
   if (!isGambianPhone(value)) return '';
   const digits = withoutDialPrefix(phoneDigits(value));
   return digits.startsWith(GAMBIA_CODE) ? digits.slice(GAMBIA_CODE.length) : digits;
+}
+
+// The same check for a full number. An old 7-digit or a Gamcel number is Gambian but cannot receive yet.
+export const canReceiveMoney = (value = '') => isValidGambianLocal(gambianLocalNumber(value));
+
+export const NUMBER_RULE = 'Use a 9-digit number that starts with 83 (QCell) or 87 (Africell).';
+
+// What to say about a number while it is typed; empty while it could still become right.
+export function numberProblem(typed = '') {
+  if (!/^[\d\s+()-]+$/.test(typed)) return '';
+  const digits = withoutDialPrefix(phoneDigits(typed));
+  const local = digits.startsWith(GAMBIA_CODE) ? digits.slice(GAMBIA_CODE.length) : digits;
+  if (local.length < 7 || RECEIVES.test(local) || (/^8[37]/.test(local) && local.length < 9)) return '';
+  const phone = normalizeRecipientPhone(typed);
+  return phone && !isGambianPhone(phone) ? 'That is not a Gambian number. You can only send to +220 numbers.' : NUMBER_RULE;
 }
 
 export function normalizeRecipientPhone(value = '') {

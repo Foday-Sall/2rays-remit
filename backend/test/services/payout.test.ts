@@ -14,14 +14,17 @@ describe.skipIf(!url)("payouts when things go wrong", () => {
   const pool = new pg.Pool({ connectionString: url, options: "-c search_path=payout_test" });
   const quiet = { warn() {}, error() {} } as unknown as Console;
   const refund = vi.fn(async () => {});
-  const service = payoutService(pool, { refund } as any, waychitClient("https://waychit.test", "k"), quiet);
+  const check = vi.fn();
+  const said: string[] = [];
+  const service = payoutService(pool, { refund, check } as any, waychitClient("https://waychit.test", "k"), quiet, (text) => said.push(text));
+  const paidRight = (id: string) => ({ status: "succeeded", amountCents: 5315, currency: "usd", transferId: id, feeCents: 184 });
 
   let answer: (method: string, path: string, body?: any) => [number, unknown];
   const add = async (status: string, payoutId: string | null = null) => {
     const id = randomUUID();
     await pool.query(
       `insert into transfers (id, user_id, status, send_cents, fee_cents, total_cents, receive_gmd, rate, channel, phone_number, stripe_payment_intent_id, payout_id, updated_at)
-       values ($1::uuid, 'u1', $2, 5000, 315, 5315, 3600, 72, 'wave', '+2207001234', $1::text, $3, now() - interval '5 minutes')`, [id, status, payoutId]);
+       values ($1::uuid, 'u1', $2, 5000, 315, 5315, 3600, 72, 'wave', '+220877001234', $1::text, $3, now() - interval '5 minutes')`, [id, status, payoutId]);
     return (await findTransfer(pool, id))!;
   };
   const statusOf = async (id: string) => (await findTransfer(pool, id))!.status;
@@ -36,6 +39,7 @@ describe.skipIf(!url)("payouts when things go wrong", () => {
   afterEach(() => vi.unstubAllGlobals());
   beforeEach(async () => {
     refund.mockReset().mockResolvedValue(undefined);
+    said.length = 0;
     await pool.query("delete from transfers");
     vi.stubGlobal("fetch", async (u: string, init: RequestInit = {}) => {
       const [status, body] = answer(init.method ?? "GET", u.replace("https://waychit.test", ""), init.body && JSON.parse(String(init.body)));
@@ -118,7 +122,8 @@ describe.skipIf(!url)("payouts when things go wrong", () => {
 
   test("every step is written to the history", async () => {
     const t = await add("CREATED");
-    await service.markPaid(t.id);
+    check.mockResolvedValue(paidRight(t.id));
+    await service.confirmPaid(t.id);
     answer = () => [400, "Insufficient balance"];
     await service.send(t);
     answer = () => [201, { data: { id: "po_1", status: "succeeded" } }];
@@ -145,11 +150,46 @@ describe.skipIf(!url)("payouts when things go wrong", () => {
     expect(await statusOf(t.id)).toBe("DELIVERED");
   });
 
+  test.each([["amountCents", 100], ["currency", "gmd"], ["transferId", "someone-else"], ["status", "processing"]])("a payment with the wrong %s is not trusted", async (field, value) => {
+    const t = await add("CREATED");
+    check.mockResolvedValue({ ...paidRight(t.id), [field]: value });
+    expect(await service.confirmPaid(t.id)).toBeNull();
+    expect(await statusOf(t.id)).toBe("CREATED");
+  });
+
+  test("the owner is told once about each payment and delivery, without the full number", async () => {
+    const t = await add("CREATED");
+    check.mockResolvedValue(paidRight(t.id));
+    answer = () => [201, { data: { id: "po_1", status: "succeeded" } }];
+    await service.send((await service.confirmPaid(t.id))!);
+    expect(await service.confirmPaid(t.id)).toBeNull();
+    expect(said).toHaveLength(2);
+    expect(said[0]).toMatch(/^Payment received\n\$53\.15 paid, D 3600 to wave \.\.\.234\n[^]*Stripe took \$1\.84$/);
+    expect(said[1]).toMatch(/^Delivered/);
+    expect(said.join()).not.toContain("877001234");
+  });
+
+  test("an empty Waychit balance is reported once, not every 2 minutes", async () => {
+    answer = () => [400, { message: "Insufficient balance" }];
+    await add("PAID");
+    await runPasses(3);
+    expect(said).toHaveLength(1);
+    expect(said[0]).toContain("Insufficient balance");
+  });
+
+  test("a bank payout names the bank", async () => {
+    let sent: any;
+    answer = (_m, _p, body) => { sent = body; return [201, { data: { id: "po_1", status: "pending" } }]; };
+    const t = await add("PAID");
+    await service.send({ ...t, channel: "bank", accountNumber: "1234567890", bankName: "Orabank" });
+    expect(sent).toMatchObject({ channel: "bank", destination: { accountNumber: "1234567890" }, metadata: { bank: "Orabank" } });
+  });
+
   test("the request matches the Waychit docs", async () => {
     let sent: any;
     answer = (_m, path, body) => { sent = { path, body }; return [201, { data: { id: "po_1", status: "pending" } }]; };
     const t = await add("PAID");
     await service.send(t);
-    expect(sent).toEqual({ path: "/v1/payouts", body: { channel: "wave", amount: 3600, destination: { phoneNumber: "+2207001234" }, clientReference: t.id, reason: "2Rays Remit transfer" } });
+    expect(sent).toEqual({ path: "/v1/payouts", body: { channel: "wave", amount: 3600, destination: { phoneNumber: "+220877001234" }, clientReference: t.id, reason: "2Rays Remit transfer" } });
   });
 });

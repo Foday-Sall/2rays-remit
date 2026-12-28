@@ -1,25 +1,45 @@
 import type { Pool } from "pg";
 import type { Payments } from "../clients/stripe.ts";
-import { countPayoutTry, findByPayoutId, markPaid, oldestWithStatus, setStatus, type Transfer } from "../repositories/transfers.ts";
+import { claimStuck, countPayoutTry, findByPaymentIntent, findByPayoutId, markPaid, setStatus, type Transfer } from "../repositories/transfers.ts";
 import { PayoutError, type PayoutClient } from "../clients/waychit.ts";
+import { describe, usd } from "./telegramNotify.ts";
 
 const AT_ONCE = 5;
 const MAX_TRIES = 10;
 const UNPAID_MINUTES = 60; // longer than the 30 minutes a price is held
 
-export function payoutService(pool: Pool, payments: Payments, payouts: PayoutClient, log = console) {
+export function payoutService(pool: Pool, payments: Payments, payouts: PayoutClient, log = console, tell: (text: string) => void = () => {}) {
+  // A notice from Stripe is only a hint. Stripe is asked again with our own key, and the money must match the transfer.
+  async function confirmPaid(paymentIntentId: string) {
+    const t = await findByPaymentIntent(pool, paymentIntentId);
+    if (t?.status !== "CREATED") return null; // unknown, or a repeated notice
+    const p = await payments.check(paymentIntentId);
+    if (p.status !== "succeeded") return null;
+    if (p.amountCents !== t.totalCents || p.currency !== "usd" || p.transferId !== t.id) {
+      log.error(`Payment for transfer ${t.id} does not match it, nothing was sent`);
+      tell(`CHECK THIS: a payment does not match its transfer. Nothing was sent.\n${describe(t)}`);
+      return null;
+    }
+    const paid = await markPaid(pool, paymentIntentId);
+    if (paid) tell(`Payment received\n${describe(paid)}${p.feeCents === null ? "" : `\nStripe took ${usd(p.feeCents)}`}`);
+    return paid;
+  }
+
   async function fail(t: Transfer) {
     if (!(await setStatus(pool, t.id, "PAYOUT_FAILED", t.payoutId ?? undefined))) return;
     try {
       await payments.refund(t);
-      await setStatus(pool, t.id, "REFUNDED");
+      if (await setStatus(pool, t.id, "REFUNDED")) tell(`Payout failed, customer refunded\n${describe(t)}`);
     } catch (e) {
       log.error(`Refund failed for transfer ${t.id}, the retry job will try again`, e);
+      if (t.status !== "PAYOUT_FAILED") tell(`Refund did not go through yet, trying again every 2 minutes\n${describe(t)}`);
     }
   }
 
   async function apply(t: Transfer, providerStatus: string) {
-    if (providerStatus === "succeeded") await setStatus(pool, t.id, "DELIVERED", t.payoutId ?? undefined);
+    if (providerStatus === "succeeded") {
+      if (await setStatus(pool, t.id, "DELIVERED", t.payoutId ?? undefined)) tell(`Delivered\n${describe(t)}`);
+    }
     else if (providerStatus === "failed" || providerStatus === "reversed") await fail(t);
     else await setStatus(pool, t.id, "PAYOUT_PENDING", t.payoutId ?? undefined);
   }
@@ -34,7 +54,11 @@ export function payoutService(pool: Pool, payments: Payments, payouts: PayoutCli
       // Only a refused request can be final. A bad key, an outage or an empty balance is ours to fix, so the transfer waits.
       const refused = e.httpStatus === 409 || (e.httpStatus === 400 && !e.reason.toLowerCase().includes("balance"));
       await countPayoutTry(pool, t.id, e.reason);
-      if (!refused) return log.warn(`Payout for ${t.id} waiting (${e.httpStatus}): ${e.reason}`);
+      if (!refused) {
+        // Told once, on the first try: an empty Waychit balance or a bad key needs a person.
+        if (t.payoutTries === 0) tell(`Payout waiting, Waychit said: ${e.reason.slice(0, 200)}\n${describe(t)}`);
+        return log.warn(`Payout for ${t.id} waiting (${e.httpStatus}): ${e.reason}`);
+      }
       await settleRefused(t, e.reason);
     }
   }
@@ -58,12 +82,12 @@ export function payoutService(pool: Pool, payments: Payments, payouts: PayoutCli
     const status = t.stripePaymentIntentId ? await payments.closeUnpaid(t.stripePaymentIntentId) : "canceled";
     if (status === "canceled") await setStatus(pool, t.id, "EXPIRED");
     if (status !== "succeeded") return;
-    const paid = await markPaid(pool, t.stripePaymentIntentId!);
+    const paid = await confirmPaid(t.stripePaymentIntentId!);
     if (paid) await send(paid);
   }
 
   async function forEachStuck(status: string, work: (t: Transfer) => Promise<void>, minutes = 1) {
-    const stuck = await oldestWithStatus(pool, status, minutes);
+    const stuck = await claimStuck(pool, status, minutes);
     for (let i = 0; i < stuck.length; i += AT_ONCE) {
       const results = await Promise.allSettled(stuck.slice(i, i + AT_ONCE).map(work));
       for (const r of results) if (r.status === "rejected") log.error(`Retry of a ${status} transfer failed`, r.reason);
@@ -73,7 +97,7 @@ export function payoutService(pool: Pool, payments: Payments, payouts: PayoutCli
   return {
     send,
     apply,
-    markPaid: (paymentIntentId: string) => markPaid(pool, paymentIntentId),
+    confirmPaid,
     // Waychit webhooks are not signed: the body is only a hint, the status is read back with our own key.
     async checkPayout(payoutId: string) {
       const t = await findByPayoutId(pool, payoutId);

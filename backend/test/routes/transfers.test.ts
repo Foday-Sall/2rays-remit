@@ -16,6 +16,10 @@ describe.skipIf(!url)("transfers with a real database", () => {
   const refunds: string[] = [];
   const payments: Payments = {
     createPaymentIntent: async (t) => ({ id: `pi_${t.id.slice(0, 8)}`, clientSecret: "secret_x" }),
+    check: async (pi) => {
+      const { rows } = await pool.query("select id, total_cents from transfers where stripe_payment_intent_id = $1", [pi]);
+      return { status: "succeeded", amountCents: Number(rows[0].total_cents), currency: "usd", transferId: rows[0].id, feeCents: null };
+    },
     closeUnpaid: vi.fn(async () => "canceled"),
     refund: async (t) => { refunds.push(t.id); },
     verifyWebhook: (payload, sig) => (sig === "good" ? JSON.parse(payload) : null),
@@ -24,7 +28,7 @@ describe.skipIf(!url)("transfers with a real database", () => {
   let api: Express;
   let service: ReturnType<typeof payoutService>;
 
-  const wallet = { sendUsd: 50, channel: "wave", phoneNumber: "+2207001234", recipientName: "Binta" };
+  const wallet = { sendUsd: 50, channel: "wave", phoneNumber: "+220877001234", recipientName: "Binta" };
   const create = (user = "u1", body: object = wallet) => request(api).post("/transfers").set("x-user", user).send(body);
   async function pay(id: string) {
     await request(api).post(`/transfers/${id}/payment-intent`).set("x-user", "u1").send({ paymentMethodId: "pm_1" });
@@ -90,6 +94,27 @@ describe.skipIf(!url)("transfers with a real database", () => {
     expect(results.slice(-1)[0]).toBe(429);
     expect((await create("u2")).status).toBe(201);
     expect((await request(api).get("/transfers/none").set("x-user", "u1")).status).toBe(404);
+  });
+
+  test("only new QCell and Africell numbers are accepted", async () => {
+    const tryNumber = async (phoneNumber: string) => (await create("u1", { ...wallet, phoneNumber })).status;
+    expect([await tryNumber("+220831234567"), await tryNumber("+220871234567")]).toEqual([201, 201]);
+    for (const bad of ["+2207001234", "+2208712345", "+220891234567", "+220861234567", "+16465550134"]) expect(await tryNumber(bad)).toBe(400);
+  });
+
+  test("a bank transfer needs a known bank", async () => {
+    const bank = { sendUsd: 50, channel: "bank", accountNumber: "1234567890" };
+    expect((await create("u1", bank)).body.error).toBe("Choose a bank.");
+    expect((await create("u1", { ...bank, bankName: "Orabank" })).status).toBe(201);
+  });
+
+  test("history shows the sender's own paid transfers only", async () => {
+    const { id } = (await create()).body;
+    await create();
+    await pay(id);
+    const list = async (user: string) => (await request(api).get("/transfers").set("x-user", user)).body;
+    expect(await list("u1")).toMatchObject([{ id, channel: "wave", phoneNumber: "+220877001234", recipientName: "Binta" }]);
+    expect(await list("u2")).toEqual([]);
   });
 
   test("transfers need a signed-in user", async () => {

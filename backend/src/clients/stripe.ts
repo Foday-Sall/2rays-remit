@@ -3,11 +3,16 @@ import { BadRequest } from "../errors.ts";
 import type { Transfer } from "../repositories/transfers.ts";
 import { logger } from "../services/logger.ts";
 
+// What Stripe itself says about a payment. feeCents is null until Stripe has worked it out.
+export type PaymentCheck = { status: string; amountCents: number; currency: string; transferId?: string; feeCents: number | null };
+type WebhookEvent = { type: string; paymentIntentId?: string };
+
 export type Payments = {
   createPaymentIntent(t: Transfer, paymentMethodId: string): Promise<{ id: string; clientSecret: string }>;
+  check(paymentIntentId: string): Promise<PaymentCheck>;
   closeUnpaid(paymentIntentId: string): Promise<string>; // the payment's status afterwards: "canceled", or "succeeded" if it was paid after all
   refund(t: Transfer): Promise<void>;
-  verifyWebhook(payload: string, signature: string): { type: string; paymentIntentId?: string } | null;
+  verifyWebhook(payload: string, signature: string): WebhookEvent | null | Promise<WebhookEvent | null>;
 };
 
 export function stripePayments(secretKey: string, webhookSecret: string): Payments {
@@ -20,7 +25,7 @@ export function stripePayments(secretKey: string, webhookSecret: string): Paymen
         const intent = t.stripePaymentIntentId
           ? await stripe.paymentIntents.update(t.stripePaymentIntentId, { payment_method: paymentMethodId })
           : await stripe.paymentIntents.create(
-              { amount: t.totalCents, currency: "usd", payment_method: paymentMethodId, allowed_payment_method_types: ["card", "cashapp"], metadata: { transferId: t.id } },
+              { amount: t.totalCents, currency: "usd", payment_method: paymentMethodId, allowed_payment_method_types: ["card"], metadata: { transferId: t.id } },
               { idempotencyKey: `pi-${t.id}` },
             );
         return { id: intent.id, clientSecret: intent.client_secret! };
@@ -30,6 +35,12 @@ export function stripePayments(secretKey: string, webhookSecret: string): Paymen
         logger.error({ err: e, transferId: t.id }, "Payment could not be started");
         throw new BadRequest("Payment could not be started. Try again.");
       }
+    },
+    async check(paymentIntentId) {
+      const p = await stripe.paymentIntents.retrieve(paymentIntentId, { expand: ["latest_charge.balance_transaction"] });
+      const charge = p.latest_charge as Stripe.Charge | null;
+      const settled = charge?.balance_transaction as Stripe.BalanceTransaction | null | undefined;
+      return { status: p.status, amountCents: p.amount_received, currency: p.currency, transferId: p.metadata.transferId, feeCents: settled?.fee ?? null };
     },
     async closeUnpaid(paymentIntentId) {
       try {
@@ -44,9 +55,10 @@ export function stripePayments(secretKey: string, webhookSecret: string): Paymen
         if (e?.code !== "charge_already_refunded") throw e;
       });
     },
-    verifyWebhook(payload, signature) {
+    // Async on purpose: the Workers build of Stripe cannot check a signature the synchronous way.
+    async verifyWebhook(payload, signature) {
       try {
-        const event = stripe.webhooks.constructEvent(payload, signature, webhookSecret);
+        const event = await stripe.webhooks.constructEventAsync(payload, signature, webhookSecret);
         const object = event.data.object as { id?: string };
         return { type: event.type, paymentIntentId: object.id };
       } catch {

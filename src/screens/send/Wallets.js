@@ -15,7 +15,8 @@ import { WALLETS, BANK_LOGOS } from '../../utils/providers';
 import { BANKS } from '../../utils/contacts';
 import { tap } from '../../utils/haptics';
 import { maskGmPhone } from '../../utils/format';
-import { gambianLocalNumber, isValidGambianLocal } from '../../utils/phone';
+import { gambianLocalNumber, isValidGambianLocal, NUMBER_RULE } from '../../utils/phone';
+import { API_URL } from '../../services/config';
 
 export default function Wallets() {
   const nav = useNavigation();
@@ -37,7 +38,7 @@ export default function Wallets() {
 
   const canContinue = wallet
     ? isValidGambianLocal(localNumber)
-    : method === 'bank' && bank && accountNumber.trim().length >= 4;
+    : method === 'bank' && bank && /^\d{6,20}$/.test(accountNumber.trim());
 
   const continueToAmount = () => {
     if (!canContinue) return;
@@ -126,7 +127,7 @@ export default function Wallets() {
                 />
                 {numberOk ? <WIcon name="checkcircle" size={22} color={colors.positive} /> : null}
               </View>
-              {localNumber.length >= 7 && !numberOk ? <Text style={styles.badNumber}>Gambian wallet numbers start with 87, 83 or 86.</Text> : null}
+              {(localNumber.length >= 9 || (localNumber.length >= 2 && !/^8[37]/.test(localNumber))) && !numberOk ? <Text style={styles.badNumber}>{NUMBER_RULE}</Text> : null}
             </View>
           ) : method === 'bank' ? (
             <View style={styles.destination}>
@@ -166,7 +167,7 @@ export default function Wallets() {
               ) : null}
             </View>
           ) : null}
-          <Text style={styles.note}>Transfers are estimates in this demo. No real money moves.</Text>
+          {API_URL ? null : <Text style={styles.note}>Transfers are estimates in this demo. No real money moves.</Text>}
         </ScrollView></FadeIn>
         <View style={styles.footer}>
           <PrimaryButton label={wallet && numberOk ? `Continue with ${wallet.name}` : 'Continue to amount'} disabled={!canContinue} onPress={continueToAmount} />

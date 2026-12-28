@@ -14,7 +14,7 @@ function fakePool() {
         if (sql.startsWith("select 1")) return { rows: admins.has(String(params[0])) ? [{}] : [] };
         return { rows: [...admins].map((chat_id) => ({ chat_id })) };
       }
-      if (sql.startsWith("update")) { writes.push({ sql, params }); row[sql.includes("rate =") ? "rate" : "profit_pct"] = String(params[0]); return { rows: [] }; }
+      if (sql.startsWith("update")) { writes.push({ sql, params }); for (const [, col, n] of sql.matchAll(/(\w+) = \$(\d)/g)) row[col] = String(params[Number(n) - 1]); return { rows: [] }; }
       return { rows: [row] };
     },
   };
@@ -47,10 +47,25 @@ describe("rate and fee", () => {
 
   test("values outside the range change nothing", async () => {
     const { pool, writes } = fakePool();
-    for (const text of ["/rate 720", "/rate 0", "/rate", "/rate abc", "/fee 15", "/fee -1"]) {
-      expect(await handleCommand(pool, say(text))).toMatch(/Give a number/);
+    for (const text of ["/rate 720", "/rate 0", "/rate", "/rate abc", "/fee 15", "/fee -1", "/stripe 2.9", "/stripe 29 0.3", "/payout 16", "/limits 5"]) {
+      expect(await handleCommand(pool, say(text))).toMatch(/^Give a number/);
     }
     expect(writes).toHaveLength(0);
+  });
+});
+
+describe("costs and limits", () => {
+  test("Stripe's charge, Waychit's charge and the limits can be changed", async () => {
+    const { pool, writes } = fakePool();
+    expect(await handleCommand(pool, say("/stripe 4.4% $0.30"))).toContain("Stripe cost: 4.40% + $0.30");
+    expect(await handleCommand(pool, say("/payout 2"))).toContain("Waychit cost: 2.00%");
+    expect(await handleCommand(pool, say("/limits 10 500"))).toContain("Limits: $10 to $500");
+    expect(await handleCommand(pool, say("/limits 500 10"))).toMatch(/must be below/);
+    expect(writes).toHaveLength(3);
+  });
+  test("the example uses the new cost", async () => {
+    const { pool } = fakePool();
+    expect(await handleCommand(pool, say("/status"))).toContain("send $100, customer pays $105.98, family gets D 7200");
   });
 });
 

@@ -6,7 +6,7 @@ import { colors, fonts } from '../../theme';
 import { fmtGmd, fmtTxDate } from '../../utils/format';
 import { txIconXml, isSquareIcon } from '../../utils/txIcons';
 import { displayPhone } from '../../utils/phone';
-import StatusBadge from './StatusBadge';
+import StatusBadge, { inProgress } from './StatusBadge';
 
 const RAW_PHONE = /\+\d{8,15}/;
 const prettyTitle = (title = '') => title.replace(RAW_PHONE, (n) => displayPhone(n));
@@ -37,7 +37,8 @@ export default function TransactionRow({ tx, compact = false, onPress }) {
       </View>
       <View style={styles.end}>
         <Text style={[styles.amount, credit && styles.credit]}>{label}</Text>
-        <StatusBadge status={tx.status} />
+        {/* the list only marks what is finished; the receipt shows the progress */}
+        {inProgress(tx.status) ? null : <StatusBadge status={tx.status} size={15} />}
       </View>
     </View>
   );

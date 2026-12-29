@@ -11,7 +11,7 @@ import ProviderLogo from '../../components/brand/ProviderLogo';
 import PrimaryButton from '../../components/ui/PrimaryButton';
 import bankIcon from '../../icons/bankIcon';
 import { colors, fonts } from '../../theme';
-import { WALLETS, BANK_LOGOS } from '../../utils/providers';
+import { WALLETS, BANK_LOGOS, ANY_BANK } from '../../utils/providers';
 import { BANKS } from '../../utils/contacts';
 import { tap } from '../../utils/haptics';
 import { maskGmPhone } from '../../utils/format';
@@ -29,7 +29,9 @@ export default function Wallets() {
   const [localNumber, setLocalNumber] = useState('');
   const [accountNumber, setAccountNumber] = useState('');
   const wallet = WALLETS.find((item) => item.id === method) || null;
-  const bank = BANKS.find((item) => item.id === bankId) || null;
+  // on the web a bank send asks for the account number only
+  const anyBank = Platform.OS === 'web';
+  const bank = anyBank ? (method === 'bank' ? ANY_BANK : null) : BANKS.find((item) => item.id === bankId) || null;
   const numberOk = Boolean(wallet) && isValidGambianLocal(localNumber);
 
   useEffect(() => {
@@ -131,6 +133,7 @@ export default function Wallets() {
             </View>
           ) : method === 'bank' ? (
             <View style={styles.destination}>
+              {anyBank ? null : <>
               <Text style={styles.section}>Choose a Gambian bank</Text>
               <View style={styles.bankList}>
                 {BANKS.map((item) => {
@@ -151,9 +154,10 @@ export default function Wallets() {
                   );
                 })}
               </View>
+              </>}
               {bank ? (
                 <>
-                  <Text style={[styles.section, styles.accountTitle]}>{bank.name} account number</Text>
+                  <Text style={[styles.section, !anyBank && styles.accountTitle]}>{anyBank ? 'Account number' : `${bank.name} account number`}</Text>
                   <TextInput
                     style={styles.accountInput}
                     value={accountNumber}
@@ -161,7 +165,7 @@ export default function Wallets() {
                     placeholder="Enter account number"
                     placeholderTextColor={colors.grayBlue}
                     keyboardType="number-pad"
-                    accessibilityLabel={`${bank.name} bank account number`}
+                    accessibilityLabel={anyBank ? 'Bank account number' : `${bank.name} bank account number`}
                   />
                 </>
               ) : null}

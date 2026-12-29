@@ -102,9 +102,10 @@ describe.skipIf(!url)("transfers with a real database", () => {
     for (const bad of ["+2207001234", "+2208712345", "+220891234567", "+220861234567", "+16465550134"]) expect(await tryNumber(bad)).toBe(400);
   });
 
-  test("a bank transfer needs a known bank", async () => {
+  test("a bank transfer needs only the account number, and a named bank must be one we know", async () => {
     const bank = { sendUsd: 50, channel: "bank", accountNumber: "1234567890" };
-    expect((await create("u1", bank)).body.error).toBe("Choose a bank.");
+    expect((await create("u1", bank)).status).toBe(201);
+    expect((await create("u1", { ...bank, bankName: "Nowhere Bank" })).body.error).toBe("Choose a bank.");
     expect((await create("u1", { ...bank, bankName: "Orabank" })).status).toBe(201);
   });
 

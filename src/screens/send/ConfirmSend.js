@@ -76,7 +76,7 @@ export default function ConfirmSend() {
       channel: wallet?.id || 'bank',
       phone: contact.phone,
       accountNumber: contact.accountNumber || contact.phone,
-      bankName: bank?.name,
+      bankName: bank?.svg === 'bank' ? undefined : bank?.name,
       recipientName: contact.name,
     };
     const result = await payWithStripe(recipient, quote.totalUsd, fmtUsd(quote.totalUsd));

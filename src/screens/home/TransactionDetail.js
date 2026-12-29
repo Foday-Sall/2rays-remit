@@ -10,7 +10,7 @@ import ProviderLogo from '../../components/brand/ProviderLogo';
 import { useStore } from '../../store';
 import { colors, fonts, FEE_GMD, GMD_PER_USD } from '../../theme';
 import { fmtGmd, fmtGmPhone, fmtUsd } from '../../utils/format';
-import { WALLETS, BANK_LOGOS } from '../../utils/providers';
+import { WALLETS, BANK_LOGOS, ANY_BANK } from '../../utils/providers';
 import { BANKS } from '../../utils/contacts';
 import { txIconXml, isSquareIcon, isTransfer } from '../../utils/txIcons';
 import { canReceiveMoney } from '../../utils/phone';
@@ -23,7 +23,7 @@ function findPayout(provider) {
   const name = String(provider || '').toLowerCase();
   const wallet = WALLETS.find((w) => w.name.toLowerCase() === name);
   if (wallet) return { name: wallet.name, logo: wallet.svg, wallet };
-  const bank = BANKS.find((b) => b.name.toLowerCase() === name);
+  const bank = BANKS.find((b) => b.name.toLowerCase() === name) || (['bank account', 'bank deposit'].includes(name) ? ANY_BANK : null);
   if (bank) return { name: bank.name, logo: BANK_LOGOS[bank.svg], bank };
   return null;
 }

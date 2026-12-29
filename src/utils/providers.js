@@ -11,6 +11,7 @@ import ecobank from '../../assets/icons/ecobank';
 import orabank from '../../assets/icons/orabank';
 import accessbank from '../../assets/icons/accessbank';
 import megabank from '../../assets/icons/megabank';
+import bankIcon from '../icons/bankIcon';
 import { Platform } from 'react-native';
 
 export const WALLETS = [
@@ -30,7 +31,11 @@ export const BANK_LOGOS = {
   orabank: Platform.OS === 'web' ? clear(orabank).replace(/viewBox="[^"]+"/, 'viewBox="112 18 307 58"') : orabank,
   accessbank: clear(accessbank),
   megabank: clear(megabank),
+  bank: bankIcon,
 };
+
+// A bank send where only the account number is asked for.
+export const ANY_BANK = { name: 'Bank account', svg: 'bank' };
 
 // Demo Gambian mobile number used when the user does not type one.
 export const DEMO_GM_NUMBER = '765550130';

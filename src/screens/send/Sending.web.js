@@ -28,7 +28,7 @@ function Step({ title, state, last }) {
     <View style={[styles.step, !last && styles.grow]} accessibilityLabel={`${title}, ${state === 'done' ? 'done' : state === 'now' ? 'in progress' : 'waiting'}`}>
       <View style={styles.stepTop}>
         <View style={[styles.dot, state === 'done' && styles.dotDone, state === 'now' && styles.dotNow]}>
-          {state === 'done' ? <WIcon name="checkcircle" size={22} color={colors.blue} /> : null}
+          {state === 'done' ? <WIcon name="checkcircle" size={22} color={GREEN} /> : null}
         </View>
         {last ? null : <View style={[styles.bar, state === 'done' && styles.barDone]} />}
       </View>
@@ -77,7 +77,7 @@ export default function Sending() {
   return (
     <ScrollView style={styles.page} contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
       <View style={styles.column}>
-        <View style={styles.mark}><SendMark state={failed ? 'failed' : sent ? 'done' : 'busy'} color={failed ? RED : arrived ? GREEN : colors.blue} /></View>
+        <View style={styles.mark}><SendMark state={failed ? 'failed' : sent ? 'done' : 'busy'} color={failed ? RED : sent ? GREEN : colors.blue} /></View>
         <View accessibilityLiveRegion="polite">
           <Text style={styles.title} accessibilityRole="header">{title}</Text>
           <Text style={styles.note}>{under}</Text>
@@ -126,7 +126,7 @@ const styles = StyleSheet.create({
   dotDone: { borderWidth: 0 },
   dotNow: { borderColor: colors.blue, borderWidth: 6 },
   bar: { flex: 1, height: 3, borderRadius: 2, backgroundColor: '#E4E7EF', marginHorizontal: 6 },
-  barDone: { backgroundColor: colors.blue },
+  barDone: { backgroundColor: GREEN },
   stepTitle: { fontFamily: fonts.bold, fontSize: 14, color: colors.ink, marginTop: 8 },
   stepWait: { color: colors.gray },
   receipt: { marginTop: 28, marginBottom: 24 },

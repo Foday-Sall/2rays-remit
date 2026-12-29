@@ -1,0 +1,69 @@
+// The laptop side menu, in the Anditu style: solid icons in three shades, a highlight that slides to the
+// picked item, and one moving part per icon. Every string here is fixed; nothing typed by people is added.
+import React from 'react';
+import { colors } from '../theme';
+import RemitLogo from '../components/brand/RemitLogo';
+import { navRef } from './route';
+import { SIDE } from './window';
+
+const [A, B, C] = ['a', 'b', 'c'].map((s) => `var(--${s})`);
+const rect = (x, y, w, h, r, fill, more = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}" ${more}/>`;
+const disc = (x, y, r, fill) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}"/>`;
+const shape = (d, fill) => `<path d="${d}" fill="${fill}"/>`;
+const go = (body) => `<g class="go">${body}</g>`;
+const ICONS = {
+  home: rect(21.5, 4.5, 4, 8, 1.2, A) + rect(6, 13, 20, 14.5, 2, C) + shape('M14.1 3.9a3 3 0 0 1 3.8 0l11.3 9.3c1.3 1.1.6 3.3-1.2 3.3H4c-1.8 0-2.5-2.2-1.2-3.3Z', B)
+    + go(shape('M12.5 28v-5.5a3.5 3.5 0 0 1 7 0V28Z', A)) + rect(3.5, 26.5, 25, 3, 1.5, B),
+  send: rect(2, 21, 8, 2.4, 1.2, C) + rect(4, 26, 11, 2.4, 1.2, C)
+    + go(shape('M3.5 13.2 27.6 3.4c1.2-.5 2.4.7 1.9 1.9L20 29c-.5 1.3-2.3 1.3-2.8 0l-3.4-8.6-8.6-3.4c-1.4-.5-1.4-2.3-.2-2.8Z', B) + shape('M13.8 20.4 29.5 4 17.2 29.6c-.2.1-.4-.2-.5-.6Z', A) + shape('M13.8 20.4 29.4 4.1 5.2 17Z', C)),
+  history: disc(16, 16, 13.5, B) + disc(16, 16, 10, C) + go(shape('M14.7 8.5h2.6v8.9h-2.6Z', A)) + shape('M16 14.7h6.5v2.6H16Z', A) + disc(16, 16, 2.2, A),
+  settings: go([0, 45, 90, 135].map((a) => rect(13.4, 2, 5.2, 28, 2, B, `transform="rotate(${a} 16 16)"`)).join('') + disc(16, 16, 10.5, B) + disc(16, 16, 6.5, C) + disc(16, 16, 3, A)),
+};
+
+const MENU = [
+  { to: 'Main', label: 'Home', icon: 'home', on: ['Main'] },
+  { to: 'SendMoney', label: 'Send money', icon: 'send', on: ['SendMoney', 'Wallets', 'Amount', 'ConfirmSend', 'Bank'] },
+  { to: 'History', label: 'History', icon: 'history', on: ['History', 'TransactionDetail'] },
+  { to: 'Settings', label: 'Settings', icon: 'settings', on: ['Settings', 'Devices'] },
+];
+
+const CSS = `
+.rm-nav{position:relative;display:grid;gap:4px}
+.rm-pill{position:absolute;top:0;left:0;width:100%;height:50px;border-radius:14px;background:${colors.blue};transition:transform .4s cubic-bezier(.2,0,0,1)}
+.rm-item{position:relative;display:flex;align-items:center;gap:12px;height:50px;padding:0 12px;border:0;border-radius:14px;background:none;cursor:pointer;text-align:left;color:#5B6584;font:15px GTWalsheimBold,sans-serif;transition:color .3s,background-color .2s,transform .15s;--a:#6B759A;--b:#A4ACC8;--c:#D7DBEA}
+.rm-item:hover:not([aria-current]){background:#EEF1FA}
+.rm-item:active{transform:scale(.97)}
+.rm-item[aria-current]{color:#fff;--a:#C9D3FF;--b:#FFFFFF;--c:#8EA2F5}
+.rm-item svg{width:28px;height:28px;flex:none;overflow:visible}
+.rm-item svg *{transition:fill .3s}
+.rm-item .go{transform-box:view-box;transform-origin:16px 16px}
+.rm-item[aria-current] .go{animation:rm-hop .45s cubic-bezier(.2,0,0,1)}
+.rm-item[aria-current] .send .go{animation:rm-fly .55s cubic-bezier(.2,0,0,1)}
+.rm-item[aria-current] .history .go{animation:rm-wind .7s cubic-bezier(.3,1.1,.5,1)}
+.rm-item[aria-current] .settings .go{animation:rm-turn .6s cubic-bezier(.3,1.2,.5,1)}
+@keyframes rm-hop{from{transform:translateY(4px) scale(.85)}}
+@keyframes rm-fly{from{transform:translate(-10px,8px) scale(.7);opacity:0}}
+@keyframes rm-wind{from{transform:rotate(-360deg)}}
+@keyframes rm-turn{from{transform:rotate(-120deg)}}
+@media(prefers-reduced-motion:reduce){.rm-nav *{animation:none!important;transition:none!important}}`;
+
+export default function SideMenu({ route }) {
+  const at = MENU.findIndex((item) => item.on.includes(route));
+  return (
+    <aside style={{ width: SIDE, boxSizing: 'border-box', padding: '24px 16px', background: '#fff', borderRight: `1px solid ${colors.border}` }}>
+      <style>{CSS}</style>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '0 8px', marginBottom: 22, font: '17px GTWalsheimBold,sans-serif', color: colors.ink }}>
+        <RemitLogo width={40} />2Rays Remit
+      </div>
+      <nav className="rm-nav" aria-label="Sections">
+        <div className="rm-pill" style={{ transform: `translateY(${at * 54}px)`, opacity: at < 0 ? 0 : 1 }} />
+        {MENU.map((item, i) => (
+          <button key={item.to} type="button" className="rm-item" aria-current={i === at ? 'page' : undefined} aria-label={item.label} onClick={() => navRef.navigate(item.to)}>
+            <span style={{ display: 'flex' }} dangerouslySetInnerHTML={{ __html: `<svg class="${item.icon}" viewBox="0 0 32 32" aria-hidden="true">${ICONS[item.icon]}</svg>` }} />
+            {item.label}
+          </button>
+        ))}
+      </nav>
+    </aside>
+  );
+}

@@ -6,8 +6,8 @@ import Amount from '../src/screens/send/Amount';
 import TransferIllustration from '../src/components/brand/TransferIllustration';
 import MetalCard from '../src/components/brand/MetalCard';
 import AssemblingLogo from '../src/components/brand/AssemblingLogo';
-import MoneyFlight from '../src/components/send/MoneyFlight';
-import SuccessBurst from '../src/components/ui/SuccessBurst';
+import SendMark from '../src/components/send/SendMark';
+import Flow from './flow';
 import { DemoNav } from './shim/navigation';
 import remitLogo from '../src/icons/remitLogo';
 import { fmtGmd, fmtUsd } from '../src/utils/format';
@@ -37,7 +37,7 @@ function Sent({ quote, onDone }) {
   const line = { fontFamily: fonts.regular, color: '#fff', textAlign: 'center', fontSize: 15 };
   return (
     <View style={{ flex: 1, backgroundColor: colors.blue, alignItems: 'center', justifyContent: 'center', padding: 28, gap: 18 }}>
-      {landed ? <SuccessBurst size={84} /> : <MoneyFlight width={300} ms={2400} />}
+      <SendMark state={landed ? 'done' : 'busy'} color={colors.green || '#12A150'} size={88} />
       <Text style={{ ...line, fontFamily: fonts.bold, fontSize: 30 }}>{landed ? fmtGmd(quote.receiveGmd) : 'On its way'}</Text>
       <Text style={line}>{`You pay ${fmtUsd(quote.totalUsd)}, fee ${fmtUsd(quote.feeUsd)} included`}</Text>
       <Text style={{ ...line, opacity: 0.85 }}>This is a demo. No money moves.</Text>
@@ -84,6 +84,6 @@ const mark = remitLogo.replace(/<path id="word-[^>]*\/>/g, '').replace(/viewBox=
 mount('logo', <SvgXml xml={mark} width={34} height={40} />);
 mount('hero-art', <View style={{ width: '100%' }}><TransferIllustration s={(n) => n * (Math.min(window.innerWidth - 40, 520) / 480)} /></View>);
 mount('phone', <Phone />);
-mount('flight', <WhenSeen every={4200}><View style={{ alignItems: 'center' }}><MoneyFlight width={Math.min(window.innerWidth - 56, 520)} ms={2800} /></View></WhenSeen>);
+mount('flight', <Flow />);
 mount('card', <View style={{ alignItems: 'center', paddingVertical: 16 }}><MetalCard width={Math.min(window.innerWidth - 64, 360)} /></View>);
 mount('big-logo', <WhenSeen><View style={{ alignItems: 'center' }}><AssemblingLogo width={150} /></View></WhenSeen>);

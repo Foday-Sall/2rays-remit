@@ -24,7 +24,8 @@ nav .space{flex:1}
 #logo{display:block;width:34px;height:40px}
 nav a.brand{display:flex;align-items:center;gap:10px;font-size:22px;white-space:nowrap}
 nav a{color:var(--ink);text-decoration:none}
-nav a:not(.btn,.brand){display:none}
+nav a:not(.btn,.brand,.up){display:none}
+nav a.up{color:var(--blue);white-space:nowrap;padding:12px 0}
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 24px;border-radius:28px;background:var(--blue);color:#fff;text-decoration:none;transition:transform .15s,background .2s}
 nav a.btn{color:#fff;min-height:44px;white-space:nowrap}
 @media(max-width:480px){nav{gap:12px}nav .space{margin:0 -6px}nav a.brand{font-size:18px;gap:6px}nav a.btn{padding:0 16px;font-size:16px}}
@@ -94,14 +95,14 @@ footer p{color:#D6DEFF;margin:14px auto 0}
 <header><nav class="wrap" aria-label="Main">
   <a href="#top" aria-label="2Rays Remit home" class="brand"><span id="logo"></span>2Rays Remit</a><span class="space"></span>
   <a href="#how">How it works</a><a href="#why">Why 2Rays</a><a href="#faq">Questions</a>
-  <a class="btn" href="https://api.2raysremit.com/login">Sign up</a>
+  <a class="up" href="https://api.2raysremit.com/login">Sign up</a>
 </nav></header>
 <main id="top">
 <section><div class="wrap two">
   <div>
     <h1>Send dollars home. They get dalasi.</h1>
     <p class="lead">2Rays Remit sends money from the USA to mobile wallets in The Gambia, with the fee shown before you pay.</p>
-    <div class="actions"><a class="btn" href="https://api.2raysremit.com/login">Sign up</a><a class="btn ghost" href="#how">How it works</a></div>
+    <div class="actions"><a class="btn" href="#try">See what they receive</a><a class="btn ghost" href="#how">How it works</a></div>
     <p class="small">Coming soon to iPhone and Android.</p>
   </div>
   <div id="hero-art"></div>

@@ -11,6 +11,7 @@ import ecobank from '../../assets/icons/ecobank';
 import orabank from '../../assets/icons/orabank';
 import accessbank from '../../assets/icons/accessbank';
 import megabank from '../../assets/icons/megabank';
+import { Platform } from 'react-native';
 
 export const WALLETS = [
   { id: 'wave', name: 'Wave', svg: wave, tint: '#1DC8FF', note: 'Instant delivery to any Wave wallet' },
@@ -20,7 +21,16 @@ export const WALLETS = [
   { id: 'yonna', name: 'Yonna Wallet', svg: yonna, tint: '#6B15A8', note: 'Send to Yonna Wallet accounts', fit: true },
 ];
 
-export const BANK_LOGOS = { ecobank, orabank, accessbank, megabank };
+// The bank logos we have are pale grey, which cannot be read on the web, so they are drawn in ink there.
+const clear = (xml) => (Platform.OS === 'web' ? xml.replace(/#c1c1c1/gi, '#1E2A5E').replace(/<path[^>]*stroke="@drawable[^>]*>/g, '') : xml);
+
+export const BANK_LOGOS = {
+  ecobank: clear(ecobank),
+  // without the part cut away here, Orabank's symbol draws as a black square
+  orabank: Platform.OS === 'web' ? clear(orabank).replace(/viewBox="[^"]+"/, 'viewBox="112 18 307 58"') : orabank,
+  accessbank: clear(accessbank),
+  megabank: clear(megabank),
+};
 
 // Demo Gambian mobile number used when the user does not type one.
 export const DEMO_GM_NUMBER = '765550130';

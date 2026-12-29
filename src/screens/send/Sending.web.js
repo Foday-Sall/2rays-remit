@@ -20,9 +20,6 @@ const CHECK_EVERY = 5000;
 const GREEN = '#17914E';
 const RED = '#C2410C';
 
-// The bank logos we have are pale grey, so they are drawn in ink here.
-const inInk = (xml) => xml.replace(/#c1c1c1/gi, colors.ink).replace(/<path[^>]*stroke="@drawable[^>]*>/g, '');
-
 function Step({ title, state, last }) {
   return (
     <View style={[styles.step, !last && styles.grow]} accessibilityLabel={`${title}, ${state === 'done' ? 'done' : state === 'now' ? 'in progress' : 'waiting'}`}>
@@ -83,7 +80,7 @@ export default function Sending() {
           <Text style={styles.note}>{under}</Text>
         </View>
         <View style={styles.to}>
-          {xml ? <ProviderLogo xml={bank ? inInk(xml) : xml} size={28} radius={8} fit={!!bank || !!wallet?.fit} /> : null}
+          {xml ? <ProviderLogo xml={xml} size={72} radius={18} fit={!!bank || !!wallet?.fit} /> : null}
           <Text style={styles.toText} numberOfLines={1}>{payoutName}</Text>
         </View>
 
@@ -116,8 +113,8 @@ const styles = StyleSheet.create({
   mark: { alignItems: 'center', marginBottom: 24 },
   title: { fontFamily: fonts.bold, fontSize: 26, lineHeight: 34, color: colors.ink, textAlign: 'center' },
   note: { fontFamily: fonts.regular, fontSize: 18, lineHeight: 26, color: colors.gray, textAlign: 'center', marginTop: 4 },
-  to: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 12 },
-  toText: { fontFamily: fonts.regular, fontSize: 16, color: colors.gray, flexShrink: 1 },
+  to: { alignItems: 'center', gap: 8, marginTop: 20 },
+  toText: { fontFamily: fonts.bold, fontSize: 18, color: colors.ink },
   steps: { flexDirection: 'row', marginTop: 32 },
   step: {},
   grow: { flex: 1 },

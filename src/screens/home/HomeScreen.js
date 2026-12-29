@@ -2,11 +2,13 @@
 import React, { useCallback } from 'react';
 import { View, Text, StyleSheet, Pressable, ScrollView, RefreshControl } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
+import { SvgXml } from 'react-native-svg';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAppWindow } from '../../platform/window';
 import TransactionRow from '../../components/transactions/TransactionRow';
 import ProviderLogo from '../../components/brand/ProviderLogo';
+import moneyPlane from '../../icons/moneyPlane';
 import WIcon from '../../components/ui/Icon';
 import RemitLogo from '../../components/brand/RemitLogo';
 import { FadeIn, PressScale, MAX_CONTENT_WIDTH, useResponsive } from '../../components/ui/Motion';
@@ -75,7 +77,7 @@ export default function HomeScreen() {
           </FadeIn>
           <FadeIn delay={120}>
             <PressScale onPress={send} accessibilityLabel="Send money" style={styles.sendButton} scaleTo={0.97}>
-              <View style={styles.sendIcon}><WIcon name="sendplane" size={18} color={colors.white} /></View>
+              <SvgXml xml={moneyPlane} width={34} height={34} />
               <Text style={styles.sendText}>Send money</Text>
             </PressScale>
           </FadeIn>
@@ -130,7 +132,6 @@ const styles = StyleSheet.create({
   brandName: { fontFamily: fonts.bold, fontSize: 16, color: colors.white },
   hello: { fontFamily: fonts.regular, fontSize: 13, color: colors.periwinkle },
   helloLaptop: { fontSize: 18 },
-  sendIcon: { width: 34, height: 34, borderRadius: 17, backgroundColor: colors.blue, alignItems: 'center', justifyContent: 'center', paddingLeft: 2 },
   iconButton: { width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.14)', alignItems: 'center', justifyContent: 'center' },
   pressed: { opacity: 0.7 },
   headline: { fontFamily: fonts.black, fontSize: 34, color: colors.white, marginTop: 6 },

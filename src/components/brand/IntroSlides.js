@@ -9,6 +9,7 @@ import GoogleIcon from './GoogleIcon';
 import WIcon from '../ui/Icon';
 import MetalCard from './MetalCard';
 import ApplePayMark from './ApplePayMark';
+import cashPickup from '../../icons/cashPickup';
 import { WALLETS } from '../../utils/providers';
 import { colors, fonts } from '../../theme';
 import { fmtGmd, fmtUsd } from '../../utils/format';
@@ -49,6 +50,11 @@ export function WalletArt({ width }) {
           <Radio on={i === 0} />
         </FadeIn>
       ))}
+      <FadeIn delay={100 + WALLETS.length * 120} style={styles.row}>
+        <ProviderLogo xml={cashPickup} size={40} radius={12} />
+        <Text style={styles.rowName}>Cash pickup</Text>
+        <Radio />
+      </FadeIn>
     </View>
   );
 }

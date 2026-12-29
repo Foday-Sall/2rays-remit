@@ -25,7 +25,7 @@ export default function Frame({ children }) {
         <View style={styles.intro}>
           <RemitLogo width={72} />
           <Text style={styles.headline}>Send money home to The Gambia</Text>
-          <Text style={styles.sub}>From the USA to Wave, Afrimoney, QMoney, APS, Yonna and banks.</Text>
+          <Text style={styles.sub}>From the USA to Wave, Afrimoney, QMoney, APS, Yonna, banks and cash pickup.</Text>
         </View>
       ) : null}
       <View style={wide ? styles.stage : { flex: 1 }}>

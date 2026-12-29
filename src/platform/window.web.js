@@ -15,7 +15,7 @@ export function useAppWindow() {
   if (window.width <= PHONE) return window;
   const height = window.height - 32;
   if (window.width < LAPTOP) return { ...window, width: Math.min(window.width - 32, 560), height };
-  if (route === 'Main') return { ...window, width: Math.min(window.width - SIDE - 32, 1040), height: window.height };
+  if (route === 'Main') return { ...window, width: Math.min(window.width - SIDE - 32, 800), height: window.height, laptop: true };
   if (MENU_SCREENS.includes(route)) return { ...window, width: 520, height: window.height };
   return { ...window, width: 430, height: Math.min(height, 932) };
 }

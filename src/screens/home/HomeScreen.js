@@ -5,6 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import HomeWide from './HomeWide';
+import { useAppWindow } from '../../platform/window';
 import TransactionRow from '../../components/transactions/TransactionRow';
 import ProviderLogo from '../../components/brand/ProviderLogo';
 import WIcon from '../../components/ui/Icon';
@@ -23,6 +24,7 @@ export default function HomeScreen() {
   const nav = useNavigation();
   const { state, dispatch } = useStore();
   const { width } = useResponsive();
+  const { laptop } = useAppWindow();
   const recent = state.txs.slice(0, HOME_TX_LIMIT);
   const firstName = (state.profile?.name || '').split(' ')[0];
   const gutter = { paddingHorizontal: Math.max(24, (width - MAX_CONTENT_WIDTH) / 2) };
@@ -41,7 +43,7 @@ export default function HomeScreen() {
   );
 
   // A laptop browser has its own layout. Phones and tablets keep the one below.
-  if (width >= 760) {
+  if (laptop) {
     return <HomeWide firstName={firstName} rate={pricing.rate} updated={updatedAt ? `Updated ${timeLabel(updatedAt)}` : ''} txs={state.txs} nav={nav} />;
   }
 

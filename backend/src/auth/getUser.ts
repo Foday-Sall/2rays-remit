@@ -2,7 +2,7 @@ import { fromNodeHeaders } from "better-auth/node";
 import type { IncomingHttpHeaders } from "node:http";
 import type { createAuth } from "./createAuth.ts";
 
-export type SignedInUser = { id: string; phoneVerified: boolean; freshSignIn?: boolean };
+export type SignedInUser = { id: string; phoneVerified: boolean; freshSignIn?: boolean; email?: string; emailVerified?: boolean; signedInAt?: number };
 
 const FRESH_MS = 10 * 60 * 1000;
 export type GetUser = (headers: IncomingHttpHeaders) => Promise<SignedInUser | null>;
@@ -16,5 +16,8 @@ export const makeGetUser = (auth: Awaited<ReturnType<typeof createAuth>>): GetUs
     id: user.id,
     phoneVerified: !!(user as { phoneNumberVerified?: boolean }).phoneNumberVerified,
     freshSignIn: Date.now() - new Date(session.createdAt).getTime() < FRESH_MS,
+    email: user.email,
+    emailVerified: user.emailVerified,
+    signedInAt: new Date(session.createdAt).getTime(),
   };
 };

@@ -4,6 +4,7 @@ import type { Deps } from "../deps.ts";
 import { BadRequest } from "../errors.ts";
 import { makeUserLimiter } from "../middleware/rateLimit.ts";
 import { requireSignIn } from "../middleware/requireSignIn.ts";
+import { requireVerified } from "../middleware/requireVerified.ts";
 import { currentPricing } from "../repositories/pricing.ts";
 import { attachPaymentIntent, createTransfer, findByClientKey, findTransfer, listTransfers, publicTransfer } from "../repositories/transfers.ts";
 import { makeQuote } from "../services/quote.ts";
@@ -17,6 +18,7 @@ const PRICE_HELD_MS = 30 * 60_000;
 export const transferRoutes = (deps: Deps) => {
   const { pool, payments } = deps;
   const moneyLimiter = (deps.limiter ?? makeUserLimiter)();
+  const verified = requireVerified(deps);
 
   // Someone else's transfer looks the same as one that does not exist.
   const mine = async (id: string, userId: string) => {
@@ -27,7 +29,7 @@ export const transferRoutes = (deps: Deps) => {
   return Router()
     .use("/transfers", requireSignIn(deps))
     // The server prices the transfer itself; nothing the app says about amounts is trusted.
-    .post("/transfers", moneyLimiter, async (req, res) => {
+    .post("/transfers", moneyLimiter, verified, async (req, res) => {
       const userId = res.locals.userId as string;
       const clientKey = req.get("Idempotency-Key")?.slice(0, 64) || null;
       if (clientKey) {
@@ -51,7 +53,7 @@ export const transferRoutes = (deps: Deps) => {
       res.status(201).json(publicTransfer((await findTransfer(pool, id))!));
     })
     // Called from the app's Stripe sheet confirm step; returns the client secret the sheet confirms with.
-    .post("/transfers/:id/payment-intent", moneyLimiter, async (req, res) => {
+    .post("/transfers/:id/payment-intent", moneyLimiter, verified, async (req, res) => {
       const t = await mine(String(req.params.id), res.locals.userId);
       if (!t) return void res.status(404).json({ error: "Not found." });
       if (t.status === "EXPIRED") throw new BadRequest("This price has expired. Start again to get today's rate.");

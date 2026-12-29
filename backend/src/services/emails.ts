@@ -48,6 +48,11 @@ export const securityMessages = {
   accountUnlocked: () => security("Your account was unlocked", "It can be opened on other phones again."),
 };
 
+export const kycMessages = {
+  approved: () => layout("Your identity is verified", "You are verified", ["Your ID was checked and approved. You can send money now."], "Send money", `Questions? Write to ${HELP}.`),
+  rejected: (reason: string) => layout("We could not verify your ID", "Please send your ID again", [`We could not approve it: ${reason}`, "Open 2Rays, go to Settings, then Verify your identity."], "Try again", `Questions? Write to ${HELP}.`),
+};
+
 export function transferMessage(kind: "paid" | "delivered" | "refunded", t: Transfer) {
   const usd = `$${(t.totalCents / 100).toFixed(2)}`;
   const to = t.recipientName || "your recipient";

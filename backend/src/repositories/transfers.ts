@@ -63,6 +63,20 @@ export async function setStatus(pool: Pool, id: string, status: string, payoutId
   return rowCount === 1;
 }
 
+// Only a paid transfer that never went out. A receipt number can close one transfer, never two.
+export async function markSentByHand(pool: Pool, id: string, reference: string) {
+  try {
+    const { rowCount } = await pool.query(
+      "update transfers set status = 'DELIVERED', payout_id = $2, updated_at = now() where id = $1 and status = 'PAID' and payout_id is null",
+      [id, `manual:${reference}`],
+    );
+    return rowCount === 1;
+  } catch (e: any) {
+    if (e.code === "23505") return false;
+    throw e;
+  }
+}
+
 // Also moves the transfer to the back of the retry queue, so waiting ones never block newer ones.
 export async function countPayoutTry(pool: Pool, id: string, error: string) {
   await pool.query("update transfers set payout_tries = payout_tries + 1, payout_error = left($2, 300), updated_at = now() where id = $1 and status = 'PAID'", [id, error]);

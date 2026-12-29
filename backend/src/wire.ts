@@ -5,6 +5,7 @@ import type { createAuth } from "./auth/createAuth.ts";
 import { makeGetUser } from "./auth/getUser.ts";
 import { stripePayments } from "./clients/stripe.ts";
 import { waychitClient } from "./clients/waychit.ts";
+import { vault } from "./services/vault.ts";
 import { env, requireEnv } from "./config/env.ts";
 import type { Deps } from "./deps.ts";
 import { runAfter } from "./services/background.ts";
@@ -19,7 +20,7 @@ function telegramConfig() {
   return token && secret && chatId ? { token, secret, chatId } : undefined;
 }
 
-export function wire(pool: Pool, auth: Awaited<ReturnType<typeof createAuth>>, extra: Pick<Deps, "background" | "limiter"> & { mail?: SendEmail } = {}) {
+export function wire(pool: Pool, auth: Awaited<ReturnType<typeof createAuth>>, extra: Pick<Deps, "background" | "limiter" | "adminDir"> & { mail?: SendEmail } = {}) {
   const payments = stripePayments(requireEnv("STRIPE_SECRET_KEY"), requireEnv("STRIPE_WEBHOOK_SECRET"));
   const telegram = telegramConfig();
   const background = extra.background ?? runAfter;
@@ -27,11 +28,17 @@ export function wire(pool: Pool, auth: Awaited<ReturnType<typeof createAuth>>, e
   const tell = telegram && ((text: string) => background(notifyAdmins(pool, telegram, text)));
   const mail = extra.mail ?? mailFromEnv();
   const notify = mail && makeNotify(pool, mail, background);
-  const payouts = payoutService(pool, payments, waychitClient(env("WAYCHIT_BASE_URL", "https://api.waychit.com"), requireEnv("WAYCHIT_API_KEY")), console, tell, notify);
+  const waychit = waychitClient(env("WAYCHIT_BASE_URL", "https://api.waychit.com"), requireEnv("WAYCHIT_API_KEY"));
+  const payouts = payoutService(pool, payments, waychit, console, tell, notify);
+  const kycKey = env("KYC_KEY");
   const app = createApp(
     {
       pool, payments, payouts, getUser: makeGetUser(auth), requirePhoneVerified: !!env("TWILIO_VERIFY_SERVICE_SID"),
-      adminKey: env("ADMIN_API_KEY"), telegram, notify,
+      adminKey: env("ADMIN_API_KEY"), telegram, notify, tell, waychit,
+      vault: kycKey ? vault(kycKey) : undefined,
+      adminEmails: env("ADMIN_EMAILS").split(",").map((e) => e.trim().toLowerCase()).filter(Boolean),
+      adminDir: extra.adminDir,
+      maxPayoutGmd: Number(env("MANUAL_PAYOUT_MAX_GMD", "50000")),
       allowedOrigins: [env("BETTER_AUTH_URL"), env("WEB_ORIGIN")].filter(Boolean).map((url) => new URL(url).origin),
       background: extra.background, limiter: extra.limiter,
     },

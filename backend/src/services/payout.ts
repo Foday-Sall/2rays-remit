@@ -1,6 +1,7 @@
 import type { Pool } from "pg";
 import type { Payments } from "../clients/stripe.ts";
-import { claimStuck, countPayoutTry, findByPaymentIntent, findByPayoutId, markPaid, setStatus, type Transfer } from "../repositories/transfers.ts";
+import { claimStuck, countPayoutTry, findByPaymentIntent, findByPayoutId, markPaid, markSentByHand, setStatus, type Transfer } from "../repositories/transfers.ts";
+import { BadRequest } from "../errors.ts";
 import { PayoutError, type PayoutClient } from "../clients/waychit.ts";
 import { describe, usd } from "./telegramNotify.ts";
 import { transferMessage } from "./emails.ts";
@@ -98,8 +99,35 @@ export function payoutService(pool: Pool, payments: Payments, payouts: PayoutCli
     }
   }
 
+  // Before an admin pays or refunds by hand: if Waychit already has this payout, doing either loses the money twice.
+  async function notAtWaychit(t: Transfer) {
+    let made;
+    try {
+      made = await payouts.findByTransfer(t.id);
+    } catch (e) {
+      // With no working key, nothing can have been sent through Waychit.
+      if (e instanceof PayoutError && (e.httpStatus === 401 || e.httpStatus === 403)) return;
+      throw new BadRequest("Waychit could not be asked right now, so nothing was changed. Try again shortly.");
+    }
+    if (!made) return;
+    await apply({ ...t, payoutId: made.id }, made.status);
+    throw new BadRequest("Waychit already has a payout for this transfer. Nothing else was done.");
+  }
+
   return {
     send,
+    // The admin paid the family from their own wallet app and records the receipt number.
+    async sentByHand(t: Transfer, reference: string) {
+      await notAtWaychit(t);
+      if (!(await markSentByHand(pool, t.id, reference))) throw new BadRequest("This transfer is no longer waiting to be sent.");
+      email("delivered", t);
+      tell(`Sent by hand\n${describe(t)}`);
+    },
+    // The money cannot be delivered, so the customer gets it back.
+    async refundByHand(t: Transfer) {
+      await notAtWaychit(t);
+      await fail(t);
+    },
     apply,
     confirmPaid,
     // Waychit webhooks are not signed: the body is only a hint, the status is read back with our own key.

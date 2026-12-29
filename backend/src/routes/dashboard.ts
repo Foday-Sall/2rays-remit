@@ -1,0 +1,208 @@
+import { Router, type Response } from "express";
+import type { Deps } from "../deps.ts";
+import { BadRequest } from "../errors.ts";
+import { requireAdmin } from "../middleware/requireAdmin.ts";
+import { PayoutError } from "../clients/waychit.ts";
+import { currentPricing } from "../repositories/pricing.ts";
+import { setPricing } from "../repositories/pricingControl.ts";
+import { findTransfer, type Transfer } from "../repositories/transfers.ts";
+import { kycMessages } from "../services/emails.ts";
+import { checkRecipient } from "../services/recipient.ts";
+import { imageType } from "../services/vault.ts";
+import { parseBody } from "../validation/parseBody.ts";
+import { payoutInput, pricingInput, reasonInput, referenceInput } from "../validation/schemas.ts";
+
+const PAGE = 50;
+const like = (q: unknown) => `%${String(q ?? "").trim().slice(0, 60).replace(/[\\%_]/g, "\\$&")}%`;
+const offset = (page: unknown) => (Math.max(1, Math.floor(Number(page)) || 1) - 1) * PAGE;
+
+// Everything behind /admin/api. Each route needs an admin, and each change is written to admin_audit.
+export function dashboardRoutes(deps: Deps) {
+  const { pool, payouts, waychit, vault, notify = () => {}, maxPayoutGmd = 50000 } = deps;
+  const router = Router();
+  router.use("/admin/api", requireAdmin(deps));
+
+  const audit = (res: Response, action: string, target: string, detail = "") =>
+    pool.query("insert into admin_audit (admin_email, action, target, detail) values ($1, $2, $3, left($4, 300))", [res.locals.admin, action, target.slice(0, 120), detail]);
+
+  const paid = async (id: string): Promise<Transfer> => {
+    const t = await findTransfer(pool, id);
+    if (!t || t.status !== "PAID") throw new BadRequest("Only a paid transfer that has not been sent can be changed.");
+    return t;
+  };
+
+  router.get("/admin/api/me", (_req, res) => void res.json({ email: res.locals.admin }));
+
+  router.get("/admin/api/summary", async (_req, res) => {
+    const { rows } = await pool.query(`
+      select
+        count(*) filter (where status = 'PAID') as waiting,
+        count(*) filter (where status = 'PAYOUT_PENDING') as sending,
+        count(*) filter (where status = 'PAYOUT_FAILED') as refunding,
+        count(*) filter (where status = 'DELIVERED' and created_at > now() - interval '30 days') as delivered,
+        coalesce(sum(total_cents) filter (where status in ('PAID', 'PAYOUT_PENDING', 'DELIVERED') and created_at > now() - interval '30 days'), 0) as paid_cents,
+        coalesce(sum(receive_gmd) filter (where status = 'DELIVERED' and created_at > now() - interval '30 days'), 0) as delivered_gmd,
+        (select count(*) from kyc_submissions where status = 'pending') as ids
+      from transfers`);
+    res.json(Object.fromEntries(Object.entries(rows[0]).map(([k, v]) => [k, Number(v)])));
+  });
+
+  router.get("/admin/api/transfers", async (req, res) => {
+    const status = String(req.query.status ?? "");
+    const { rows } = await pool.query(
+      `select t.id, t.status, t.total_cents, t.fee_cents, t.receive_gmd, t.rate, t.channel, t.bank_name, t.phone_number, t.account_number,
+              t.recipient_name, t.payout_id, t.payout_error, t.created_at, u.email, p.first_name || ' ' || p.last_name as sender
+       from transfers t left join "user" u on u.id = t.user_id left join user_profiles p on p.user_id = t.user_id
+       where ($1 = '' and t.status not in ('CREATED', 'EXPIRED') or t.status = $1)
+         and ($2 = '%%' or concat_ws(' ', t.id::text, t.phone_number, t.account_number, t.recipient_name, u.email, p.first_name, p.last_name) ilike $2
+              or '2R-' || upper(left(t.id::text, 8)) ilike $2)
+       order by t.created_at desc limit ${PAGE} offset $3`,
+      [status, like(req.query.q), offset(req.query.page)],
+    );
+    res.json(rows);
+  });
+
+  router.post("/admin/api/transfers/:id/send", async (req, res) => {
+    const t = await paid(req.params.id);
+    await audit(res, "send", t.id);
+    await payouts.send(t);
+    res.json({ status: (await findTransfer(pool, t.id))!.status });
+  });
+
+  router.post("/admin/api/transfers/:id/sent-by-hand", async (req, res) => {
+    const { reference } = parseBody(referenceInput, req.body ?? {});
+    const t = await paid(req.params.id);
+    await payouts.sentByHand(t, reference);
+    await audit(res, "sent-by-hand", t.id, reference);
+    res.json({ status: "DELIVERED" });
+  });
+
+  router.post("/admin/api/transfers/:id/refund", async (req, res) => {
+    const { reason } = parseBody(reasonInput, req.body ?? {});
+    const t = await paid(req.params.id);
+    await audit(res, "refund", t.id, reason);
+    await payouts.refundByHand(t);
+    res.json({ status: (await findTransfer(pool, t.id))!.status });
+  });
+
+  router.get("/admin/api/kyc", async (req, res) => {
+    const status = ["pending", "approved", "rejected"].includes(String(req.query.status)) ? String(req.query.status) : "pending";
+    const { rows } = await pool.query(
+      `select k.user_id, k.doc_type, k.status, k.reason, k.submitted_at, k.reviewed_at, k.reviewed_by, u.email, p.first_name, p.last_name,
+              to_char(p.birth_date, 'YYYY-MM-DD') as birth_date
+       from kyc_submissions k left join "user" u on u.id = k.user_id left join user_profiles p on p.user_id = k.user_id
+       where k.status = $1 order by k.submitted_at ${status === "pending" ? "asc" : "desc"} limit ${PAGE} offset $2`,
+      [status, offset(req.query.page)],
+    );
+    res.json(rows);
+  });
+
+  router.get("/admin/api/kyc/:userId/:which", async (req, res) => {
+    const column = req.params.which === "id" ? "id_image" : req.params.which === "selfie" ? "selfie" : null;
+    if (!vault || !column) return void res.status(404).json({ error: "Not found." });
+    const { rows } = await pool.query(`select ${column} as sealed from kyc_submissions where user_id = $1`, [req.params.userId]);
+    if (!rows[0]) return void res.status(404).json({ error: "Not found." });
+    const image = vault.open(rows[0].sealed, `${req.params.userId}:${req.params.which}`);
+    await audit(res, "view-id", req.params.userId, req.params.which);
+    res.set("Content-Type", imageType(image) ?? "application/octet-stream").send(image);
+  });
+
+  router.post("/admin/api/kyc/:userId/:decision", async (req, res) => {
+    const { userId, decision } = req.params;
+    if (decision !== "approve" && decision !== "reject") return void res.status(404).json({ error: "Not found." });
+    const reason = decision === "reject" ? parseBody(reasonInput, req.body ?? {}).reason : null;
+    // An approval can be withdrawn later; a rejected one must be sent again by the customer.
+    const { rowCount } = await pool.query(
+      "update kyc_submissions set status = $2, reason = $3, reviewed_at = now(), reviewed_by = $4 where user_id = $1 and status <> 'rejected'",
+      [userId, decision === "approve" ? "approved" : "rejected", reason, res.locals.admin],
+    );
+    if (!rowCount) throw new BadRequest("This ID is no longer waiting.");
+    await audit(res, `id-${decision}`, userId, reason ?? "");
+    notify(userId, reason === null ? kycMessages.approved() : kycMessages.rejected(reason));
+    res.json({ ok: true });
+  });
+
+  router.get("/admin/api/customers", async (req, res) => {
+    const { rows } = await pool.query(
+      `select u.id, u.email, p.first_name || ' ' || p.last_name as name, k.status as kyc, b.user_id is not null as blocked,
+              count(t.id) filter (where t.status not in ('CREATED', 'EXPIRED')) as transfers,
+              coalesce(sum(t.total_cents) filter (where t.status not in ('CREATED', 'EXPIRED', 'REFUNDED')), 0) as paid_cents
+       from "user" u left join user_profiles p on p.user_id = u.id left join kyc_submissions k on k.user_id = u.id
+         left join blocked_users b on b.user_id = u.id left join transfers t on t.user_id = u.id
+       where $1 = '%%' or concat_ws(' ', u.email, p.first_name, p.last_name) ilike $1
+       group by u.id, u.email, p.first_name, p.last_name, k.status, b.user_id order by u.email limit ${PAGE} offset $2`,
+      [like(req.query.q), offset(req.query.page)],
+    );
+    res.json(rows);
+  });
+
+  router.post("/admin/api/customers/:userId/:action", async (req, res) => {
+    const { userId, action } = req.params;
+    if (action === "block") await pool.query("insert into blocked_users (user_id, blocked_by) values ($1, $2) on conflict do nothing", [userId, res.locals.admin]);
+    else if (action === "unblock") await pool.query("delete from blocked_users where user_id = $1", [userId]);
+    else return void res.status(404).json({ error: "Not found." });
+    await audit(res, action, userId);
+    res.json({ ok: true });
+  });
+
+  router.get("/admin/api/pricing", async (_req, res) => void res.json(await currentPricing(pool)));
+  router.put("/admin/api/pricing", async (req, res) => {
+    const b = parseBody(pricingInput, req.body ?? {});
+    // Percents are typed as percent and kept as fractions, as the Telegram commands do.
+    const values = {
+      rate: b.rate, feePercent: b.feePercent / 100, payoutPercent: b.payoutPercent / 100, stripePercent: b.stripePercent / 100,
+      stripeFlat: b.stripeFlat, minUsd: b.minUsd, maxUsd: b.maxUsd,
+    };
+    await setPricing(pool, values, `admin:${res.locals.admin}`.slice(0, 100));
+    await audit(res, "rates", "pricing", JSON.stringify(b));
+    res.json(await currentPricing(pool));
+  });
+
+  router.get("/admin/api/payouts", async (_req, res) => {
+    const { rows } = await pool.query(`select * from admin_payouts order by created_at desc limit ${PAGE}`);
+    res.json(rows);
+  });
+
+  // A hand-made payout. The dashboard makes the id once, so pressing twice or retrying pays once.
+  router.post("/admin/api/payouts", async (req, res) => {
+    const b = parseBody(payoutInput, req.body ?? {});
+    checkRecipient(b);
+    if (b.amountGmd > maxPayoutGmd) throw new BadRequest(`One payout can be at most D ${maxPayoutGmd.toLocaleString("en-US")}.`);
+    if (!waychit) throw new BadRequest("Waychit is not set up.");
+    const name = /\p{L}/u.test(b.recipientName ?? "") ? b.recipientName! : null;
+    await pool.query(
+      `insert into admin_payouts (id, channel, phone_number, recipient_name, amount_gmd, note, status, created_by)
+       values ($1, $2, $3, $4, $5, $6, 'sending', $7) on conflict (id) do nothing`,
+      [b.id, b.channel, b.phoneNumber, name, b.amountGmd, b.note || null, res.locals.admin],
+    );
+    const { rows } = await pool.query("select * from admin_payouts where id = $1", [b.id]);
+    const p = rows[0];
+    if (p.channel !== b.channel || p.phone_number !== b.phoneNumber || Number(p.amount_gmd) !== b.amountGmd) {
+      throw new BadRequest("This form was already used for another payout. Start a new one.");
+    }
+    if (p.status === "succeeded") return void res.json(p);
+    await audit(res, "payout", b.id, `D ${b.amountGmd} ${b.channel} ...${b.phoneNumber.slice(-3)}`);
+    let status: string, payoutId: string | null = null, error: string | null = null;
+    try {
+      const made = await waychit.send({ id: b.id, channel: p.channel, phoneNumber: p.phone_number, recipientName: p.recipient_name, receiveGmd: Number(p.amount_gmd), accountNumber: null, bankName: null } as Transfer);
+      [status, payoutId] = [made.status, made.id];
+    } catch (e) {
+      if (!(e instanceof PayoutError)) throw e;
+      // A refusal is final. Anything else may or may not have gone through, and only Waychit knows.
+      status = e.httpStatus && [400, 401, 403, 409].includes(e.httpStatus) ? "failed" : "unknown";
+      error = e.httpStatus === 401 || e.httpStatus === 403 ? "Waychit did not accept the key." : e.reason.slice(0, 300);
+    }
+    const saved = await pool.query(
+      "update admin_payouts set status = $2, payout_id = coalesce($3, payout_id), error = $4, updated_at = now() where id = $1 returning *",
+      [b.id, status.slice(0, 20), payoutId, error],
+    );
+    res.json(saved.rows[0]);
+  });
+
+  router.get("/admin/api/audit", async (req, res) => {
+    const { rows } = await pool.query(`select admin_email, action, target, detail, created_at from admin_audit order by id desc limit ${PAGE} offset $1`, [offset(req.query.page)]);
+    res.json(rows);
+  });
+
+  return router;
+}

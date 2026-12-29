@@ -42,7 +42,7 @@ describe.skipIf(!url)("transfers with a real database", () => {
   const adminSend = (id: string, key: string) => request(api).post(`/admin/transfers/${id}/send`).set("x-admin-key", key);
 
   beforeAll(async () => {
-    await pool.query("drop table if exists transfer_events, transfers, pricing_settings, user_profiles, user_pins, user_devices, device_locks, telegram_admins, schema_migrations");
+    await pool.query("drop table if exists transfer_events, transfers, pricing_settings, user_profiles, user_pins, user_devices, device_locks, telegram_admins, kyc_submissions, blocked_users, admin_payouts, admin_audit, schema_migrations; drop function if exists log_transfer_event");
     await migrate(pool);
     await pool.query("insert into user_profiles (user_id, first_name, last_name, birth_date) values ('u1', 'Awa', 'Jallow', '1990-02-03'), ('u2', 'Modou', 'Sarr', '1990-02-03')");
   });

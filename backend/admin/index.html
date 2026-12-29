@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>2Rays Admin</title>
+  <link rel="icon" href="/admin/logo.png">
+  <link rel="stylesheet" href="/admin/admin.css">
+</head>
+<body>
+  <main id="signin" class="signin" hidden>
+    <img src="/admin/logo.png" alt="" width="72" height="72">
+    <h1>2Rays Admin</h1>
+    <p id="signin-note">Sign in with your admin Google account.</p>
+    <button id="google" class="btn primary">Continue with Google</button>
+  </main>
+
+  <div id="app" class="shell" hidden>
+    <aside>
+      <div class="brand"><img src="/admin/logo.png" alt="" width="34" height="34"><b>2Rays Admin</b></div>
+      <nav id="nav" aria-label="Sections"></nav>
+      <div class="who"><span id="who"></span><button id="signout" class="link">Sign out</button></div>
+    </aside>
+    <main>
+      <header><h1 id="title"></h1><button id="refresh" class="btn">Refresh</button></header>
+      <div id="view"></div>
+    </main>
+  </div>
+
+  <dialog id="dialog"></dialog>
+  <div id="toast" role="status" aria-live="polite" hidden></div>
+  <script src="/admin/admin.js" type="module"></script>
+</body>
+</html>

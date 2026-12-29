@@ -30,3 +30,29 @@ export const profileInput = z.object({
     .refine((d) => d >= "1900-01-01", "Check your date of birth.")
     .refine((d) => d <= adultBy(), "You must be 18 or older to send money."),
 });
+
+export const kycInput = z.object({
+  docType: z.enum(["drivers_license", "passport", "state_id"], { error: "Choose the kind of ID." }),
+  idImage: z.string({ error: "Add a photo of your ID." }).min(1, "Add a photo of your ID."),
+  selfie: z.string({ error: "Add a photo of your face." }).min(1, "Add a photo of your face."),
+});
+
+export const payoutInput = z.object({
+  id: z.uuid("Start the payout again."),
+  channel: z.enum(["wave", "afrimoney", "qmoney", "yonna", "aps"], { error: "Choose a wallet." }),
+  phoneNumber: z.string({ error: "Enter the phone number." }),
+  recipientName: z.string().trim().max(100).optional(),
+  amountGmd: z.coerce.number({ error: "Enter the amount." }).int("Whole dalasi only.").min(1, "Enter the amount."),
+  note: z.string().trim().max(200).optional(),
+});
+
+export const referenceInput = z.object({ reference: z.string({ error: "Enter the receipt number." }).trim().min(4, "Enter the receipt number.").max(80) });
+export const reasonInput = z.object({ reason: z.string({ error: "Say why." }).trim().min(3, "Say why.").max(200) });
+
+// The same ranges as the Telegram commands, so a typo like a rate of 720 cannot go live.
+const within = (name: string, min: number, max: number) => z.coerce.number({ error: `Enter ${name}.` }).min(min, `${name} must be ${min} to ${max}.`).max(max, `${name} must be ${min} to ${max}.`);
+export const pricingInput = z.object({
+  rate: within("Rate", 1, 500), feePercent: within("Our fee", 0, 10), stripePercent: within("Stripe percent", 0, 10),
+  stripeFlat: within("Stripe fixed fee", 0, 5), payoutPercent: within("Waychit percent", 0, 10),
+  minUsd: within("Smallest amount", 1, 10000), maxUsd: within("Largest amount", 1, 10000),
+}).refine((v) => v.minUsd < v.maxUsd, "The smallest amount must be below the largest.");

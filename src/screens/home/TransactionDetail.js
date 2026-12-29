@@ -15,6 +15,7 @@ import { BANKS } from '../../utils/contacts';
 import { txIconXml, isSquareIcon, isTransfer } from '../../utils/txIcons';
 import { canReceiveMoney } from '../../utils/phone';
 import { transferStatus } from '../../services/payments';
+import StatusBadge from '../../components/transactions/StatusBadge';
 
 
 const TEXT = colors.ink;
@@ -159,10 +160,7 @@ export default function TransactionDetail() {
           <View style={styles.card}>
             <Row label={outgoing ? 'Amount received' : 'Amount added'} value={fmtGmd(amountGmd)} sub={fmtUsd(amountUsd)} />
             <Row label="Status">
-              <View style={styles.status}>
-                {status === 'Completed' ? <WIcon name="checkcircle" size={18} color={colors.positive} /> : null}
-                <Text style={styles.rowValue}>{status}</Text>
-              </View>
+              <StatusBadge status={status} />
             </Row>
             <Row label="Fee" value={fmtGmd(feeGmd)} sub={usd(feeGmd)} />
             <Row label="Exchange rate" value={`$1 = D ${rate.toFixed(2)}`} />
@@ -211,7 +209,6 @@ const styles = StyleSheet.create({
   rowValueWrap: { flex: 1, alignItems: 'flex-end' },
   rowValue: { fontFamily: fonts.regular, fontSize: 15, color: colors.gray, textAlign: 'right' },
   rowSub: { fontFamily: fonts.regular, fontSize: 13, color: colors.grayBlue, marginTop: 2 },
-  status: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   footer: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 28 },
   footerText: { fontFamily: fonts.regular, fontSize: 13, color: colors.grayBlue },
   missing: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32 },

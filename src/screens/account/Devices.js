@@ -1,9 +1,8 @@
-// Your connected devices: lock the account to this device and see which
-// devices are signed in. Locking signs every other device out on the server.
-import React, { useState } from 'react';
+// Your connected devices: how many other sign-ins the server knows about, and a way to end them.
+import React, { useEffect, useState } from 'react';
 import ScreenHeader from '../../components/ui/ScreenHeader';
-import { View, Text, StyleSheet, ScrollView, Switch, Platform, Alert } from 'react-native';
-import PressableOpacity from '../../components/ui/PressableOpacity';
+import { View, Text, StyleSheet, ScrollView, Platform, Alert } from 'react-native';
+import PrimaryButton from '../../components/ui/PrimaryButton';
 import { useNavigation } from '@react-navigation/native';
 import WIcon from '../../components/ui/Icon';
 import { Page, FadeIn, StaggerIn } from '../../components/ui/Motion';
@@ -13,16 +12,28 @@ import { API_URL } from '../../services/config';
 
 export default function Devices() {
   const nav = useNavigation();
-  const [locked, setLocked] = useState(false);
+  const [others, setOthers] = useState(null); // unknown until the server answers
+  const [busy, setBusy] = useState(false);
   const deviceName = Platform.OS === 'web' ? 'This browser' : Platform.OS === 'ios' ? 'iPhone' : 'Android phone';
 
-  const toggleLock = async (value) => {
-    setLocked(value);
-    if (!value || !API_URL) return;
+  useEffect(() => {
+    if (!API_URL) return;
+    authClient.listSessions().then(({ data }) => data && setOthers(Math.max(0, data.length - 1))).catch(() => {});
+  }, []);
+
+  const signOutOthers = async () => {
+    if (!API_URL) return Alert.alert('Demo', 'There are no other devices in the demo.');
+    setBusy(true);
     const { error } = await authClient.revokeOtherSessions().catch((e) => ({ error: e }));
-    if (error) setLocked(false);
-    Alert.alert(error ? 'Not locked' : 'Account locked', error ? 'Could not reach the server. Try again.' : 'Your other devices were signed out.');
+    setBusy(false);
+    if (!error) setOthers(0);
+    Alert.alert(error ? 'Not signed out' : 'Done', error ? 'Could not do that. Log out, sign in again, then retry.' : 'Your other devices were signed out.');
   };
+
+  const ask = () => Alert.alert('Sign out other devices?', 'They will need to sign in again. This device stays signed in.', [
+    { text: 'Cancel', style: 'cancel' },
+    { text: 'Sign out', style: 'destructive', onPress: signOutOthers },
+  ]);
 
   return (
     <Page>
@@ -30,23 +41,6 @@ export default function Devices() {
         <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
           <StaggerIn step={90}>
           <ScreenHeader title="Your connected devices" style={styles.header} />
-
-          <View style={styles.card}>
-            <View style={styles.lockRow}>
-              <Text style={styles.lockLabel}>Lock 2Rays Remit account to this device</Text>
-              <Switch
-                value={locked}
-                onValueChange={toggleLock}
-                trackColor={{ false: '#D9DEE8', true: colors.blue }}
-                thumbColor="#FFFFFF"
-                accessibilityLabel="Lock account to this device"
-              />
-            </View>
-          </View>
-          <Text style={styles.helper}>
-            If you lock your 2Rays Remit account to this device, you will be logged out of other devices that you're currently
-            connected to.
-          </Text>
 
           <View style={[styles.card, styles.deviceCard]}>
             <View style={styles.deviceIcon}>
@@ -60,6 +54,12 @@ export default function Devices() {
               <Text style={styles.deviceSub}>This device</Text>
             </View>
           </View>
+          <Text style={styles.helper}>
+            {others === null ? 'If you lost a phone or used a shared computer, sign it out here.'
+              : others === 0 ? 'No other device is signed in.'
+              : `Signed in on ${others} other ${others === 1 ? 'device' : 'devices'}.`}
+          </Text>
+          <PrimaryButton label={busy ? 'Signing out...' : 'Sign out other devices'} disabled={busy || others === 0} onPress={ask} />
         </StaggerIn>
         </ScrollView>
       </FadeIn>
@@ -74,14 +74,13 @@ const styles = StyleSheet.create({
   backButton: { width: 48, height: 48, alignItems: 'flex-start', justifyContent: 'center', marginRight: 4 },
   title: { fontFamily: fonts.bold, fontSize: 28, lineHeight: 35, color: colors.ink, flexShrink: 1 },
   card: { backgroundColor: colors.white, borderRadius: 20, marginBottom: 12, overflow: 'hidden' },
-  lockRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 22, paddingVertical: 18 },
-  lockLabel: { flex: 1, fontFamily: fonts.regular, fontSize: 16, color: colors.ink, marginRight: 12 },
   helper: {
     fontFamily: fonts.regular,
     fontSize: 16,
     lineHeight: 22,
     color: colors.grayBlue,
     paddingHorizontal: 6,
+    marginTop: 10,
     marginBottom: 22,
   },
   deviceCard: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 22, paddingVertical: 18 },

@@ -6,6 +6,7 @@ import { colors, fonts } from '../../theme';
 import { fmtGmd, fmtTxDate } from '../../utils/format';
 import { txIconXml, isSquareIcon } from '../../utils/txIcons';
 import { displayPhone } from '../../utils/phone';
+import StatusBadge from './StatusBadge';
 
 const RAW_PHONE = /\+\d{8,15}/;
 const prettyTitle = (title = '') => title.replace(RAW_PHONE, (n) => displayPhone(n));
@@ -32,9 +33,12 @@ export default function TransactionRow({ tx, compact = false, onPress }) {
       )}
       <View style={styles.mid}>
         <Text style={styles.title} numberOfLines={1}>{prettyTitle(tx.title)}</Text>
-        <Text style={styles.date}>{fmtTxDate(tx.date)}{tx.status && tx.status !== 'Completed' ? ` · ${tx.status}` : ''}</Text>
+        <Text style={styles.date}>{fmtTxDate(tx.date)}</Text>
       </View>
-      <Text style={[styles.amount, credit && styles.credit]}>{label}</Text>
+      <View style={styles.end}>
+        <Text style={[styles.amount, credit && styles.credit]}>{label}</Text>
+        <StatusBadge status={tx.status} />
+      </View>
     </View>
   );
 
@@ -56,4 +60,5 @@ const styles = StyleSheet.create({
   date: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.grayBlue, marginTop: 2 },
   amount: { fontFamily: fonts.bold, fontSize: 16, color: TEXT, textAlign: 'right' },
   credit: { color: colors.positive },
+  end: { alignItems: 'flex-end', gap: 5 },
 });

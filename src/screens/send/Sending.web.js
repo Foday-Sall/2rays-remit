@@ -1,0 +1,137 @@
+// Sending on the web: a circle that turns into a tick, where the money is (Paid, Sending, Arrived), then the receipt.
+// The phone apps use Sending.js.
+import React, { useEffect, useState } from 'react';
+import { View, Text, StyleSheet, ScrollView } from 'react-native';
+import { useNavigation, useRoute } from '@react-navigation/native';
+import SendMark from '../../components/send/SendMark';
+import ProviderLogo from '../../components/brand/ProviderLogo';
+import WIcon from '../../components/ui/Icon';
+import PrimaryButton from '../../components/ui/PrimaryButton';
+import { FadeIn, useReduceMotion } from '../../components/ui/Motion';
+import { paymentsAreLive } from '../../services/payments';
+import { transferStatus } from '../../services/transfers';
+import { colors, fonts } from '../../theme';
+import { fmtGmd, fmtUsd } from '../../utils/format';
+import { BANK_LOGOS } from '../../utils/providers';
+import { hasRealName } from '../../utils/recipients';
+
+const SENDING_MS = 1800;
+const CHECK_EVERY = 5000;
+const GREEN = '#17914E';
+const RED = '#C2410C';
+
+// The bank logos we have are pale grey, so they are drawn in ink here.
+const inInk = (xml) => xml.replace(/#c1c1c1/gi, colors.ink).replace(/<path[^>]*stroke="@drawable[^>]*>/g, '');
+
+function Step({ title, state, last }) {
+  return (
+    <View style={[styles.step, !last && styles.grow]} accessibilityLabel={`${title}, ${state === 'done' ? 'done' : state === 'now' ? 'in progress' : 'waiting'}`}>
+      <View style={styles.stepTop}>
+        <View style={[styles.dot, state === 'done' && styles.dotDone, state === 'now' && styles.dotNow]}>
+          {state === 'done' ? <WIcon name="checkcircle" size={22} color={colors.blue} /> : null}
+        </View>
+        {last ? null : <View style={[styles.bar, state === 'done' && styles.barDone]} />}
+      </View>
+      <Text style={[styles.stepTitle, state === 'wait' && styles.stepWait]}>{title}</Text>
+    </View>
+  );
+}
+
+export default function Sending() {
+  const nav = useNavigation();
+  const { contact, wallet, bank, quote, payoutName, reference, transferId } = useRoute().params || {};
+  const still = useReduceMotion();
+  const [sent, setSent] = useState(false);
+  const [status, setStatus] = useState('On its way');
+  const lost = !quote || !contact; // the page was opened or refreshed without a transfer
+  const goHome = () => nav.reset({ index: 0, routes: [{ name: 'Main' }] });
+
+  useEffect(() => {
+    if (lost) { goHome(); return undefined; }
+    const timer = setTimeout(() => setSent(true), still ? 0 : SENDING_MS);
+    return () => clearTimeout(timer);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // "Arrived" is only ever shown when our server says the money was delivered.
+  useEffect(() => {
+    if (!paymentsAreLive || !transferId || status !== 'On its way') return undefined;
+    const timer = setInterval(() => transferStatus(transferId).then((now) => now && setStatus(now.label)).catch(() => {}), CHECK_EVERY);
+    return () => clearInterval(timer);
+  }, [transferId, status]);
+  if (lost) return null;
+
+  const failed = status === 'Refund on the way' || status === 'Refunded';
+  const arrived = sent && (paymentsAreLive ? status === 'Completed' : true);
+  // a phone number stays on one line
+  const who = hasRealName(contact.name) ? contact.name.split(' ')[0] : contact.name.replace(/ /g, '\u00a0');
+  const xml = wallet?.svg || (bank && BANK_LOGOS[bank.svg]);
+  const title = failed ? 'We could not deliver it' : sent ? fmtGmd(quote.receiveGmd) : 'Sending';
+  const under = failed ? (status === 'Refunded' ? 'Your money has been refunded.' : 'Your money is being refunded.') : `${sent ? (arrived ? 'sent to' : 'on its way to') : 'to'} ${who}`;
+  const receipt = [
+    ['You sent', fmtUsd(quote.sendUsd)],
+    ['Fee', fmtUsd(quote.feeUsd)],
+    ['You paid', fmtUsd(quote.totalUsd)],
+    ...(reference ? [['Reference', reference]] : []),
+  ];
+
+  return (
+    <ScrollView style={styles.page} contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+      <View style={styles.column}>
+        <View style={styles.mark}><SendMark state={failed ? 'failed' : sent ? 'done' : 'busy'} color={failed ? RED : arrived ? GREEN : colors.blue} /></View>
+        <View accessibilityLiveRegion="polite">
+          <Text style={styles.title} accessibilityRole="header">{title}</Text>
+          <Text style={styles.note}>{under}</Text>
+        </View>
+        <View style={styles.to}>
+          {xml ? <ProviderLogo xml={bank ? inInk(xml) : xml} size={28} radius={8} fit={!!bank || !!wallet?.fit} /> : null}
+          <Text style={styles.toText} numberOfLines={1}>{payoutName}</Text>
+        </View>
+
+        {failed ? null : (
+          <View style={styles.steps}>
+            <Step title="Paid" state="done" />
+            <Step title="Sending" state={sent ? 'done' : 'now'} />
+            <Step title="Arrived" state={arrived ? 'done' : sent ? 'now' : 'wait'} last />
+          </View>
+        )}
+
+        <View style={styles.receipt}>
+          {receipt.map(([label, value], i) => (
+            <FadeIn key={label} delay={150 + i * 50} style={[styles.row, i > 0 && styles.line]}>
+              <Text style={styles.label}>{label}</Text>
+              <Text style={styles.value} numberOfLines={1}>{value}</Text>
+            </FadeIn>
+          ))}
+        </View>
+        <PrimaryButton label="Done" onPress={goHome} />
+      </View>
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  page: { flex: 1, backgroundColor: colors.white },
+  scroll: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: 24, paddingVertical: 32 },
+  column: { width: '100%', maxWidth: 420, alignSelf: 'center' },
+  mark: { alignItems: 'center', marginBottom: 24 },
+  title: { fontFamily: fonts.bold, fontSize: 26, lineHeight: 34, color: colors.ink, textAlign: 'center' },
+  note: { fontFamily: fonts.regular, fontSize: 18, lineHeight: 26, color: colors.gray, textAlign: 'center', marginTop: 4 },
+  to: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 12 },
+  toText: { fontFamily: fonts.regular, fontSize: 16, color: colors.gray, flexShrink: 1 },
+  steps: { flexDirection: 'row', marginTop: 32 },
+  step: {},
+  grow: { flex: 1 },
+  stepTop: { flexDirection: 'row', alignItems: 'center' },
+  dot: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: '#D5D8E0', alignItems: 'center', justifyContent: 'center' },
+  dotDone: { borderWidth: 0 },
+  dotNow: { borderColor: colors.blue, borderWidth: 6 },
+  bar: { flex: 1, height: 3, borderRadius: 2, backgroundColor: '#E4E7EF', marginHorizontal: 6 },
+  barDone: { backgroundColor: colors.blue },
+  stepTitle: { fontFamily: fonts.bold, fontSize: 14, color: colors.ink, marginTop: 8 },
+  stepWait: { color: colors.gray },
+  receipt: { marginTop: 28, marginBottom: 24 },
+  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 16, paddingVertical: 13 },
+  line: { borderTopWidth: 1, borderTopColor: colors.hairline },
+  label: { fontFamily: fonts.regular, fontSize: 16, color: colors.gray },
+  value: { flexShrink: 1, fontFamily: fonts.bold, fontSize: 16, color: colors.ink, textAlign: 'right' },
+});

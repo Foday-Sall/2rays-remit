@@ -17,8 +17,10 @@ export default function Frame({ children }) {
   const wide = window.width > PHONE;
   const laptop = window.width >= LAPTOP;
   const menu = laptop && MENU_SCREENS.includes(route);
+  // on a laptop these are a plain page, not a phone-shaped box
+  const plain = menu || (laptop && route === 'Sending');
   return (
-    <View style={[{ flex: 1 }, wide && styles.page, menu && (GREY.includes(route) ? styles.grey : styles.white)]}>
+    <View style={[{ flex: 1 }, wide && styles.page, plain && (GREY.includes(route) ? styles.grey : styles.white)]}>
       {menu ? <SideMenu route={route} /> : laptop && !SOLO_SCREENS.includes(route) ? (
         <View style={styles.intro}>
           <RemitLogo width={72} />
@@ -27,7 +29,7 @@ export default function Frame({ children }) {
         </View>
       ) : null}
       <View style={wide ? styles.stage : { flex: 1 }}>
-        <View style={wide ? [styles.card, { width, height }, menu && styles.plain] : { flex: 1 }}>{children}</View>
+        <View style={wide ? [styles.card, { width, height }, plain && styles.plain] : { flex: 1 }}>{children}</View>
       </View>
     </View>
   );

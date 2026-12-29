@@ -63,7 +63,7 @@ export default function ConfirmSend() {
       date: createdAt.toISOString(),
     };
     dispatch({ type: 'ADD_TX', tx, delta: 0 });
-    nav.replace('Sending', { contact, wallet, bank, quote, payoutName, reference });
+    nav.replace('Sending', { contact, wallet, bank, quote, payoutName, reference, transferId: paid.transferId });
   };
 
   const pay = async () => {

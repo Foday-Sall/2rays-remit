@@ -1,12 +1,21 @@
-// Phones use the whole window. On a laptop, desktop or tablet browser the app is a centred
-// column of phone size, so screens measure the column and not the window.
+// Phones use the whole window. A tablet shows one wider centred column. A laptop gets a side menu
+// after sign-in and a wide Home. Screens measure the column they are in, not the window.
 import { useWindowDimensions } from 'react-native';
+import { useRouteName } from './route';
 
-export const WIDE = 600;
-export const COLUMN = { width: 430, height: 932 };
+export const PHONE = 600;
+export const LAPTOP = 1000;
+export const SIDE = 240;
+// Screens that show the side menu on a laptop. Sign-in, PIN and the sending animation do not.
+export const MENU_SCREENS = ['Main', 'SendMoney', 'Wallets', 'Amount', 'ConfirmSend', 'Bank', 'History', 'TransactionDetail', 'Settings', 'Devices'];
 
 export function useAppWindow() {
   const window = useWindowDimensions();
-  if (window.width <= WIDE) return window;
-  return { ...window, width: COLUMN.width, height: Math.min(window.height - 32, COLUMN.height) };
+  const route = useRouteName();
+  if (window.width <= PHONE) return window;
+  const height = window.height - 32;
+  if (window.width < LAPTOP) return { ...window, width: Math.min(window.width - 32, 560), height };
+  if (route === 'Main') return { ...window, width: Math.min(window.width - SIDE - 64, 960), height };
+  if (MENU_SCREENS.includes(route)) return { ...window, width: 520, height };
+  return { ...window, width: 430, height: Math.min(height, 932) };
 }

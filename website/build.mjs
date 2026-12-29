@@ -21,10 +21,12 @@ const out = await esbuild.build({
   // src/ sits under the app's node_modules; a second copy of React breaks the page
   alias: Object.fromEntries(['react', 'react-dom', 'react-native-svg'].map((n) => [n, here(`node_modules/${n}`)])),
   resolveExtensions: ['.web.tsx', '.web.ts', '.web.js', '.tsx', '.ts', '.js', '.json'],
-  define: { 'process.env.NODE_ENV': '"production"', __DEV__: 'false', global: 'window' },
+  define: { 'process.env.NODE_ENV': '"production"', 'process.env': '{}', __DEV__: 'false', global: 'window' },
   plugins: [{ name: 'swap', setup(build) {
     build.onResolve({ filter: /.*/ }, (a) => (Object.hasOwn(swap, a.path) ? { path: here(swap[a.path]) } : undefined));
     build.onResolve({ filter: /services\/pricing$/ }, () => ({ path: here('shim/pricing.js') }));
+    // the demo is a phone in a frame, so it must not use the web app's laptop layout
+    build.onResolve({ filter: /platform\/window$/ }, () => ({ path: here('../src/platform/window.js') }));
   } }],
 });
 

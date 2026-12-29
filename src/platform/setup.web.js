@@ -25,3 +25,6 @@ Alert.alert = (title, message, buttons, options) => {
   const cancel = list.find((b) => b.style === 'cancel');
   close = sheet(nodes, options?.cancelable === false ? undefined : () => pick(cancel), { center: true });
 };
+
+// Sign-in and the API know this site by one address, so the www one hands over to it.
+if (window.location.hostname === 'www.2raysremit.com') window.location.replace(window.location.href.replace('//www.', '//'));

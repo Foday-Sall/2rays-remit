@@ -67,7 +67,6 @@ export default function HomeScreen() {
             )}
           </View>
           <FadeIn delay={40}>
-            <Text style={styles.headline}>Send money home</Text>
             <View style={styles.rate}>
               <USFlag size={20} />
               <Text style={styles.rateText}>$1 = D {pricing.rate.toFixed(2)}</Text>
@@ -134,8 +133,7 @@ const styles = StyleSheet.create({
   helloLaptop: { fontSize: 18 },
   iconButton: { width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.14)', alignItems: 'center', justifyContent: 'center' },
   pressed: { opacity: 0.7 },
-  headline: { fontFamily: fonts.black, fontSize: 34, color: colors.white, marginTop: 6 },
-  rate: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10 },
+  rate: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6 },
   rateText: { fontFamily: fonts.bold, fontSize: 15, color: colors.white },
   rateTime: { fontFamily: fonts.regular, fontSize: 12, color: colors.periwinkle, marginTop: 6 },
   sendButton: { marginTop: 22, height: 60, borderRadius: 30, backgroundColor: colors.white, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },

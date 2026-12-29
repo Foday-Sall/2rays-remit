@@ -24,7 +24,6 @@ export default function Frame({ children }) {
       {menu ? <SideMenu route={route} /> : laptop && !SOLO_SCREENS.includes(route) ? (
         <View style={styles.intro}>
           <RemitLogo width={72} />
-          <Text style={styles.headline}>Send money home to The Gambia</Text>
           <Text style={styles.sub}>From the USA to Wave, Afrimoney, QMoney, APS, Yonna, banks and cash pickup.</Text>
         </View>
       ) : null}
@@ -44,6 +43,5 @@ const styles = StyleSheet.create({
   white: { backgroundColor: colors.white },
   grey: { backgroundColor: colors.bg },
   intro: { flex: 1, justifyContent: 'center', paddingHorizontal: 64, maxWidth: 620 },
-  headline: { fontFamily: fonts.black, fontSize: 44, lineHeight: 50, color: colors.ink, marginTop: 24 },
   sub: { fontFamily: fonts.regular, fontSize: 18, lineHeight: 26, color: colors.gray, marginTop: 14 },
 });

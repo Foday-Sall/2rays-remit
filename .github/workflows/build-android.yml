@@ -52,10 +52,10 @@ jobs:
       - name: Compile release APK (R8 minify + resource shrink, arm64 + armv7)
         working-directory: android
         env:
-          # repo Settings > Variables; empty keeps the built-in demo prices
-          EXPO_PUBLIC_PRICING_URL: ${{ vars.PRICING_URL || 'https://15-237-148-192.sslip.io' }}
-          EXPO_PUBLIC_API_URL: ${{ vars.PRICING_URL || 'https://15-237-148-192.sslip.io' }}
-          EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: ${{ vars.GOOGLE_WEB_CLIENT_ID }}
+          # our API, and the public id of the Google "2Rays web" client
+          EXPO_PUBLIC_PRICING_URL: https://api.2raysremit.com
+          EXPO_PUBLIC_API_URL: https://api.2raysremit.com
+          EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: 479800020992-32iag6fgfueifa150bu6l87jjft3ic69.apps.googleusercontent.com
           EXPO_PUBLIC_STRIPE_KEY: pk_test_51Uop3VCYxmHmwnhCx6KwB1QgCGTLLzVxSMYTVTKEn3OLV2xWvdAzyQcEwDBpG7JIi3X7o7IT9jPOBEecJ9CFjHQ200RZnJhjBb
         run: |
           set -o pipefail

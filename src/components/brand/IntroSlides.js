@@ -2,12 +2,13 @@
 // Each piece mounts fresh when its slide becomes active, so the entrance replays.
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
+import Svg, { Path, SvgXml } from 'react-native-svg';
 import { FadeIn } from '../ui/Motion';
 import ProviderLogo from './ProviderLogo';
 import WIcon from '../ui/Icon';
 import MetalCard from './MetalCard';
-import { card, applePay, googlePay } from '../../icons/payMarks';
+import { card, googlePay } from '../../icons/payMarks';
+import ApplePayMark from './ApplePayMark';
 import cashPickup from '../../icons/cashPickup';
 import { WALLETS } from '../../utils/providers';
 import { colors, fonts } from '../../theme';
@@ -58,9 +59,15 @@ export function WalletArt({ width }) {
   );
 }
 
+// Wide tiles, so each mark is big enough to read.
 function PayBadge({ kind }) {
-  if (kind === 'card') return <ProviderLogo xml={card} size={40} radius={12} />;
-  return <ProviderLogo xml={kind === 'apple' ? applePay : googlePay} size={40} radius={12} fit />;
+  return (
+    <View style={[styles.badge, kind === 'apple' && styles.badgeDark, kind === 'card' && styles.badgeBare]}>
+      {kind === 'card' ? <ProviderLogo xml={card} size={38} radius={11} /> : null}
+      {kind === 'apple' ? <ApplePayMark width={48} /> : null}
+      {kind === 'google' ? <SvgXml xml={googlePay} width={46} height={19} /> : null}
+    </View>
+  );
 }
 
 const METHODS = [
@@ -133,6 +140,9 @@ const styles = StyleSheet.create({
   quoteValue: { fontFamily: fonts.bold, fontSize: 20, color: colors.ink, marginTop: 2 },
   metal: { alignItems: 'center' },
   belowCard: { marginTop: 20 },
+  badge: { width: 62, height: 42, borderRadius: 10, borderWidth: 1, borderColor: colors.hairline, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' },
+  badgeBare: { borderWidth: 0 },
+  badgeDark: { backgroundColor: '#000000', borderColor: '#000000' },
   pinRow: { flexDirection: 'row', justifyContent: 'center', gap: 18, paddingVertical: 10, marginBottom: 8 },
   pinDot: { width: 18, height: 18, borderRadius: 9, backgroundColor: colors.pinFilled },
   safeRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 9 },

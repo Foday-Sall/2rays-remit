@@ -23,7 +23,18 @@ aside { position: sticky; top: 0; z-index: 2; background: var(--card); border-bo
 nav { display: flex; gap: 4px; overflow-x: auto; padding: 8px 12px; scrollbar-width: none; }
 nav button { flex: none; display: flex; align-items: center; gap: 8px; border: 0; background: none; padding: 9px 12px; border-radius: 10px; color: var(--soft); cursor: pointer; font-weight: 600; white-space: nowrap; }
 nav button[aria-current="page"] { background: #eef1fb; color: var(--ink); }
-nav svg { width: 18px; height: 18px; }
+.ico { display: flex; --a: #6b759a; --b: #a4acc8; --c: #d7dbea; }
+.ico svg { width: 26px; height: 26px; overflow: visible; }
+.ico svg * { transition: fill .3s; }
+.ico .go { transform-box: view-box; transform-origin: 16px 16px; }
+nav button[aria-current="page"] .ico { --a: #0e2392; --b: #1434cb; --c: #b9c6ff; }
+nav button[aria-current="page"] .go { animation: hop .45s cubic-bezier(.2,0,0,1); }
+nav button[aria-current="page"] .send .go { animation: fly .55s cubic-bezier(.2,0,0,1); }
+nav button[aria-current="page"] .rates .go { animation: flip .55s cubic-bezier(.3,1.1,.5,1); }
+@keyframes hop { from { transform: translateY(4px) scale(.85); } }
+@keyframes fly { from { transform: translate(-10px, 8px) scale(.7); opacity: 0; } }
+@keyframes flip { from { transform: rotateY(180deg); } }
+@media (prefers-reduced-motion: reduce) { nav * { animation: none !important; transition: none !important; } }
 nav .count { background: var(--red); color: #fff; border-radius: 99px; font-size: 11px; padding: 0 6px; }
 .who { display: none; }
 main { flex: 1; min-width: 0; padding: 16px; }

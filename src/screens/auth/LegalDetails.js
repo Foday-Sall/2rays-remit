@@ -1,11 +1,12 @@
 // Asked once after Apple or Google: the name and birth date exactly as on the person's ID.
-import React, { useRef, useState } from 'react';
-import { View, Text, TextInput, StyleSheet, ScrollView, KeyboardAvoidingView, Platform, Alert, Pressable } from 'react-native';
+import React, { useState } from 'react';
+import { View, Text, TextInput, StyleSheet, ScrollView, KeyboardAvoidingView, Platform, Alert, Pressable, Modal } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation, useRoute, useIsFocused } from '@react-navigation/native';
 import { FadeIn, useResponsive } from '../../components/ui/Motion';
 import PrimaryButton from '../../components/ui/PrimaryButton';
+import CalendarCard from '../../components/ui/CalendarCard';
 import WIcon from '../../components/ui/Icon';
 import BrandScene, { useScene } from '../../components/brand/BrandScene';
 import { USFlag, GambiaFlag } from '../../components/brand/Flags';
@@ -44,23 +45,21 @@ export default function LegalDetails() {
   const [given = '', ...rest] = name === 'Demo User' ? [] : name.split(' ');
   const [first, setFirst] = useState(given);
   const [last, setLast] = useState(rest.join(' '));
-  const [month, setMonth] = useState('');
-  const [day, setDay] = useState('');
-  const [year, setYear] = useState('');
+  const [picked, setPicked] = useState(null);
+  const [calendar, setCalendar] = useState(null); // the date the open calendar shows
+  const [chosen, setChosen] = useState(false); // nobody confirms a date they never touched
   const [busy, setBusy] = useState(false);
   const [agreed, setAgreed] = useState(false);
-  const dayRef = useRef(null);
-  const yearRef = useRef(null);
 
-  const date = birthDate(month, day, year);
+  const date = picked ? birthDate(String(picked.getMonth() + 1), String(picked.getDate()), String(picked.getFullYear())) : null;
   const tooYoung = !!date && ageOn(date) < 18;
-  const badDate = year.length === 4 && !date;
   const ready = !!first.trim() && !!last.trim() && !!date && !tooYoung && agreed;
 
-  const digits = (set, next) => (text) => {
-    const clean = text.replace(/\D/g, '');
-    set(clean);
-    if (next && clean.length === 2) next.current?.focus();
+  // Nobody under 18 can send, so the calendar starts at the latest birth date that is allowed.
+  const openCalendar = () => {
+    const now = new Date();
+    setChosen(!!picked);
+    setCalendar(picked || new Date(now.getFullYear() - 18, now.getMonth(), now.getDate()));
   };
 
   const submit = async () => {
@@ -105,13 +104,13 @@ export default function LegalDetails() {
           </FadeIn>
           <FadeIn delay={400}>
             <Text style={[styles.section, short && { marginTop: 12, marginBottom: 6 }, { fontSize: 16 * ui }]}>Date of birth</Text>
-            <View style={styles.dateRow}>
-              <Field label="Month" style={styles.part} value={month} onChangeText={digits(setMonth, dayRef)} placeholder="MM" keyboardType="number-pad" maxLength={2} />
-              <Field label="Day" style={styles.part} inputRef={dayRef} value={day} onChangeText={digits(setDay, yearRef)} placeholder="DD" keyboardType="number-pad" maxLength={2} />
-              <Field label="Year" style={styles.year} inputRef={yearRef} value={year} onChangeText={digits(setYear)} placeholder="YYYY" keyboardType="number-pad" maxLength={4} />
-            </View>
+            <Pressable style={[styles.input, styles.dateField, { height: 56 * ui }]} onPress={openCalendar} accessibilityRole="button" accessibilityLabel="Date of birth">
+              <Text style={[styles.dateText, { fontSize: 17 * ui }, !picked && styles.dateEmpty]}>
+                {picked ? picked.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : 'Choose your birth date'}
+              </Text>
+            </Pressable>
             <Text style={styles.error} accessibilityLiveRegion="polite">
-              {tooYoung ? 'You must be 18 or older to send money.' : badDate ? 'That date does not exist.' : ' '}
+              {tooYoung ? 'You must be 18 or older to send money.' : ' '}
             </Text>
           </FadeIn>
           <View style={isTablet ? styles.gap : styles.spacer} />
@@ -127,6 +126,17 @@ export default function LegalDetails() {
           <PrimaryButton label={busy ? 'Saving...' : 'Continue'} onPress={submit} disabled={!ready || busy} />
         </ScrollView>
       </KeyboardAvoidingView>
+      <Modal visible={!!calendar} transparent animationType="fade" onRequestClose={() => setCalendar(null)}>
+        <View style={styles.dim}>
+          <Pressable style={StyleSheet.absoluteFill} onPress={() => setCalendar(null)} accessibilityLabel="Close calendar" />
+          {calendar ? (
+            <View style={styles.sheet}>
+              <CalendarCard defaultDate={calendar} startWithPicker={!picked} max={new Date()} onChange={(d) => { setCalendar(d); setChosen(true); }} />
+              <PrimaryButton label="Use this date" disabled={!chosen} onPress={() => { setPicked(calendar); setCalendar(null); }} />
+            </View>
+          ) : null}
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -146,10 +156,12 @@ const styles = StyleSheet.create({
   label: { fontFamily: fonts.regular, fontSize: 13, color: colors.gray, marginBottom: 6 },
   input: { height: 56, borderRadius: 14, borderWidth: 1.5, borderColor: colors.border, paddingHorizontal: 16, fontFamily: fonts.bold, fontSize: 17, color: colors.ink },
   inputOn: { borderColor: colors.ink },
+  dateField: { justifyContent: 'center' },
+  dateText: { fontFamily: fonts.bold, fontSize: 17, color: colors.ink },
+  dateEmpty: { fontFamily: fonts.regular, color: colors.grayBlue },
+  dim: { flex: 1, backgroundColor: 'rgba(16, 25, 56, 0.45)', justifyContent: 'center', padding: 20 },
+  sheet: { width: '100%', maxWidth: 360, alignSelf: 'center', gap: 12 },
   section: { fontFamily: fonts.bold, fontSize: 16, color: colors.ink, marginTop: 26, marginBottom: 10 },
-  dateRow: { flexDirection: 'row', gap: 10 },
-  part: { flex: 1 },
-  year: { flex: 1.5 },
   error: { fontFamily: fonts.regular, fontSize: 13, color: colors.brandRed, marginTop: 8, minHeight: 18 },
   spacer: { flex: 1, minHeight: 8 },
   agree: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 14 },

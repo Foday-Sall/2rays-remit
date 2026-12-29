@@ -34,6 +34,12 @@ export default function ConfirmSend() {
   const sent = useRef(false); // a fast double-tap must never charge twice
   const total = quote?.totalUsd;
   useEffect(() => (total ? warmUpPayments(total, fmtUsd(total)) : undefined), [total]);
+  // The smallest or largest amount changed while this was open: back to choosing an amount, not a blank page.
+  const noLongerAllowed = !quote && !busy;
+  useEffect(() => {
+    if (!noLongerAllowed) return;
+    if (nav.canGoBack()) nav.goBack(); else nav.reset({ index: 0, routes: [{ name: 'Main' }] });
+  }, [noLongerAllowed, nav]);
   if (!quote) return null;
   const payoutName = wallet?.name || bank?.name || contact?.provider || '2Rays wallet';
 

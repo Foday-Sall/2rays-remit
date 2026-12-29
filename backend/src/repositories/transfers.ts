@@ -63,6 +63,17 @@ export async function setStatus(pool: Pool, id: string, status: string, payoutId
   return rowCount === 1;
 }
 
+// One payer at a time. Without this an admin could pay by hand, or refund, while a slow Waychit request is
+// still paying the same transfer. A hold ends by itself after a minute, longer than those requests can take.
+export async function holdTransfer(pool: Pool, id: string) {
+  const { rowCount } = await pool.query(
+    "update transfers set held_until = now() + interval '1 minute' where id = $1 and status = 'PAID' and (held_until is null or held_until < now())",
+    [id],
+  );
+  return rowCount === 1;
+}
+export const releaseTransfer = (pool: Pool, id: string) => pool.query("update transfers set held_until = null where id = $1", [id]);
+
 // Only a paid transfer that never went out. A receipt number can close one transfer, never two.
 export async function markSentByHand(pool: Pool, id: string, reference: string) {
   try {
@@ -82,12 +93,13 @@ export async function countPayoutTry(pool: Pool, id: string, error: string) {
   await pool.query("update transfers set payout_tries = payout_tries + 1, payout_error = left($2, 300), updated_at = now() where id = $1 and status = 'PAID'", [id, error]);
 }
 
+export const CLAIMED_AT_ONCE = 50;
 export async function claimStuck(pool: Pool, status: string, minutes: number) {
   // Taking a transfer also stamps it, so another run at the same moment skips it.
   const { rows } = await pool.query(
     `update transfers set updated_at = now() where id in (
        select id from transfers where status = $1 and updated_at < now() - make_interval(mins => $2)
-       order by updated_at limit 50 for update skip locked
+       order by updated_at limit ${CLAIMED_AT_ONCE} for update skip locked
      ) returning *`,
     [status, minutes],
   );
@@ -99,15 +111,16 @@ export async function findByClientKey(pool: Pool, userId: string, clientKey: str
   return rows[0] ? toTransfer(rows[0]) : null;
 }
 
-// Returns false when this key already made a transfer, so nothing new was created.
+// Returns null when this key already made a transfer, so nothing new was created.
 export async function createTransfer(pool: Pool, t: Pick<Transfer, "id" | "userId" | "sendCents" | "feeCents" | "totalCents" | "receiveGmd" | "rate" | "channel" | "phoneNumber" | "accountNumber" | "bankName" | "recipientName" | "clientKey">) {
-  const { rowCount } = await pool.query(
+  const { rows } = await pool.query(
     `insert into transfers (id, user_id, status, send_cents, fee_cents, total_cents, receive_gmd, rate, channel, phone_number, account_number, recipient_name, client_key, bank_name)
      values ($1, $2, 'CREATED', $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
-     on conflict (user_id, client_key) where client_key is not null do nothing`,
+     on conflict (user_id, client_key) where client_key is not null do nothing
+     returning *`,
     [t.id, t.userId, t.sendCents, t.feeCents, t.totalCents, t.receiveGmd, t.rate, t.channel, t.phoneNumber, t.accountNumber, t.recipientName, t.clientKey ?? null, t.bankName],
   );
-  return rowCount === 1;
+  return rows[0] ? toTransfer(rows[0]) : null;
 }
 
 export async function attachPaymentIntent(pool: Pool, id: string, paymentIntentId: string) {

@@ -10,6 +10,7 @@ export async function migrate(pool: Pool, dir = new URL("../../migrations/", imp
     const client = await pool.connect();
     try {
       await client.query("begin");
+      await client.query("set local statement_timeout = 0"); // a change to a big table may take long
       await client.query(await readFile(new URL(name, dir), "utf8"));
       await client.query("insert into schema_migrations (name) values ($1)", [name]);
       await client.query("commit");

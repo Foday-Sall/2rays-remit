@@ -14,6 +14,7 @@ import { WALLETS, BANK_LOGOS, ANY_BANK } from '../../utils/providers';
 import { BANKS } from '../../utils/contacts';
 import { txIconXml, isSquareIcon, isTransfer } from '../../utils/txIcons';
 import { canReceiveMoney } from '../../utils/phone';
+import { hasRealName } from '../../utils/recipients';
 import { transferStatus } from '../../services/payments';
 import StatusBadge from '../../components/transactions/StatusBadge';
 
@@ -141,7 +142,7 @@ export default function TransactionDetail() {
             </View>
             <Text style={styles.amount} numberOfLines={1} adjustsFontSizeToFit>{sign}{fmtGmd(amountGmd)}</Text>
             <Text style={styles.amountUsd}>{sign}{fmtUsd(amountUsd)}</Text>
-            <Text style={styles.title} numberOfLines={2}>{title}{phone ? ` ${phone}` : ''}</Text>
+            <Text style={styles.title} numberOfLines={2}>{title}{phone && hasRealName(recipient) ? ` ${phone}` : ''}</Text>
           </View>
 
           <View style={styles.actions}>
@@ -162,7 +163,7 @@ export default function TransactionDetail() {
             <Row label="Status">
               <StatusBadge status={status} />
             </Row>
-            <Row label="Fee" value={fmtGmd(feeGmd)} sub={usd(feeGmd)} />
+            <Row label="Fee" value={tx.feeUsd != null ? fmtUsd(Number(tx.feeUsd)) : usd(feeGmd)} sub={fmtGmd(feeGmd)} />
             <Row label="Exchange rate" value={`$1 = D ${rate.toFixed(2)}`} />
             <Row label="Date & time" value={dateText} />
             <Row label="Transaction ID" value={reference} />

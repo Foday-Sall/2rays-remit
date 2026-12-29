@@ -89,9 +89,45 @@ describe.skipIf(!url)("payouts when things go wrong", () => {
     expect(await statusOf(t.id)).toBe("REFUNDED");
   });
 
+  test("while Waychit is still paying, an admin can neither pay by hand nor refund", async () => {
+    let finish = () => {};
+    const slow = new Promise<void>((done) => { finish = done; });
+    vi.stubGlobal("fetch", async (_u: string, init: RequestInit = {}) => {
+      if (init.method !== "POST") return new Response("{}", { status: 404 });
+      await slow;
+      return new Response(JSON.stringify({ data: { id: "po_1", status: "succeeded" } }));
+    });
+    const t = await add("PAID");
+    const paying = service.send(t);
+    await vi.waitFor(async () => expect((await pool.query("select held_until from transfers")).rows[0].held_until).not.toBeNull());
+    await expect(service.sentByHand(t, "WAVE-1")).rejects.toThrow(/being sent right now/);
+    await expect(service.refundByHand(t)).rejects.toThrow(/being sent right now/);
+    expect(await service.send(t)).toBe(false);
+    finish();
+    expect(await paying).toBe(true);
+    expect(refund).not.toHaveBeenCalled();
+    expect(await statusOf(t.id)).toBe("DELIVERED");
+  });
+
+  test("a payment by hand that is refused can be tried again at once", async () => {
+    answer = () => notFound;
+    const [a, b] = [await add("PAID"), await add("PAID")];
+    await service.sentByHand(a, "WAVE-1");
+    await expect(service.sentByHand(b, "WAVE-1")).rejects.toThrow(/already used/);
+    await service.sentByHand(b, "WAVE-2");
+    expect(await statusOf(b.id)).toBe("DELIVERED");
+  });
+
+  test("a queue longer than one batch is finished in one pass", async () => {
+    answer = () => [200, { data: { id: randomUUID(), status: "succeeded" } }];
+    for (let i = 0; i < 60; i++) await add("PAID");
+    await service.retryStuck();
+    expect((await pool.query("select count(*)::int as n from transfers where status = 'DELIVERED'")).rows[0].n).toBe(60);
+  });
+
   const runPasses = async (n: number) => {
     for (let i = 0; i < n; i++) {
-      await pool.query("update transfers set updated_at = now() - interval '5 minutes'");
+      await pool.query("update transfers set updated_at = now() - interval '5 minutes', held_until = held_until - interval '5 minutes'");
       await service.retryStuck();
     }
   };

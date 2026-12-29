@@ -9,6 +9,7 @@ export default function usePinCheck({ prompt, onPass }) {
   const { state, dispatch } = useStore();
   const [pin, setPin] = useState('');
   const [error, setError] = useState(false);
+  const [note, setNote] = useState(''); // why the PIN could not be checked
   const [now, setNow] = useState(Date.now());
   const [hasFingerprint, setHasFingerprint] = useState(false);
   const alive = useRef(true); // a late answer must not pay after the person cancelled
@@ -58,7 +59,14 @@ export default function usePinCheck({ prompt, onPass }) {
     let current = true;
     (async () => {
       let ok = false;
-      try { ok = await verifyPin(pin); } catch (e) { ok = false; }
+      try {
+        ok = await verifyPin(pin);
+      } catch (e) {
+        if (e.unchecked) {
+          if (current) { hapticFailure(); setNote(e.message); setPin(''); }
+          return undefined;
+        }
+      }
       if (!ok && state.pin) ok = pin === state.pin; // only if migration to secure storage failed
       if (!current) return;
       if (ok) return pass();
@@ -76,9 +84,9 @@ export default function usePinCheck({ prompt, onPass }) {
   return {
     filled: pin.length,
     error,
-    message: locked ? `Too many tries. Try again in ${wait}` : error ? 'Wrong PIN — try again' : ' ',
+    message: locked ? `Too many tries. Try again in ${wait}` : error ? 'Wrong PIN — try again' : note || ' ',
     keypad: {
-      onDigit: (digit) => { if (!locked) setPin((value) => (value + digit).slice(0, 4)); },
+      onDigit: (digit) => { setNote(''); if (!locked) setPin((value) => (value + digit).slice(0, 4)); },
       onBackspace: () => setPin((value) => value.slice(0, -1)),
       onFingerprint: hasFingerprint && !locked ? useFingerprint : undefined,
     },

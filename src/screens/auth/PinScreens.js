@@ -85,7 +85,7 @@ export function CreatePin() {
   return (
     <PinLayout showBack>
       <PinLogo />
-      <PinEntry title="Create your 4-digit PIN" hint="Used to unlock 2Rays and confirm transfers" value={pin} setValue={setPin} />
+      <PinEntry title={profile ? 'Create your 4-digit PIN' : 'Choose a new 4-digit PIN'} hint="Used to unlock 2Rays and confirm transfers" value={pin} setValue={setPin} />
     </PinLayout>
   );
 }
@@ -107,12 +107,12 @@ export function ConfirmPin() {
           if (!String(userId).startsWith('demo-')) await saveServerPin(confirm);
           await savePin(confirm);
         } catch (e) {
-          Alert.alert('Could not save your PIN', e.message || 'Please try again.', [{ text: 'OK', onPress: () => setConfirm('') }]);
+          Alert.alert('Could not save your PIN', e.message || 'Please try again.', [{ text: 'OK', onPress: () => setConfirm('') }], { cancelable: false });
           return;
         }
         if (changeMode) {
           dispatch({ type: 'SET_PIN' });
-          Alert.alert('PIN updated', 'Your new 4-digit PIN is saved.', [{ text: 'Done', onPress: () => nav.popToTop() }]);
+          Alert.alert('PIN updated', 'Your new 4-digit PIN is saved.', [{ text: 'Done', onPress: () => nav.popToTop() }], { cancelable: false });
         } else {
           return finishSignIn({ dispatch, nav, profile, auth });
         }
@@ -121,7 +121,7 @@ export function ConfirmPin() {
     } else {
       setError(true);
       hapticFailure();
-      Alert.alert('PINs do not match', 'Both entries must be the same 4 digits.', [{ text: 'Try again', onPress: () => { setConfirm(''); setError(false); } }]);
+      Alert.alert('PINs do not match', 'Both entries must be the same 4 digits.', [{ text: 'Try again', onPress: () => { setConfirm(''); setError(false); } }], { cancelable: false });
     }
   }, [confirm, pin, profile, auth, changeMode, userId, dispatch, nav]);
   return (

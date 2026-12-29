@@ -14,7 +14,13 @@ export async function savePin(pin) {
 }
 
 export async function verifyPin(pin) {
-  if (API_URL) return (await checkServerPin(String(pin))).ok === true;
+  if (API_URL) {
+    // No connection, or a pause after wrong tries, says nothing about this PIN: it must not count as a wrong one.
+    const unchecked = (message) => Object.assign(new Error(message), { unchecked: true });
+    const res = await checkServerPin(String(pin)).catch((e) => { throw unchecked(e.message); });
+    if (res.waitSeconds) throw unchecked(`Too many tries. Try again in ${Math.ceil(res.waitSeconds / 60)} min`);
+    return res.ok === true;
+  }
   const raw = window.localStorage.getItem(DEMO_ENTRY);
   if (!raw) return false;
   const { salt, hash } = JSON.parse(raw);

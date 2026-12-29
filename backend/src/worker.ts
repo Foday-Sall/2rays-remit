@@ -1,5 +1,5 @@
 // The Cloudflare Worker: the same Express app, with Cloudflare's database, email, limits and timer.
-import { createServer } from "node:http";
+import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { httpServerHandler } from "cloudflare:node";
 import { env, waitUntil } from "cloudflare:workers";
 import type { RequestHandler } from "express";
@@ -7,7 +7,8 @@ import { createAuth } from "./auth/createAuth.ts";
 import { welcomeMessage } from "./services/emails.ts";
 import type { SendEmail } from "./services/notify.ts";
 import { env as setting } from "./config/env.ts";
-import { perQueryPool } from "./db/workerPool.ts";
+import { requestPool, withConnections } from "./db/workerPool.ts";
+import { clearOld } from "./services/clearOld.ts";
 import { logFailure, type Background } from "./services/background.ts";
 import { logger } from "./services/logger.ts";
 import { wire } from "./wire.ts";
@@ -46,9 +47,10 @@ const mail: SendEmail = async (to, message) => {
   }
 };
 
+const pool = requestPool(() => bindings.HYPERDRIVE.connectionString);
+
 // Built on first use: Workers allow no timers or signing before a request arrives.
 async function build() {
-  const pool = perQueryPool(() => bindings.HYPERDRIVE.connectionString);
   // Email sign-in stays off until Turnstile is set, or bots could send mail from your domain.
   const auth = await createAuth({ pool, background, sendMail: setting("TURNSTILE_SECRET_KEY") ? sendMail : undefined, welcome: setting("MAIL_FROM") ? (to, name) => mail(to, welcomeMessage(name)) : undefined });
   return wire(pool, auth, { background, limiter, mail: setting("MAIL_FROM") ? mail : undefined });
@@ -56,7 +58,9 @@ async function build() {
 let built: ReturnType<typeof build> | undefined;
 const start = () => (built ??= build().catch((e) => { built = undefined; throw e; }));
 
-createServer((req, res) => {
+const answer = (req: IncomingMessage, res: ServerResponse) => new Promise<void>((done) => {
+  res.once("finish", done);
+  res.once("close", done);
   start().then(
     ({ app }) => app(req, res),
     (e) => {
@@ -64,11 +68,15 @@ createServer((req, res) => {
       res.writeHead(500, { "content-type": "application/json" }).end('{"error":"Something went wrong."}');
     },
   );
-}).listen(3000);
+});
+createServer((req, res) => waitUntil(withConnections(() => answer(req, res)))).listen(3000);
 
 export default {
   fetch: httpServerHandler({ port: 3000 }).fetch,
   async scheduled() {
-    await (await start()).payouts.retryStuck();
+    await withConnections(async () => {
+      await (await start()).payouts.retryStuck();
+      if (new Date().getUTCMinutes() < 2) await clearOld(pool); // once an hour
+    });
   },
 };

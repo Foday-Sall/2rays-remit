@@ -148,4 +148,13 @@ describe.skipIf(!url)("ID checks and the admin dashboard", () => {
     const { body } = await request(api).get("/pricing").expect(200);
     expect([body.rate, body.profitPct]).toEqual([73, 0.01]);
   });
+
+  test("customers show their own totals, without unpaid or refunded money", async () => {
+    await paidTransfer();
+    await paidTransfer();
+    await pool.query("update transfers set status = 'REFUNDED' where id = $1", [await paidTransfer()]);
+    await pool.query("update transfers set status = 'CREATED' where id = $1", [await paidTransfer()]);
+    const { body } = await request(api).get("/admin/api/customers").set(boss).expect(200);
+    expect(body.map((c: any) => [c.email, c.name, Number(c.transfers), Number(c.paid_cents)])).toEqual([["awa@example.com", "Awa Jallow", 3, 10400], ["boss@example.com", null, 0, 0]]);
+  });
 });

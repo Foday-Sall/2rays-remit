@@ -43,7 +43,8 @@ export function dashboardRoutes(deps: Deps) {
         coalesce(sum(total_cents) filter (where status in ('PAID', 'PAYOUT_PENDING', 'DELIVERED') and created_at > now() - interval '30 days'), 0) as paid_cents,
         coalesce(sum(receive_gmd) filter (where status = 'DELIVERED' and created_at > now() - interval '30 days'), 0) as delivered_gmd,
         (select count(*) from kyc_submissions where status = 'pending') as ids
-      from transfers`);
+      from transfers
+      where status in ('PAID', 'PAYOUT_PENDING', 'PAYOUT_FAILED') or created_at > now() - interval '30 days'`);
     res.json(Object.fromEntries(Object.entries(rows[0]).map(([k, v]) => [k, Number(v)])));
   });
 
@@ -65,7 +66,7 @@ export function dashboardRoutes(deps: Deps) {
   router.post("/admin/api/transfers/:id/send", async (req, res) => {
     const t = await paid(req.params.id);
     await audit(res, "send", t.id);
-    await payouts.send(t);
+    if (!(await payouts.send(t))) throw new BadRequest("This transfer is being sent right now. Look again in a minute.");
     res.json({ status: (await findTransfer(pool, t.id))!.status });
   });
 
@@ -124,13 +125,17 @@ export function dashboardRoutes(deps: Deps) {
 
   router.get("/admin/api/customers", async (req, res) => {
     const { rows } = await pool.query(
-      `select u.id, u.email, p.first_name || ' ' || p.last_name as name, k.status as kyc, b.user_id is not null as blocked,
-              count(t.id) filter (where t.status not in ('CREATED', 'EXPIRED')) as transfers,
-              coalesce(sum(t.total_cents) filter (where t.status not in ('CREATED', 'EXPIRED', 'REFUNDED')), 0) as paid_cents
-       from "user" u left join user_profiles p on p.user_id = u.id left join kyc_submissions k on k.user_id = u.id
-         left join blocked_users b on b.user_id = u.id left join transfers t on t.user_id = u.id
-       where $1 = '%%' or concat_ws(' ', u.email, p.first_name, p.last_name) ilike $1
-       group by u.id, u.email, p.first_name, p.last_name, k.status, b.user_id order by u.email limit ${PAGE} offset $2`,
+      // The page of people first, then the sums for those people only.
+      `select c.*, k.status as kyc, b.user_id is not null as blocked, t.transfers, t.paid_cents
+       from (select u.id, u.email, p.first_name || ' ' || p.last_name as name
+             from "user" u left join user_profiles p on p.user_id = u.id
+             where $1 = '%%' or concat_ws(' ', u.email, p.first_name, p.last_name) ilike $1
+             order by u.email limit ${PAGE} offset $2) c
+         left join kyc_submissions k on k.user_id = c.id left join blocked_users b on b.user_id = c.id
+         cross join lateral (
+           select count(*) as transfers, coalesce(sum(total_cents) filter (where status <> 'REFUNDED'), 0) as paid_cents
+           from transfers where user_id = c.id and status not in ('CREATED', 'EXPIRED')) t
+       order by c.email`,
       [like(req.query.q), offset(req.query.page)],
     );
     res.json(rows);

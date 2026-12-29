@@ -2,11 +2,12 @@ import { authClient } from './authClient';
 import { fetchJson } from './fetchJson';
 import { API_URL } from './config';
 import { deviceHeaders } from './device';
+import { signedOut } from './session';
 
 // 'omit' because the docs warn 'include' fights the Cookie header we set by hand.
 export async function api(path, { method = 'GET', body, headers = {}, timeoutMs } = {}) {
   const cookie = await authClient.getCookie();
-  return fetchJson(
+  const res = await fetchJson(
     `${API_URL}${path}`,
     {
       method,
@@ -16,4 +17,6 @@ export async function api(path, { method = 'GET', body, headers = {}, timeoutMs 
     },
     { retries: method === 'GET' ? 1 : 0, timeoutMs }, // a retried POST could charge twice
   );
+  if (res.status === 401) signedOut();
+  return res;
 }

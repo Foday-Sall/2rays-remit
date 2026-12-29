@@ -27,6 +27,7 @@ export default function History() {
     <Page edges={['top', 'right', 'bottom', 'left']} bg={colors.bg}>
       <ScreenHeader title="Activity" style={styles.header} />
       <FadeIn style={{ flex: 1 }}><ScrollView contentContainerStyle={styles.scroll}>
+        {groups.length ? null : <Text style={styles.empty}>No transfers yet. The ones you send will be listed here.</Text>}
         {groups.map((g) => (
           <View key={g.label} style={styles.group}>
             <Text style={styles.groupLabel}>{g.label}</Text>
@@ -46,6 +47,7 @@ export default function History() {
 }
 
 const styles = StyleSheet.create({
+  empty: { fontFamily: fonts.regular, color: colors.gray, fontSize: 16, lineHeight: 24, textAlign: 'center', paddingTop: 48 },
   safe: { flex: 1, backgroundColor: colors.bg },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, marginTop: 10, marginBottom: 8 },
   back: { marginRight: 12 },

@@ -1,4 +1,5 @@
 import React from 'react';
+import { Alert } from 'react-native';
 import { NavigationContainer, DefaultTheme } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
@@ -23,6 +24,8 @@ import Devices from './screens/account/Devices';
 import Legal from './screens/account/Legal';
 import { colors } from './theme';
 import { signInPending } from './services/socialSignIn';
+import { onSignedOut } from './services/session';
+import { useStore } from './store';
 import linking from './platform/linking';
 import { navRef, routeChanged } from './platform/route';
 
@@ -42,6 +45,17 @@ const navTheme = {
 export default function Nav() {
   // Coming back from Google or Apple on the web lands on the sign-in screen to finish.
   const [start] = React.useState(() => (signInPending() ? 'Register' : 'Splash'));
+  const { state, dispatch } = useStore();
+  const signedIn = state.registered && !String(state.auth?.userId).startsWith('demo-');
+  React.useEffect(() => {
+    if (!signedIn) return undefined;
+    return onSignedOut(() => {
+      onSignedOut(null); // several calls can be refused at once; say it once
+      dispatch({ type: 'LOGOUT' });
+      navRef.reset({ index: 0, routes: [{ name: 'Register' }] });
+      Alert.alert('Please sign in again', 'You have been away for a while. Your PIN and transfers are safe and come back when you sign in.');
+    });
+  }, [signedIn, dispatch]);
   return (
     <NavigationContainer ref={navRef} onReady={routeChanged} onStateChange={routeChanged} theme={navTheme} linking={linking} documentTitle={{ formatter: () => '2Rays Remit' }}>
       <Stack.Navigator initialRouteName={start} screenOptions={{ headerShown: false, animation: 'fade_from_bottom', animationDuration: 300 }}>

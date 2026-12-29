@@ -18,7 +18,8 @@ import { BANK_LOGOS } from '../../utils/providers';
 import { hasRealName } from '../../utils/recipients';
 
 const SENDING_MS = 1800;
-const CHECK_EVERY = 5000;
+const CHECK_FIRST = 4000; // then a little longer each time, up to
+const CHECK_SLOWEST = 30000;
 const GREEN = '#17914E';
 const RED = '#C2410C';
 
@@ -66,8 +67,18 @@ export default function Sending() {
   // "Arrived" is only ever shown when our server says the money was delivered.
   useEffect(() => {
     if (!paymentsAreLive || !transferId || status !== 'On its way') return undefined;
-    const timer = setInterval(() => transferStatus(transferId).then((now) => now && setStatus(now.label)).catch(() => {}), CHECK_EVERY);
-    return () => clearInterval(timer);
+    let timer;
+    let open = true;
+    const check = (wait) => {
+      timer = setTimeout(async () => {
+        const now = await transferStatus(transferId).catch(() => null);
+        if (!open) return;
+        if (now) setStatus(now.label);
+        check(Math.min(wait * 1.3, CHECK_SLOWEST));
+      }, wait);
+    };
+    check(CHECK_FIRST);
+    return () => { open = false; clearTimeout(timer); };
   }, [transferId, status]);
   if (lost) return null;
 

@@ -43,14 +43,14 @@ export const transferRoutes = (deps: Deps) => {
       const bank = checkRecipient(b);
       const quote = makeQuote(b.sendUsd, await currentPricing(pool));
       const id = randomUUID();
-      const created = await createTransfer(pool, {
+      const made = await createTransfer(pool, {
         id, userId, ...quote, channel: b.channel, clientKey,
         phoneNumber: bank ? null : b.phoneNumber ?? null, accountNumber: bank ? b.accountNumber ?? null : null, bankName: bank ? b.bankName ?? null : null,
         // A contact saved without a name arrives as its number, which is not a name to give Waychit.
         recipientName: /\p{L}/u.test(b.recipientName ?? "") ? b.recipientName!.slice(0, 100) : null,
       });
-      if (!created) return void res.json(publicTransfer((await findByClientKey(pool, userId, clientKey!))!));
-      res.status(201).json(publicTransfer((await findTransfer(pool, id))!));
+      if (!made) return void res.json(publicTransfer((await findByClientKey(pool, userId, clientKey!))!));
+      res.status(201).json(publicTransfer(made));
     })
     // Called from the app's Stripe sheet confirm step; returns the client secret the sheet confirms with.
     .post("/transfers/:id/payment-intent", moneyLimiter, verified, async (req, res) => {

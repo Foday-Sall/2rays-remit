@@ -67,7 +67,7 @@ Restart=always
 [Install]
 WantedBy=multi-user.target
 EOF
-printf '%s {\n\treverse_proxy 127.0.0.1:3000\n}\n' "$DOMAIN" > /etc/caddy/Caddyfile
+printf '%s {\n\tencode zstd gzip\n\treverse_proxy 127.0.0.1:3000\n}\n' "$DOMAIN" > /etc/caddy/Caddyfile
 systemctl daemon-reload
 systemctl enable -q 2rays caddy
 systemctl restart 2rays caddy

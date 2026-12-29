@@ -8,6 +8,12 @@ export const lockHolder = async (pool: Pool, userId: string): Promise<string | n
 // Remembers the device. A new one is trusted only while the account is not locked.
 // "added" is true the first time a second or later device shows up.
 export async function seeDevice(pool: Pool, userId: string, deviceId: string, name: string) {
+  // Nearly every request comes from a device seen minutes ago, so those only read.
+  const known = await pool.query(
+    "select approved from user_devices where user_id = $1 and device_id = $2 and name = $3 and last_seen > now() - interval '10 minutes'",
+    [userId, deviceId, name],
+  );
+  if (known.rows[0]) return { trusted: !!known.rows[0].approved, added: false };
   const { rows } = await pool.query(
     `insert into user_devices (user_id, device_id, name, approved)
      select $1, $2, $3, not exists (select 1 from device_locks where user_id = $1)

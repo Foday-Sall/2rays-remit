@@ -4,6 +4,7 @@ import { View, Text, StyleSheet, Pressable, ScrollView, RefreshControl } from 'r
 import { StatusBar } from 'expo-status-bar';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import HomeWide from './HomeWide';
 import TransactionRow from '../../components/transactions/TransactionRow';
 import ProviderLogo from '../../components/brand/ProviderLogo';
 import WIcon from '../../components/ui/Icon';
@@ -24,9 +25,7 @@ export default function HomeScreen() {
   const { width } = useResponsive();
   const recent = state.txs.slice(0, HOME_TX_LIMIT);
   const firstName = (state.profile?.name || '').split(' ')[0];
-  // On a laptop: sending on the left, recent transfers beside it.
-  const split = width >= 760;
-  const gutter = { paddingHorizontal: split ? 28 : Math.max(24, (width - MAX_CONTENT_WIDTH) / 2) };
+  const gutter = { paddingHorizontal: Math.max(24, (width - MAX_CONTENT_WIDTH) / 2) };
   const send = () => nav.navigate('SendMoney');
   const { pricing, updatedAt, status } = useLivePricing();
   const [refreshing, setRefreshing] = React.useState(false);
@@ -41,27 +40,30 @@ export default function HomeScreen() {
     }, [loadHistory])
   );
 
+  // A laptop browser has its own layout. Phones and tablets keep the one below.
+  if (width >= 760) {
+    return <HomeWide firstName={firstName} rate={pricing.rate} updated={updatedAt ? `Updated ${timeLabel(updatedAt)}` : ''} txs={state.txs} nav={nav} />;
+  }
+
   return (
-    <SafeAreaView edges={['top', 'left', 'right']} style={[styles.safe, split && styles.safeSplit]}>
+    <SafeAreaView edges={['top', 'left', 'right']} style={styles.safe}>
       <ScrollView
-        contentContainerStyle={[styles.scroll, split && styles.split]}
+        contentContainerStyle={styles.scroll}
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.white} colors={[colors.blue]} />}
       >
-        <View style={[styles.hero, gutter, split && styles.heroSplit]}>
+        <View style={[styles.hero, gutter]}>
           <View style={styles.bar}>
             <View style={styles.brand}>
-              {split ? null : <RemitLogo width={40} onDark />}
+              <RemitLogo width={40} onDark />
               <View>
-                {split ? null : <Text style={styles.brandName}>2Rays Remit</Text>}
+                <Text style={styles.brandName}>2Rays Remit</Text>
                 <Text style={styles.hello}>{firstName ? `Hi ${firstName}` : 'Welcome'}</Text>
               </View>
             </View>
-            {split ? null : (
-              <Pressable onPress={() => nav.navigate('Settings')} style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel="Settings">
-                <WIcon name="settings" size={24} color={colors.white} />
-              </Pressable>
-            )}
+            <Pressable onPress={() => nav.navigate('Settings')} style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel="Settings">
+              <WIcon name="settings" size={24} color={colors.white} />
+            </Pressable>
           </View>
           <FadeIn delay={40}>
             <Text style={styles.headline}>Send money home</Text>
@@ -80,7 +82,7 @@ export default function HomeScreen() {
           </FadeIn>
         </View>
 
-        <View style={[styles.body, gutter, split && styles.bodySplit]}>
+        <View style={[styles.body, gutter]}>
           <FadeIn delay={200}>
             <Text style={styles.label}>They can receive on</Text>
             <View style={styles.wallets}>
@@ -122,10 +124,6 @@ export default function HomeScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.blue },
-  safeSplit: { backgroundColor: colors.white },
-  split: { flexDirection: 'row', alignItems: 'flex-start', padding: 24 },
-  heroSplit: { flex: 1, borderRadius: 28 },
-  bodySplit: { flex: 1, paddingTop: 0 },
   scroll: { flexGrow: 1, backgroundColor: colors.white },
   hero: { backgroundColor: colors.blue, paddingBottom: 28, borderBottomLeftRadius: 32, borderBottomRightRadius: 32 },
   bar: { height: 68, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },

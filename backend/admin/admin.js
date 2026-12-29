@@ -280,11 +280,25 @@ function drawNav() {
   const now = `${state.view}:${state.summary.ids}:${state.summary.waiting}`;
   if (now === drawnNav) return;
   drawnNav = now;
-  $('nav').replaceChildren(...Object.entries(VIEWS).map(([key, [label]]) => {
+  $('nav').replaceChildren(...Object.entries(VIEWS).flatMap(([key, [label]]) => {
     const count = key === 'ids' ? state.summary.ids : key === 'transfers' ? state.summary.waiting : 0;
-    return el('button', { type: 'button', 'aria-current': state.view === key ? 'page' : 'false', onclick: () => show(key) }, icon(key), label, count ? el('span', { className: 'count' }, String(count)) : null);
+    const pill = count ? el('span', { className: key === 'ids' ? 'count blue' : 'count' }, String(count), el('span', { className: 'word' }, key === 'ids' ? ' new' : ' waiting')) : null;
+    const item = el('button', { type: 'button', 'aria-current': state.view === key ? 'page' : 'false', onclick: () => show(key) }, icon(key), label, pill);
+    return key === 'send' ? [el('div', { className: 'group' }, 'Manage'), item] : [item];
   }));
 }
+
+// The drawer on phones. While it is open the page behind it cannot be tapped or tabbed to.
+function drawer(open) {
+  $('app').classList.toggle('open', open);
+  $('scrim').hidden = !open;
+  $('content').inert = open;
+  $('menu').setAttribute('aria-expanded', String(open));
+}
+$('menu').addEventListener('click', () => { drawer(true); $('nav').querySelector('[aria-current="page"]')?.focus(); });
+$('scrim').addEventListener('click', () => drawer(false));
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('app').classList.contains('open')) { drawer(false); $('menu').focus(); } });
+addEventListener('resize', () => { if (innerWidth >= 900) drawer(false); });
 
 let drawing = 0;
 async function render() {
@@ -302,10 +316,12 @@ async function render() {
 function show(view, set = {}) {
   Object.assign(state, { view, page: 1, q: '', status: '' }, set);
   location.hash = view;
+  drawer(false);
   render();
 }
 
 function showSignIn(note) {
+  drawer(false);
   $('app').hidden = true;
   $('dialog').open && $('dialog').close();
   $('signin').hidden = false;

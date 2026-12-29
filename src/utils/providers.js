@@ -12,7 +12,6 @@ import orabank from '../../assets/icons/orabank';
 import accessbank from '../../assets/icons/accessbank';
 import megabank from '../../assets/icons/megabank';
 import bankIcon from '../icons/bankIcon';
-import { Platform } from 'react-native';
 
 export const WALLETS = [
   { id: 'wave', name: 'Wave', svg: wave, tint: '#1DC8FF', note: 'Instant delivery to any Wave wallet' },
@@ -23,12 +22,12 @@ export const WALLETS = [
 ];
 
 // The bank logos we have are pale grey, which cannot be read on the web, so they are drawn in ink there.
-const clear = (xml) => (Platform.OS === 'web' ? xml.replace(/#c1c1c1/gi, '#1E2A5E').replace(/<path[^>]*stroke="@drawable[^>]*>/g, '') : xml);
+const clear = (xml) => xml.replace(/#c1c1c1/gi, '#1E2A5E').replace(/<path[^>]*stroke="@drawable[^>]*>/g, '');
 
 export const BANK_LOGOS = {
   ecobank: clear(ecobank),
   // without the part cut away here, Orabank's symbol draws as a black square
-  orabank: Platform.OS === 'web' ? clear(orabank).replace(/viewBox="[^"]+"/, 'viewBox="112 18 307 58"') : orabank,
+  orabank: clear(orabank).replace(/viewBox="[^"]+"/, 'viewBox="112 18 307 58"'),
   accessbank: clear(accessbank),
   megabank: clear(megabank),
   bank: bankIcon,

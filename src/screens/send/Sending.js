@@ -1,162 +1,149 @@
-// Sending screen: the money flies to The Gambia under the intro's sky, then the white sheet rises with the receipt.
-import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { View, Text, StyleSheet, BackHandler, Animated, Easing, ScrollView } from 'react-native';
+// Sending: a circle that turns into a tick, where the money is (Paid, Sending, Arrived), then the receipt.
+import React, { useCallback, useEffect, useState } from 'react';
+import { View, Text, StyleSheet, ScrollView, BackHandler } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation, useRoute, useFocusEffect } from '@react-navigation/native';
-import BrandScene, { useScene } from '../../components/brand/BrandScene';
-import MoneyFlight from '../../components/send/MoneyFlight';
+import SendMark from '../../components/send/SendMark';
+import ProviderLogo from '../../components/brand/ProviderLogo';
 import WIcon from '../../components/ui/Icon';
 import PrimaryButton from '../../components/ui/PrimaryButton';
-import RollingNumber from '../../components/ui/RollingNumber';
-import SuccessBurst from '../../components/ui/SuccessBurst';
 import { FadeIn, useReduceMotion } from '../../components/ui/Motion';
 import { paymentsAreLive } from '../../services/payments';
+import { transferStatus } from '../../services/transfers';
 import { colors, fonts } from '../../theme';
-import { success as hapticSuccess, tap } from '../../utils/haptics';
+import { success as hapticSuccess } from '../../utils/haptics';
 import { fmtGmd, fmtUsd } from '../../utils/format';
+import { BANK_LOGOS } from '../../utils/providers';
 import { hasRealName } from '../../utils/recipients';
 
-const HALF_WAY = 1900;
-const LANDED = 4200;
+const SENDING_MS = 1800;
+const CHECK_EVERY = 5000;
+const GREEN = '#17914E';
+const RED = '#C2410C';
 
-function Pulse({ children }) {
-  const still = useReduceMotion();
-  const beat = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    if (still) return undefined;
-    const loop = Animated.loop(Animated.timing(beat, { toValue: 1, duration: 1100, easing: Easing.out(Easing.quad), useNativeDriver: true }));
-    loop.start();
-    return () => loop.stop();
-  }, [still, beat]);
+function Step({ title, state, last }) {
   return (
-    <>
-      <Animated.View style={[styles.pulse, { opacity: beat.interpolate({ inputRange: [0, 1], outputRange: [0.7, 0] }), transform: [{ scale: beat.interpolate({ inputRange: [0, 1], outputRange: [0.6, 2] }) }] }]} />
-      {children}
-    </>
-  );
-}
-
-function Step({ title, state, size }) {
-  return (
-    <View style={styles.step} accessible accessibilityLabel={`${title}, ${state === 'done' ? 'done' : state === 'active' ? 'in progress' : 'waiting'}`}>
-      <View style={styles.stepIcon}>
-        {state === 'done' ? <FadeIn><WIcon name="checkcircle" size={24} color="#62DDFB" /></FadeIn>
-          : state === 'active' ? <Pulse><View style={styles.dot} /></Pulse>
-            : <View style={[styles.dot, styles.dotWait]} />}
+    <View style={[styles.step, !last && styles.grow]} accessibilityLabel={`${title}, ${state === 'done' ? 'done' : state === 'now' ? 'in progress' : 'waiting'}`}>
+      <View style={styles.stepTop}>
+        <View style={[styles.dot, state === 'done' && styles.dotDone, state === 'now' && styles.dotNow]}>
+          {state === 'done' ? <WIcon name="checkcircle" size={22} color={GREEN} /> : null}
+        </View>
+        {last ? null : <View style={[styles.bar, state === 'done' && styles.barDone]} />}
       </View>
-      <Text style={[styles.stepTitle, { fontSize: size }, state === 'wait' && styles.stepWait]} numberOfLines={1}>{title}</Text>
+      <Text style={[styles.stepTitle, state === 'wait' && styles.stepWait]}>{title}</Text>
     </View>
   );
 }
 
 export default function Sending() {
   const nav = useNavigation();
-  const { contact, quote, payoutName, reference } = useRoute().params || {};
-  const { width, height, unit, under, sentSheet } = useScene();
-  const { bottom } = useSafeAreaInsets();
+  const { contact, wallet, bank, quote, payoutName, reference, transferId } = useRoute().params || {};
   const still = useReduceMotion();
-  const [step, setStep] = useState(1); // 1 paid, 2 with the wallet, 3 done
-  const done = step >= 3;
-  const k = Math.min(unit, 1.45);
-  const short = height < 700;
-  const who = hasRealName(contact.name) ? contact.name.split(' ')[0] : contact.name;
-  const wide = Math.min(width - 48, 460 * (k > 1.2 ? 1.2 : 1));
+  const { top, bottom } = useSafeAreaInsets();
+  const [sent, setSent] = useState(false);
+  const [status, setStatus] = useState('On its way');
+  const lost = !quote || !contact; // the page was opened or refreshed without a transfer
   const goHome = useCallback(() => nav.reset({ index: 0, routes: [{ name: 'Main' }] }), [nav]);
 
-  // The money is already on its way: Android back must not return to the review
-  // screen. It is ignored while sending and goes Home once the transfer is done.
+  // The money is already on its way: Android back must not return to the review screen.
   useFocusEffect(
     useCallback(() => {
       const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-        if (done) goHome();
+        if (sent) goHome();
         return true;
       });
       return () => sub.remove();
-    }, [done, goHome])
+    }, [sent, goHome])
   );
 
   useEffect(() => {
-    const timers = [setTimeout(() => { setStep(2); tap(); }, HALF_WAY), setTimeout(() => { setStep(3); hapticSuccess(); }, LANDED)];
-    return () => timers.forEach(clearTimeout);
-  }, []);
+    if (lost) { goHome(); return undefined; }
+    const timer = setTimeout(() => { setSent(true); hapticSuccess(); }, still ? 0 : SENDING_MS);
+    return () => clearTimeout(timer);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // With a live backend the wallet confirms later, so the app must not claim it arrived.
-  const lastStep = paymentsAreLive ? `On its way to ${who}` : `Delivered to ${who}`;
+  // "Arrived" is only ever shown when our server says the money was delivered.
+  useEffect(() => {
+    if (!paymentsAreLive || !transferId || status !== 'On its way') return undefined;
+    const timer = setInterval(() => transferStatus(transferId).then((now) => now && setStatus(now.label)).catch(() => {}), CHECK_EVERY);
+    return () => clearInterval(timer);
+  }, [transferId, status]);
+  if (lost) return null;
+
+  const failed = status === 'Refund on the way' || status === 'Refunded';
+  const arrived = sent && (paymentsAreLive ? status === 'Completed' : true);
+  // a phone number stays on one line
+  const who = hasRealName(contact.name) ? contact.name.split(' ')[0] : contact.name.replace(/ /g, '\u00a0');
+  const xml = wallet?.svg || (bank && BANK_LOGOS[bank.svg]);
+  const title = failed ? 'We could not deliver it' : sent ? fmtGmd(quote.receiveGmd) : 'Sending';
+  const under = failed ? (status === 'Refunded' ? 'Your money has been refunded.' : 'Your money is being refunded.') : `${sent ? (arrived ? 'sent to' : 'on its way to') : 'to'} ${who}`;
   const receipt = [
     ['You sent', fmtUsd(quote.sendUsd)],
     ['Fee', fmtUsd(quote.feeUsd)],
     ['You paid', fmtUsd(quote.totalUsd)],
-    [paymentsAreLive ? 'Going to' : 'Received in', payoutName],
     ...(reference ? [['Reference', reference]] : []),
   ];
 
   return (
-    <View style={styles.wrap}>
-      <StatusBar style="light" />
-      <BrandScene from="sending" to="sent" play={done} sway ms={720} />
-      {!done ? (
-        <View style={[styles.stage, { paddingTop: under + 20 * unit, paddingBottom: bottom + 24 }]}>
-          <FadeIn delay={still ? 0 : 120}><MoneyFlight width={Math.min(wide, height * 0.5)} ms={LANDED} /></FadeIn>
-          <FadeIn delay={200} style={styles.middle}>
-            <Text style={[styles.sending, { fontSize: 18 * k }]}>Sending</Text>
-            <RollingNumber text={fmtGmd(quote.receiveGmd)} size={(short ? 38 : 46) * k} maxWidth={wide} color={colors.white} />
-            <Text style={[styles.to, { fontSize: 16 * k }]} numberOfLines={1}>to {contact.name}</Text>
-          </FadeIn>
-          <View style={[styles.steps, { gap: (short ? 12 : 18) * k }]}>
-            <Step size={16 * k} title={`${fmtUsd(quote.totalUsd)} payment received`} state="done" />
-            <Step size={16 * k} title={`Sending to ${payoutName}`} state={step > 1 ? 'done' : 'active'} />
-            <Step size={16 * k} title={lastStep} state={step > 1 ? 'active' : 'wait'} />
-          </View>
+    <ScrollView style={styles.page} contentContainerStyle={[styles.scroll, { paddingTop: top + 32, paddingBottom: bottom + 24 }]} showsVerticalScrollIndicator={false}>
+      <StatusBar style="dark" />
+      <View style={styles.column}>
+        <View style={styles.mark}><SendMark state={failed ? 'failed' : sent ? 'done' : 'busy'} color={failed ? RED : sent ? GREEN : colors.blue} /></View>
+        <View accessibilityLiveRegion="polite">
+          <Text style={styles.title} accessibilityRole="header">{title}</Text>
+          <Text style={styles.note}>{under}</Text>
         </View>
-      ) : (
-        <>
-          <View style={[styles.hero, { top: under, height: sentSheet - under - 24 * unit }]}>
-            <SuccessBurst size={(short ? 46 : 64) * k} delay={40} />
-            <FadeIn delay={180} style={styles.middle}>
-              <RollingNumber text={fmtGmd(quote.receiveGmd)} size={(short ? 28 : 36) * k} maxWidth={wide} color={colors.white} label={`${fmtGmd(quote.receiveGmd)} sent`} />
-              <Text style={[styles.to, { fontSize: 16 * k }]} numberOfLines={1}>{paymentsAreLive ? 'on its way to' : 'sent to'} {contact.name}</Text>
+        <View style={styles.to}>
+          {xml ? <ProviderLogo xml={xml} size={72} radius={18} fit={!!bank || !!wallet?.fit} /> : null}
+          <Text style={styles.toText} numberOfLines={1}>{payoutName}</Text>
+        </View>
+
+        {failed ? null : (
+          <View style={styles.steps}>
+            <Step title="Paid" state="done" />
+            <Step title="Sending" state={sent ? 'done' : 'now'} />
+            <Step title="Arrived" state={arrived ? 'done' : sent ? 'now' : 'wait'} last />
+          </View>
+        )}
+
+        <View style={styles.receipt}>
+          {receipt.map(([label, value], i) => (
+            <FadeIn key={label} delay={150 + i * 50} style={[styles.row, i > 0 && styles.line]}>
+              <Text style={styles.label}>{label}</Text>
+              <Text style={styles.value} numberOfLines={1}>{value}</Text>
             </FadeIn>
-          </View>
-          <View style={[styles.sheet, { height: height - sentSheet, paddingBottom: bottom + 14 }]}>
-            <ScrollView style={styles.fill} contentContainerStyle={styles.receipt} showsVerticalScrollIndicator={false}>
-              {receipt.map(([label, value], i) => (
-                <FadeIn key={label} delay={400 + i * 60} style={[styles.row, i > 0 && styles.rowLine, { paddingVertical: (short ? 10 : 14) * k }]}>
-                  <Text style={[styles.rowLabel, { fontSize: 16 * k }]}>{label}</Text>
-                  <Text style={[styles.rowValue, { fontSize: 16 * k }]}>{value}</Text>
-                </FadeIn>
-              ))}
-              <FadeIn delay={900}><Text style={[styles.thanks, { fontSize: 15 * k }]}>Thank you for choosing 2Rays Remit.</Text></FadeIn>
-            </ScrollView>
-            <FadeIn delay={700}><PrimaryButton label="Done" onPress={goHome} /></FadeIn>
-          </View>
-        </>
-      )}
-    </View>
+          ))}
+        </View>
+        <PrimaryButton label="Done" onPress={goHome} />
+      </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { flex: 1, backgroundColor: colors.blue },
-  stage: { flex: 1, alignItems: 'center', justifyContent: 'space-evenly', paddingHorizontal: 24 },
-  middle: { alignItems: 'center', maxWidth: '100%' },
-  sending: { fontFamily: fonts.regular, color: 'rgba(255,255,255,0.85)' },
-  to: { fontFamily: fonts.regular, color: 'rgba(255,255,255,0.88)', marginTop: 2 },
-  steps: { alignSelf: 'center', maxWidth: '100%' },
-  step: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  stepIcon: { width: 28, height: 28, alignItems: 'center', justifyContent: 'center' },
-  pulse: { position: 'absolute', width: 14, height: 14, borderRadius: 7, backgroundColor: '#62DDFB' },
-  dot: { width: 12, height: 12, borderRadius: 6, backgroundColor: '#62DDFB' },
-  dotWait: { backgroundColor: 'rgba(255,255,255,0.3)' },
-  stepTitle: { flexShrink: 1, fontFamily: fonts.bold, color: colors.white },
-  stepWait: { color: 'rgba(255,255,255,0.6)' },
-  hero: { position: 'absolute', left: 24, right: 24, alignItems: 'center', justifyContent: 'center' },
-  sheet: { position: 'absolute', bottom: 0, width: '100%', maxWidth: 560, alignSelf: 'center', paddingHorizontal: 24 },
-  fill: { flex: 1 },
-  receipt: { paddingBottom: 14 },
-  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 16 },
-  rowLine: { borderTopWidth: 1, borderTopColor: colors.hairline },
-  rowLabel: { fontFamily: fonts.regular, color: colors.gray },
-  rowValue: { flexShrink: 1, fontFamily: fonts.bold, color: colors.ink, textAlign: 'right' },
-  thanks: { fontFamily: fonts.regular, color: colors.gray, marginTop: 16, textAlign: 'center' },
+  page: { flex: 1, backgroundColor: colors.white },
+  scroll: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: 24 },
+  column: { width: '100%', maxWidth: 420, alignSelf: 'center' },
+  mark: { alignItems: 'center', marginBottom: 24 },
+  title: { fontFamily: fonts.bold, fontSize: 26, lineHeight: 34, color: colors.ink, textAlign: 'center' },
+  note: { fontFamily: fonts.regular, fontSize: 18, lineHeight: 26, color: colors.gray, textAlign: 'center', marginTop: 4 },
+  to: { alignItems: 'center', gap: 8, marginTop: 20 },
+  toText: { fontFamily: fonts.bold, fontSize: 18, color: colors.ink },
+  steps: { flexDirection: 'row', marginTop: 32 },
+  step: {},
+  grow: { flex: 1 },
+  stepTop: { flexDirection: 'row', alignItems: 'center' },
+  dot: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: '#D5D8E0', alignItems: 'center', justifyContent: 'center' },
+  dotDone: { borderWidth: 0 },
+  dotNow: { borderColor: colors.blue, borderWidth: 6 },
+  bar: { flex: 1, height: 3, borderRadius: 2, backgroundColor: '#E4E7EF', marginHorizontal: 6 },
+  barDone: { backgroundColor: GREEN },
+  stepTitle: { fontFamily: fonts.bold, fontSize: 14, color: colors.ink, marginTop: 8 },
+  stepWait: { color: colors.gray },
+  receipt: { marginTop: 28, marginBottom: 24 },
+  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 16, paddingVertical: 13 },
+  line: { borderTopWidth: 1, borderTopColor: colors.hairline },
+  label: { fontFamily: fonts.regular, fontSize: 16, color: colors.gray },
+  value: { flexShrink: 1, fontFamily: fonts.bold, fontSize: 16, color: colors.ink, textAlign: 'right' },
 });

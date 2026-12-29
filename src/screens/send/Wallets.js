@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import SendHeader from '../../components/send/SendHeader';
 import { hasRealName } from '../../utils/recipients';
 import ContactAvatar from '../../components/transactions/ContactAvatar';
-import { View, Text, StyleSheet, TextInput, ScrollView, Pressable, KeyboardAvoidingView, Platform } from 'react-native';
+import { View, Text, StyleSheet, TextInput, ScrollView, KeyboardAvoidingView, Platform } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { Page, FadeIn, PressScale, useResponsive } from '../../components/ui/Motion';
 import { SvgXml } from 'react-native-svg';
@@ -11,8 +11,7 @@ import ProviderLogo from '../../components/brand/ProviderLogo';
 import PrimaryButton from '../../components/ui/PrimaryButton';
 import bankIcon from '../../icons/bankIcon';
 import { colors, fonts } from '../../theme';
-import { WALLETS, BANK_LOGOS, ANY_BANK } from '../../utils/providers';
-import { BANKS } from '../../utils/contacts';
+import { WALLETS, ANY_BANK } from '../../utils/providers';
 import { tap } from '../../utils/haptics';
 import { maskGmPhone } from '../../utils/format';
 import { gambianLocalNumber, isValidGambianLocal, NUMBER_RULE } from '../../utils/phone';
@@ -25,13 +24,11 @@ export default function Wallets() {
   const route = useRoute();
   const contact = route.params?.contact || { name: 'New recipient', phone: '' };
   const [method, setMethod] = useState('');
-  const [bankId, setBankId] = useState('');
   const [localNumber, setLocalNumber] = useState('');
   const [accountNumber, setAccountNumber] = useState('');
   const wallet = WALLETS.find((item) => item.id === method) || null;
-  // on the web a bank send asks for the account number only
-  const anyBank = Platform.OS === 'web';
-  const bank = anyBank ? (method === 'bank' ? ANY_BANK : null) : BANKS.find((item) => item.id === bankId) || null;
+  // a bank send asks for the account number only
+  const bank = method === 'bank' ? ANY_BANK : null;
   const numberOk = Boolean(wallet) && isValidGambianLocal(localNumber);
 
   useEffect(() => {
@@ -40,7 +37,7 @@ export default function Wallets() {
 
   const canContinue = wallet
     ? isValidGambianLocal(localNumber)
-    : method === 'bank' && bank && /^\d{6,20}$/.test(accountNumber.trim());
+    : bank !== null && /^\d{6,20}$/.test(accountNumber.trim());
 
   const continueToAmount = () => {
     if (!canContinue) return;
@@ -53,7 +50,6 @@ export default function Wallets() {
   const chooseMethod = (key) => {
     tap();
     setMethod((current) => current === key ? '' : key);
-    if (key !== 'bank') setBankId('');
   };
 
   return (
@@ -103,7 +99,7 @@ export default function Wallets() {
               <SvgXml xml={bankIcon} width={48 * k} height={48 * k} />
               <View style={styles.methodText}>
                 <Text style={[styles.methodName, { fontSize: 16 * k }]}>Bank account</Text>
-                <Text style={[styles.methodSub, { fontSize: 13 * k }]} numberOfLines={1}>Ecobank, Access, Orabank, Mega</Text>
+                <Text style={[styles.methodSub, { fontSize: 13 * k }]} numberOfLines={1}>Type the account number</Text>
               </View>
               <View style={[styles.radio, method === 'bank' ? styles.radioOn : null]}>
                 {method === 'bank' ? <Text style={styles.tick}>✓</Text> : null}
@@ -133,42 +129,16 @@ export default function Wallets() {
             </View>
           ) : method === 'bank' ? (
             <View style={styles.destination}>
-              {anyBank ? null : <>
-              <Text style={styles.section}>Choose a Gambian bank</Text>
-              <View style={styles.bankList}>
-                {BANKS.map((item) => {
-                  const active = bankId === item.id;
-                  return (
-                    <Pressable
-                      key={item.id}
-                      style={({ pressed }) => [styles.bankCard, active ? styles.activeBank : null, pressed ? styles.pressed : null]}
-                      onPress={() => setBankId(item.id)}
-                      accessibilityRole="button"
-                      accessibilityLabel={`Select ${item.name}`}
-                      accessibilityState={{ selected: active }}
-                    >
-                      <ProviderLogo xml={BANK_LOGOS[item.svg]} size={40} radius={13} fit />
-                      <Text style={styles.bankName}>{item.name}</Text>
-                      {active ? <WIcon name="checkcircle" size={18} color={colors.blue} /> : null}
-                    </Pressable>
-                  );
-                })}
-              </View>
-              </>}
-              {bank ? (
-                <>
-                  <Text style={[styles.section, !anyBank && styles.accountTitle]}>{anyBank ? 'Account number' : `${bank.name} account number`}</Text>
-                  <TextInput
-                    style={styles.accountInput}
-                    value={accountNumber}
-                    onChangeText={setAccountNumber}
-                    placeholder="Enter account number"
-                    placeholderTextColor={colors.grayBlue}
-                    keyboardType="number-pad"
-                    accessibilityLabel={anyBank ? 'Bank account number' : `${bank.name} bank account number`}
-                  />
-                </>
-              ) : null}
+              <Text style={styles.section}>Account number</Text>
+              <TextInput
+                style={styles.accountInput}
+                value={accountNumber}
+                onChangeText={setAccountNumber}
+                placeholder="Enter account number"
+                placeholderTextColor={colors.grayBlue}
+                keyboardType="number-pad"
+                accessibilityLabel="Bank account number"
+              />
             </View>
           ) : null}
           {API_URL ? null : <Text style={styles.note}>Transfers are estimates in this demo. No real money moves.</Text>}
@@ -199,7 +169,6 @@ const styles = StyleSheet.create({
   countryText: { fontFamily: fonts.bold, fontSize: 12, color: colors.ink },
   badNumber: { fontFamily: fonts.bold, fontSize: 13, color: colors.brandRed, marginTop: 8 },
   numberOk: { borderColor: colors.positive },
-  pressed: { opacity: 0.75 },
   methodText: { flex: 1, marginLeft: 14, marginRight: 8 },
   methodName: { fontFamily: fonts.bold, fontSize: 16, color: colors.ink },
   methodSub: { fontFamily: fonts.regular, fontSize: 13, color: colors.grayBlue, marginTop: 2 },
@@ -208,11 +177,6 @@ const styles = StyleSheet.create({
   numberRow: { height: 54, borderRadius: 16, borderWidth: 1, borderColor: colors.hairline, backgroundColor: colors.bg, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14 },
   dialCode: { fontFamily: fonts.bold, fontSize: 16, color: colors.ink, marginRight: 13 },
   numberInput: { flex: 1, fontFamily: fonts.bold, fontSize: 16, color: colors.ink, paddingVertical: 0 },
-  bankList: { gap: 8 },
-  bankCard: { minHeight: 58, flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 16, borderWidth: 1, borderColor: colors.hairline, paddingHorizontal: 10, backgroundColor: colors.white },
-  activeBank: { borderColor: colors.blue, backgroundColor: '#F3F6FF' },
-  bankName: { flex: 1, fontFamily: fonts.bold, fontSize: 16, color: colors.ink },
-  accountTitle: { marginTop: 18 },
   accountInput: { minHeight: 52, borderRadius: 16, borderWidth: 1, borderColor: colors.hairline, backgroundColor: colors.bg, paddingHorizontal: 14, fontFamily: fonts.regular, fontSize: 16, color: colors.ink },
   note: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.grayBlue, marginTop: 22, textAlign: 'center' },
   footer: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 10, backgroundColor: colors.white, borderTopWidth: 1, borderTopColor: colors.hairline },

@@ -24,11 +24,10 @@ nav .space{flex:1}
 #logo{display:block;width:34px;height:40px}
 nav a.brand{display:flex;align-items:center;gap:10px;font-size:22px;white-space:nowrap}
 nav a{color:var(--ink);text-decoration:none}
-nav a:not(.btn,.brand,.in){display:none}
-nav a.in{white-space:nowrap;padding:12px 0}
+nav a:not(.btn,.brand){display:none}
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 24px;border-radius:28px;background:var(--blue);color:#fff;text-decoration:none;transition:transform .15s,background .2s}
 nav a.btn{color:#fff;min-height:44px;white-space:nowrap}
-@media(max-width:480px){nav{gap:12px}nav .space{margin:0 -6px}nav a.brand{font-size:18px;gap:6px}nav a.in{font-size:16px}nav a.btn{padding:0 16px;font-size:16px}}
+@media(max-width:480px){nav{gap:12px}nav .space{margin:0 -6px}nav a.brand{font-size:18px;gap:6px}nav a.btn{padding:0 16px;font-size:16px}}
 @media(max-width:350px){nav{gap:8px}nav a.brand{font-size:15px}nav a.btn{padding:0 12px}}
 .btn:hover{background:var(--deep)}.btn:active{transform:scale(.97)}
 .btn.ghost{background:#fff;color:var(--blue);border:1px solid var(--line)}
@@ -95,7 +94,6 @@ footer p{color:#D6DEFF;margin:14px auto 0}
 <header><nav class="wrap" aria-label="Main">
   <a href="#top" aria-label="2Rays Remit home" class="brand"><span id="logo"></span>2Rays Remit</a><span class="space"></span>
   <a href="#how">How it works</a><a href="#why">Why 2Rays</a><a href="#faq">Questions</a>
-  <a class="in" href="https://api.2raysremit.com/login/signin">Log in</a>
   <a class="btn" href="https://api.2raysremit.com/login">Sign up</a>
 </nav></header>
 <main id="top">

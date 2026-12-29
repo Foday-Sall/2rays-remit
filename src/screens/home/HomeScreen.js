@@ -32,6 +32,8 @@ export default function HomeScreen() {
   const gutter = { paddingHorizontal: Math.max(24, (width - (laptop ? 640 : MAX_CONTENT_WIDTH)) / 2) };
   const send = () => nav.navigate('SendMoney');
   const { pricing, updatedAt, status } = useLivePricing();
+  const rateNote = status === 'cached' ? `Saved rate from ${timeLabel(updatedAt)}`
+    : status === 'failed' ? 'Could not update the rate' : status === 'loading' && !updatedAt ? 'Updating rate...' : '';
   const [refreshing, setRefreshing] = React.useState(false);
   const loadHistory = useCallback(() => fetchHistory().then((txs) => txs && dispatch({ type: 'SERVER_TXS', txs })).catch(() => {}), [dispatch]);
   const onRefresh = () => { setRefreshing(true); Promise.all([refreshPricing(), loadHistory()]).finally(() => setRefreshing(false)); };
@@ -67,12 +69,14 @@ export default function HomeScreen() {
             )}
           </View>
           <FadeIn delay={40}>
+            <Text style={styles.rateLabel}>Today's rate</Text>
             <View style={styles.rate}>
-              <USFlag size={20} />
+              <USFlag size={22} />
               <Text style={styles.rateText}>$1 = D {pricing.rate.toFixed(2)}</Text>
-              <GambiaFlag size={20} />
+              <GambiaFlag size={22} />
             </View>
-            <Text style={styles.rateTime}>{status === 'loading' ? 'Updating rate...' : status === 'cached' ? `Saved rate from ${timeLabel(updatedAt)}` : updatedAt ? `Updated ${timeLabel(updatedAt)}${laptop ? '' : ' · pull down to refresh'}` : ''}</Text>
+            {/* only said when the number above may not be today's */}
+            {rateNote ? <Text style={styles.rateTime}>{rateNote}</Text> : null}
           </FadeIn>
           <FadeIn delay={120}>
             <PressScale onPress={send} accessibilityLabel="Send money" style={styles.sendButton} scaleTo={0.97}>
@@ -134,7 +138,8 @@ const styles = StyleSheet.create({
   iconButton: { width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.14)', alignItems: 'center', justifyContent: 'center' },
   pressed: { opacity: 0.7 },
   rate: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6 },
-  rateText: { fontFamily: fonts.bold, fontSize: 15, color: colors.white },
+  rateLabel: { fontFamily: fonts.regular, fontSize: 15, color: colors.periwinkle, marginTop: 8 },
+  rateText: { fontFamily: fonts.black, fontSize: 28, color: colors.white },
   rateTime: { fontFamily: fonts.regular, fontSize: 12, color: colors.periwinkle, marginTop: 6 },
   sendButton: { marginTop: 22, height: 60, borderRadius: 30, backgroundColor: colors.white, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
   sendText: { fontFamily: fonts.bold, fontSize: 18, color: colors.blue },

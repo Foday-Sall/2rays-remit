@@ -1,0 +1,22 @@
+{
+  "Splash": "login",
+  "Welcome": "login/welcome",
+  "Register": "login/signin",
+  "LegalDetails": "login/details",
+  "EnterPin": "login/pin",
+  "CreatePin": "login/create-pin",
+  "ConfirmPin": "login/confirm-pin",
+  "Unlock": "login/unlock",
+  "Main": "app",
+  "SendMoney": "app/send",
+  "Wallets": "app/send/wallet",
+  "Amount": "app/send/amount",
+  "ConfirmSend": "app/send/confirm",
+  "Sending": "app/send/status",
+  "Bank": "app/bank",
+  "History": "app/history",
+  "TransactionDetail": "app/history/receipt",
+  "Settings": "app/settings",
+  "Devices": "app/settings/devices",
+  "Legal": "legal"
+}

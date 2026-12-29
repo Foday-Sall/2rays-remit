@@ -56,7 +56,8 @@ const html = hasVideo ? page
   .replace('<section id="try">', () => section + '<section id="try">')
   .replace('<a class="btn ghost" href="#how">How it works</a>', '<a class="btn ghost" href="#watch">Watch the video</a>') : page;
 // the web app (built into dist/login) must never be shown inside another site's frame
-const appHeaders = "/login/*\n  Content-Security-Policy: frame-ancestors 'none'\n  X-Frame-Options: DENY\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n";
+const safe = "\n  Content-Security-Policy: frame-ancestors 'none'\n  X-Frame-Options: DENY\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n";
+const appHeaders = ['/login', '/login/*', '/app', '/app/*', '/legal'].map((p) => p + safe).join('');
 fs.writeFileSync(here('dist/_headers'), ['/fonts/*', '/app.*', '/login/_expo/*', '/login/assets/*'].map((p) => `${p}\n  Cache-Control: public, max-age=31536000, immutable\n`).join('') + appHeaders);
 // the logo without its wordmark, which is unreadable at tab size
 const mark = fs.readFileSync(here('../src/icons/remitLogo.js'), 'utf8').match(/<path id="(arch|swoosh)"[^>]*\/>/g).join('');

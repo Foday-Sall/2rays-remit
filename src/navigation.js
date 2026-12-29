@@ -22,6 +22,7 @@ import Devices from './screens/account/Devices';
 import Legal from './screens/account/Legal';
 import { colors } from './theme';
 import { signInPending } from './services/socialSignIn';
+import linking from './platform/linking';
 
 const Stack = createNativeStackNavigator();
 // a plain fade keeps the route at the top still, so only its plane moves between send steps
@@ -40,7 +41,7 @@ export default function Nav() {
   // Coming back from Google or Apple on the web lands on the sign-in screen to finish.
   const [start] = React.useState(() => (signInPending() ? 'Register' : 'Splash'));
   return (
-    <NavigationContainer theme={navTheme}>
+    <NavigationContainer theme={navTheme} linking={linking} documentTitle={{ formatter: () => '2Rays Remit' }}>
       <Stack.Navigator initialRouteName={start} screenOptions={{ headerShown: false, animation: 'fade_from_bottom', animationDuration: 300 }}>
         <Stack.Screen name="Splash" component={Splash} />
         {/* these four share one moving background, so the page change itself must be invisible */}

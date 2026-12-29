@@ -20,22 +20,20 @@ const LOOKS = {
   Refunded: ['Refunded', '#C2410C', BACK],
 };
 
-export const inProgress = (status) => !!status && !['Completed', 'Refunded', 'Refund on the way'].includes(status);
-
-export default function StatusBadge({ status, size = 18 }) {
+export default function StatusBadge({ status }) {
   const [label, color, mark] = LOOKS[status || 'Completed'] || LOOKS['On its way'];
   return (
     <View style={styles.row}>
-      <Svg width={size} height={size} viewBox="0 0 20 20">
+      <Svg width={18} height={18} viewBox="0 0 20 20">
         <Rect width={20} height={20} rx={5.5} fill={color} />
         {mark}
       </Svg>
-      <Text style={[styles.text, { fontSize: size > 16 ? 14 : 12.5 }]}>{label}</Text>
+      <Text style={styles.text}>{label}</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  text: { fontFamily: fonts.regular, color: colors.gray },
+  text: { fontFamily: fonts.regular, fontSize: 14, color: colors.gray },
 });

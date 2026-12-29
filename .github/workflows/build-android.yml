@@ -1,13 +1,8 @@
 name: Build Android APK
 
+# Only when someone asks: no push or pull request builds or sends an APK.
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths-ignore: ['backend/**', '.github/workflows/backend.yml']
-  pull_request:
-    branches: [main]
-    paths-ignore: ['backend/**']
 
 permissions:
   contents: read

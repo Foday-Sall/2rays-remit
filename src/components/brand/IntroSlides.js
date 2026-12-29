@@ -51,7 +51,7 @@ export function WalletArt({ width }) {
         </FadeIn>
       ))}
       <FadeIn delay={100 + WALLETS.length * 120} style={styles.row}>
-        <ProviderLogo xml={cashPickup} size={40} radius={12} />
+        <ProviderLogo xml={cashPickup} size={40} radius={20} />
         <Text style={styles.rowName}>Cash pickup</Text>
         <Radio />
       </FadeIn>

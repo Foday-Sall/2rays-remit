@@ -4,7 +4,6 @@ import { View, Text, StyleSheet, Pressable, ScrollView, RefreshControl } from 'r
 import { StatusBar } from 'expo-status-bar';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import HomeWide from './HomeWide';
 import { useAppWindow } from '../../platform/window';
 import TransactionRow from '../../components/transactions/TransactionRow';
 import ProviderLogo from '../../components/brand/ProviderLogo';
@@ -24,10 +23,11 @@ export default function HomeScreen() {
   const nav = useNavigation();
   const { state, dispatch } = useStore();
   const { width } = useResponsive();
-  const { laptop } = useAppWindow();
   const recent = state.txs.slice(0, HOME_TX_LIMIT);
   const firstName = (state.profile?.name || '').split(' ')[0];
-  const gutter = { paddingHorizontal: Math.max(24, (width - MAX_CONTENT_WIDTH) / 2) };
+  // On a laptop it is the same screen, a little wider. The side menu already has the logo and Settings.
+  const { laptop } = useAppWindow();
+  const gutter = { paddingHorizontal: Math.max(24, (width - (laptop ? 640 : MAX_CONTENT_WIDTH)) / 2) };
   const send = () => nav.navigate('SendMoney');
   const { pricing, updatedAt, status } = useLivePricing();
   const [refreshing, setRefreshing] = React.useState(false);
@@ -42,11 +42,6 @@ export default function HomeScreen() {
     }, [loadHistory])
   );
 
-  // A laptop browser has its own layout. Phones and tablets keep the one below.
-  if (laptop) {
-    return <HomeWide firstName={firstName} rate={pricing.rate} updated={updatedAt ? `Updated ${timeLabel(updatedAt)}` : ''} txs={state.txs} nav={nav} />;
-  }
-
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={styles.safe}>
       <ScrollView
@@ -57,15 +52,17 @@ export default function HomeScreen() {
         <View style={[styles.hero, gutter]}>
           <View style={styles.bar}>
             <View style={styles.brand}>
-              <RemitLogo width={40} onDark />
+              {laptop ? null : <RemitLogo width={40} onDark />}
               <View>
-                <Text style={styles.brandName}>2Rays Remit</Text>
-                <Text style={styles.hello}>{firstName ? `Hi ${firstName}` : 'Welcome'}</Text>
+                {laptop ? null : <Text style={styles.brandName}>2Rays Remit</Text>}
+                <Text style={[styles.hello, laptop && styles.helloLaptop]}>{firstName ? `Hi ${firstName}` : 'Welcome'}</Text>
               </View>
             </View>
-            <Pressable onPress={() => nav.navigate('Settings')} style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel="Settings">
-              <WIcon name="settings" size={24} color={colors.white} />
-            </Pressable>
+            {laptop ? null : (
+              <Pressable onPress={() => nav.navigate('Settings')} style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel="Settings">
+                <WIcon name="settings" size={24} color={colors.white} />
+              </Pressable>
+            )}
           </View>
           <FadeIn delay={40}>
             <Text style={styles.headline}>Send money home</Text>
@@ -74,7 +71,7 @@ export default function HomeScreen() {
               <Text style={styles.rateText}>$1 = D {pricing.rate.toFixed(2)}</Text>
               <GambiaFlag size={20} />
             </View>
-            <Text style={styles.rateTime}>{status === 'loading' ? 'Updating rate...' : status === 'cached' ? `Saved rate from ${timeLabel(updatedAt)}` : updatedAt ? `Updated ${timeLabel(updatedAt)} · pull down to refresh` : ''}</Text>
+            <Text style={styles.rateTime}>{status === 'loading' ? 'Updating rate...' : status === 'cached' ? `Saved rate from ${timeLabel(updatedAt)}` : updatedAt ? `Updated ${timeLabel(updatedAt)}${laptop ? '' : ' · pull down to refresh'}` : ''}</Text>
           </FadeIn>
           <FadeIn delay={120}>
             <PressScale onPress={send} accessibilityLabel="Send money" style={styles.sendButton} scaleTo={0.97}>
@@ -132,6 +129,7 @@ const styles = StyleSheet.create({
   brand: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   brandName: { fontFamily: fonts.bold, fontSize: 16, color: colors.white },
   hello: { fontFamily: fonts.regular, fontSize: 13, color: colors.periwinkle },
+  helloLaptop: { fontSize: 18 },
   sendIcon: { width: 34, height: 34, borderRadius: 17, backgroundColor: colors.blue, alignItems: 'center', justifyContent: 'center', paddingLeft: 2 },
   iconButton: { width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.14)', alignItems: 'center', justifyContent: 'center' },
   pressed: { opacity: 0.7 },

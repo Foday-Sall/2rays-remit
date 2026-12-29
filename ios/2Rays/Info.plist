@@ -46,6 +46,10 @@
       <key>NSAllowsLocalNetworking</key>
       <true/>
     </dict>
+    <key>NSCameraUsageDescription</key>
+    <string>2Rays uses the camera to photograph your ID and your face, to check who you are.</string>
+    <key>NSPhotoLibraryUsageDescription</key>
+    <string>2Rays reads the photo you choose of your ID.</string>
     <key>NSContactsUsageDescription</key>
     <string>Allow 2Rays to access your contacts so you can choose a recipient.</string>
     <key>NSFaceIDUsageDescription</key>

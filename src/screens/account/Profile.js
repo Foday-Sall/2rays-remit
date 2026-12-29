@@ -72,6 +72,7 @@ export default function Profile() {
 
           <Text style={styles.sectionLabel}>Security</Text>
           <View style={styles.card}>
+            <Row icon="assignment" label="Verify your identity" onPress={() => nav.navigate('VerifyIdentity')} />
             <Row icon="smartphone" label="Your connected devices" onPress={() => nav.navigate('Devices')} />
             <Row icon="security" label="Reset secret code" onPress={() => nav.navigate('ResetPin')} />
           </View>

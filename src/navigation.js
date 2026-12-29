@@ -18,6 +18,7 @@ import Wallets from './screens/send/Wallets';
 import History from './screens/home/History';
 import TransactionDetail from './screens/home/TransactionDetail';
 import Settings from './screens/account/Profile';
+import VerifyIdentity from './screens/account/VerifyIdentity';
 import Devices from './screens/account/Devices';
 import Legal from './screens/account/Legal';
 import { colors } from './theme';
@@ -67,6 +68,7 @@ export default function Nav() {
         <Stack.Screen name="TransactionDetail" component={TransactionDetail} />
         <Stack.Screen name="Settings" component={Settings} />
         <Stack.Screen name="Devices" component={Devices} />
+        <Stack.Screen name="VerifyIdentity" component={VerifyIdentity} />
         <Stack.Screen name="Legal" component={Legal} />
       </Stack.Navigator>
     </NavigationContainer>

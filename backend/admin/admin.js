@@ -248,7 +248,7 @@ async function customers() {
     el('div', { className: 'row' },
       el('div', {}, el('b', {}, c.name || c.email), ' ', c.kyc ? badge(c.kyc) : el('span', { className: 'badge' }, 'No ID'), c.blocked ? [' ', el('span', { className: 'badge red' }, 'Blocked')] : null,
         el('div', { className: 'muted' }, c.email)),
-      el('div', { className: 'amount' }, usd(c.paid_cents), el('div', { className: 'muted' }, `${c.transfers} transfers`))),
+      el('div', { className: 'amount' }, usd(c.paid_cents), el('div', { className: 'muted' }, `${c.transfers} ${Number(c.transfers) === 1 ? 'transfer' : 'transfers'}`))),
     el('div', { className: 'actions' }, act(c.blocked ? 'Unblock' : 'Block sending', async () => {
       const action = c.blocked ? 'unblock' : 'block';
       if (!(await ask(`${c.blocked ? 'Unblock' : 'Block'} ${c.name || c.email}?`, c.blocked ? 'They can send again.' : 'They can still sign in and see their history, but cannot send.', { danger: !c.blocked }))) return;

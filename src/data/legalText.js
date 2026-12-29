@@ -19,7 +19,7 @@ export const LEGAL = {
   privacy: {
     title: 'Privacy Policy',
     sections: [
-      ['What we collect', 'Your name and email from your sign-in, your legal name and date of birth, the recipient’s name and phone or account number, your transfer history, and technical details such as your IP address and device type.'],
+      ['What we collect', 'Your name and email from your sign-in, your legal name and date of birth, a photo of your ID and of your face (to check who you are before your first transfer, stored encrypted), the recipient’s name and phone or account number, your transfer history, and technical details such as your IP address and device type.'],
       ['Card details', 'Payments are handled by Stripe. 2Rays Remit does not store your full card number.'],
       ['Contacts, fingerprint and PIN', 'If you allow contacts, they are read on your phone so you can pick a recipient. Only the person you choose is sent with a transfer. Your fingerprint or face never leaves your phone. Your PIN is stored only in scrambled form.'],
       ['Why we use it', 'To sign you in, send your money, stop fraud, help you with problems and meet legal duties.'],

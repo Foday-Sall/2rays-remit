@@ -17,6 +17,7 @@ import { getsLabel, hasRealName } from '../../utils/recipients';
 import { BANK_LOGOS } from '../../utils/providers';
 import { paymentsAreLive, payWithStripe, warmUpPayments } from '../../services/payments';
 import useOnline from '../../hooks/useOnline';
+import { kycStatus } from '../../services/kyc';
 
 export default function ConfirmSend() {
   const nav = useNavigation();
@@ -70,6 +71,12 @@ export default function ConfirmSend() {
     if (busy) return;
     setBusy(true);
     setError('');
+    // A first send needs an approved ID. If the question cannot be asked, the server still decides.
+    const id = paymentsAreLive ? await kycStatus().catch(() => null) : null;
+    if (id && !['approved', 'off'].includes(id.status)) {
+      setBusy(false);
+      return nav.navigate('VerifyIdentity');
+    }
     const recipient = {
       sendUsd: quote.sendUsd,
       receiveGmd: quote.receiveGmd,

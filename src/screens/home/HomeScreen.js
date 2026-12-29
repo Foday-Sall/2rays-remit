@@ -9,6 +9,7 @@ import { useAppWindow } from '../../platform/window';
 import TransactionRow from '../../components/transactions/TransactionRow';
 import ProviderLogo from '../../components/brand/ProviderLogo';
 import moneyPlane from '../../icons/moneyPlane';
+import cashPickup from '../../icons/cashPickup';
 import WIcon from '../../components/ui/Icon';
 import RemitLogo from '../../components/brand/RemitLogo';
 import { FadeIn, PressScale, MAX_CONTENT_WIDTH, useResponsive } from '../../components/ui/Motion';
@@ -90,8 +91,9 @@ export default function HomeScreen() {
           <FadeIn delay={200}>
             <Text style={styles.label}>They can receive on</Text>
             <View style={styles.wallets}>
-              {WALLETS.map((w) => <ProviderLogo key={w.id} xml={w.svg} size={44} radius={13} fit={!!w.fit} />)}
-              <View style={styles.bank}><WIcon name="bank" size={22} color={colors.blue} /></View>
+              {WALLETS.map((w) => <ProviderLogo key={w.id} xml={w.svg} size={40} radius={12} fit={!!w.fit} />)}
+              <View style={styles.bank} accessible accessibilityLabel="Bank account"><WIcon name="bank" size={20} color={colors.blue} /></View>
+              <View accessible accessibilityLabel="Cash pickup"><ProviderLogo xml={cashPickup} size={40} radius={12} /></View>
             </View>
           </FadeIn>
 
@@ -145,8 +147,8 @@ const styles = StyleSheet.create({
   sendText: { fontFamily: fonts.bold, fontSize: 18, color: colors.blue },
   body: { paddingTop: 24, paddingBottom: 48 },
   label: { fontFamily: fonts.bold, fontSize: 14, color: colors.gray, marginBottom: 10 },
-  wallets: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  bank: { width: 44, height: 44, borderRadius: 13, borderWidth: 1, borderColor: colors.hairline, alignItems: 'center', justifyContent: 'center' },
+  wallets: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  bank: { width: 40, height: 40, borderRadius: 12, borderWidth: 1, borderColor: colors.hairline, alignItems: 'center', justifyContent: 'center' },
   activityHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 28, marginBottom: 12 },
   sectionTitle: { fontFamily: fonts.bold, fontSize: 20, color: colors.ink },
   seeAllBtn: { minHeight: 44, justifyContent: 'center', paddingLeft: 16 },

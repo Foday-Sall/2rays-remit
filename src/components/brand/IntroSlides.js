@@ -5,10 +5,9 @@ import { View, Text, StyleSheet } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { FadeIn } from '../ui/Motion';
 import ProviderLogo from './ProviderLogo';
-import GoogleIcon from './GoogleIcon';
 import WIcon from '../ui/Icon';
 import MetalCard from './MetalCard';
-import ApplePayMark from './ApplePayMark';
+import { card, applePay, googlePay } from '../../icons/payMarks';
 import cashPickup from '../../icons/cashPickup';
 import { WALLETS } from '../../utils/providers';
 import { colors, fonts } from '../../theme';
@@ -60,9 +59,8 @@ export function WalletArt({ width }) {
 }
 
 function PayBadge({ kind }) {
-  if (kind === 'google') return <View style={styles.badge}><GoogleIcon size={20} /></View>;
-  if (kind === 'apple') return <View style={[styles.badge, styles.badgeDark]}><ApplePayMark width={32} /></View>;
-  return <View style={[styles.badge, styles.badgeBlue]}><WIcon name="wallet" size={20} color={colors.white} /></View>;
+  if (kind === 'card') return <ProviderLogo xml={card} size={40} radius={12} />;
+  return <ProviderLogo xml={kind === 'apple' ? applePay : googlePay} size={40} radius={12} fit />;
 }
 
 const METHODS = [
@@ -135,9 +133,6 @@ const styles = StyleSheet.create({
   quoteValue: { fontFamily: fonts.bold, fontSize: 20, color: colors.ink, marginTop: 2 },
   metal: { alignItems: 'center' },
   belowCard: { marginTop: 20 },
-  badge: { width: 40, height: 40, borderRadius: 12, borderWidth: 1, borderColor: colors.hairline, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' },
-  badgeDark: { backgroundColor: colors.inkDark, borderColor: colors.inkDark },
-  badgeBlue: { backgroundColor: colors.blue, borderColor: colors.blue },
   pinRow: { flexDirection: 'row', justifyContent: 'center', gap: 18, paddingVertical: 10, marginBottom: 8 },
   pinDot: { width: 18, height: 18, borderRadius: 9, backgroundColor: colors.pinFilled },
   safeRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 9 },

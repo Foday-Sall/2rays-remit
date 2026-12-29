@@ -2,7 +2,9 @@ import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, Alert, Pressable, ScrollView } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { Page, FadeIn, useResponsive } from '../../components/ui/Motion';
+import { useAppWindow } from '../../platform/window';
 import RemitLogo from '../../components/brand/RemitLogo';
+import ScreenHeader from '../../components/ui/ScreenHeader';
 import Keypad from '../../components/ui/Keypad';
 import PinDots from '../../components/ui/PinDots';
 import { useStore } from '../../store';
@@ -13,12 +15,21 @@ import usePinCheck from '../../hooks/usePinCheck';
 import { failure as hapticFailure } from '../../utils/haptics';
 import { colors, fonts } from '../../theme';
 
+// A laptop card is shorter than a phone, and the side menu already shows the logo.
+export function PinLogo() {
+  const { big, menu } = useAppWindow();
+  if (menu) return null;
+  return <RemitLogo width={big ? 96 : 146} height={big ? 107 : 162} style={styles.logo} />;
+}
+
 export function PinLayout({ children, showBack, compact = false }) {
   const nav = useNavigation();
+  const { big, menu } = useAppWindow();
   return (
     <Page edges={['top', 'bottom']} bg={colors.white}>
-      <FadeIn style={{ flex: 1 }}><ScrollView contentContainerStyle={[styles.content, compact && styles.contentCompact]} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-        {showBack ? (
+      {menu ? <ScreenHeader title="Reset secret code" style={styles.menuHeader} /> : null}
+      <FadeIn style={{ flex: 1 }}><ScrollView contentContainerStyle={[styles.content, compact && styles.contentCompact, big && styles.contentBig]} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+        {showBack && !menu ? (
           <Pressable style={styles.back} onPress={() => nav.goBack()} accessibilityRole="button" accessibilityLabel="Back">
             <Text style={styles.backText}>‹</Text>
           </Pressable>
@@ -67,13 +78,13 @@ export function CreatePin() {
   const [pin, setPin] = useState('');
   useEffect(() => {
     if (pin.length === 4) {
-      nav.navigate('ConfirmPin', profile ? { profile, pin, auth } : { pin, changeMode: true });
+      if (profile) nav.navigate('ConfirmPin', { profile, pin, auth }); else nav.navigate('ResetPinConfirm', { pin, changeMode: true });
       setPin('');
     }
   }, [pin, profile, auth, nav]);
   return (
     <PinLayout showBack>
-      <RemitLogo width={146} height={162} style={styles.logo} />
+      <PinLogo />
       <PinEntry title="Create your 4-digit PIN" hint="Used to unlock 2Rays and confirm transfers" value={pin} setValue={setPin} />
     </PinLayout>
   );
@@ -115,7 +126,7 @@ export function ConfirmPin() {
   }, [confirm, pin, profile, auth, changeMode, userId, dispatch, nav]);
   return (
     <PinLayout showBack>
-      <RemitLogo width={146} height={162} style={styles.logo} />
+      <PinLogo />
       <PinEntry title="Confirm your PIN" hint="Re-enter the same 4 digits" value={confirm} setValue={setConfirm} error={error} />
     </PinLayout>
   );
@@ -126,7 +137,8 @@ export function Unlock() {
   const { dispatch } = useStore();
   const check = usePinCheck({ prompt: 'Unlock 2Rays', onPass: () => nav.reset({ index: 0, routes: [{ name: 'Main' }] }) });
   const { compact } = useResponsive();
-  const logo = compact ? { width: 112, height: 125 } : { width: 176, height: 196 };
+  const { big } = useAppWindow();
+  const logo = compact || big ? { width: 112, height: 125 } : { width: 176, height: 196 };
   const forgot = () => Alert.alert('Forgot PIN?', 'Log out and sign in again to create a new PIN.', [
     { text: 'Cancel', style: 'cancel' },
     { text: 'Log out', style: 'destructive', onPress: async () => { await deleteServerPin().catch(() => {}); dispatch({ type: 'LOGOUT' }); nav.reset({ index: 0, routes: [{ name: 'Welcome' }] }); } },
@@ -149,6 +161,8 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.white },
   content: { flexGrow: 1, alignItems: 'center', paddingHorizontal: 18, paddingTop: 26, paddingBottom: 12 },
   contentCompact: { paddingTop: 34 },
+  menuHeader: { paddingHorizontal: 20 },
+  contentBig: { justifyContent: 'center', paddingTop: 26 },
   back: { position: 'absolute', top: 6, left: 18, zIndex: 2, width: 48, height: 48, justifyContent: 'center' },
   backText: { fontFamily: fonts.regular, color: colors.inkDark, fontSize: 40, lineHeight: 50 },
   logo: { marginBottom: 22 },

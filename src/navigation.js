@@ -52,6 +52,9 @@ export default function Nav() {
         <Stack.Screen name="EnterPin" component={EnterPin} />
         <Stack.Screen name="CreatePin" component={CreatePin} />
         <Stack.Screen name="ConfirmPin" component={ConfirmPin} />
+        {/* the same two screens, opened from Settings */}
+        <Stack.Screen name="ResetPin" component={CreatePin} />
+        <Stack.Screen name="ResetPinConfirm" component={ConfirmPin} />
         <Stack.Screen name="Unlock" component={Unlock} options={{ gestureEnabled: false, animation: 'fade' }} />
         <Stack.Screen name="Main" component={HomeScreen} options={{ gestureEnabled: false }} />
         <Stack.Screen name="SendMoney" component={SendMoney} />

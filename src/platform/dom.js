@@ -7,19 +7,41 @@ export function el(tag, style, text) {
   return node;
 }
 
-export function sheet(children, onDismiss, { center = false } = {}) {
-  const back = el('div', `position:fixed;inset:0;z-index:1000;background:rgba(16,25,56,.45);display:flex;justify-content:center;align-items:${center ? 'center' : 'flex-end'};padding:${center ? '24px' : '0'}`);
-  const panel = el('div', `font-family:GTWalsheimRegular,sans-serif;width:100%;max-width:${center ? 340 : 480}px;max-height:92vh;overflow:auto;box-sizing:border-box;padding:22px 20px;background:#fff;color:#101938;border-radius:${center ? '22px' : '24px 24px 0 0'}`);
+let open = 0;
+export const sheetOpen = () => open > 0;
+
+// With `hidden` it is built out of sight; the returned close function then has show() and hide().
+export function sheet(children, onDismiss, { center = false, width = center ? 340 : 480, hidden = false } = {}) {
+  const back = el('div', `visibility:hidden;position:fixed;inset:0;z-index:1000;background:rgba(16,25,56,.45);display:flex;justify-content:center;align-items:${center ? 'center' : 'flex-end'};padding:${center ? '24px' : '0'}`);
+  const panel = el('div', `font-family:GTWalsheimRegular,sans-serif;width:100%;max-width:${width}px;max-height:92vh;overflow:auto;box-sizing:border-box;padding:22px 20px;background:#fff;color:#101938;border-radius:${center ? '22px' : '24px 24px 0 0'}`);
   panel.setAttribute('role', 'dialog');
   panel.setAttribute('aria-modal', 'true');
   panel.tabIndex = -1;
   panel.append(...children);
   back.append(panel);
-  const before = document.activeElement;
+  document.body.append(back);
+  let shown = false;
+  let before = null;
   const onKey = (e) => e.key === 'Escape' && onDismiss?.();
   back.onclick = (e) => e.target === back && onDismiss?.();
-  document.addEventListener('keydown', onKey);
-  document.body.append(back);
-  panel.focus();
-  return () => { document.removeEventListener('keydown', onKey); back.remove(); before?.focus?.(); };
+  const show = () => {
+    if (shown) return;
+    shown = true;
+    open += 1;
+    before = document.activeElement;
+    back.style.visibility = 'visible';
+    document.addEventListener('keydown', onKey);
+    panel.focus();
+  };
+  const hide = () => {
+    if (!shown) return;
+    shown = false;
+    open -= 1;
+    back.style.visibility = 'hidden';
+    document.removeEventListener('keydown', onKey);
+    before?.focus?.();
+  };
+  const close = () => { hide(); back.remove(); };
+  if (!hidden) show();
+  return Object.assign(close, { show, hide });
 }

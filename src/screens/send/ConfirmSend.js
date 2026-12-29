@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import SendHeader from '../../components/send/SendHeader';
 import BrandCard from '../../components/brand/BrandCard';
 import RollingNumber from '../../components/ui/RollingNumber';
@@ -15,7 +15,7 @@ import { colors, fonts } from '../../theme';
 import { fmtGmd, fmtUsd, fmtGmPhone } from '../../utils/format';
 import { getsLabel, hasRealName } from '../../utils/recipients';
 import { BANK_LOGOS } from '../../utils/providers';
-import { paymentsAreLive, payWithStripe } from '../../services/payments';
+import { paymentsAreLive, payWithStripe, warmUpPayments } from '../../services/payments';
 import useOnline from '../../hooks/useOnline';
 
 export default function ConfirmSend() {
@@ -31,6 +31,8 @@ export default function ConfirmSend() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const sent = useRef(false); // a fast double-tap must never charge twice
+  const total = quote?.totalUsd;
+  useEffect(() => (total ? warmUpPayments(total, fmtUsd(total)) : undefined), [total]);
   if (!quote) return null;
   const payoutName = wallet?.name || bank?.name || contact?.provider || '2Rays wallet';
 

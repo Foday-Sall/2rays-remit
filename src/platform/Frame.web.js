@@ -4,7 +4,7 @@ import RemitLogo from '../components/brand/RemitLogo';
 import { colors, fonts } from '../theme';
 import { useRouteName } from './route';
 import SideMenu from './SideMenu';
-import { useAppWindow, PHONE, LAPTOP, MENU_SCREENS } from './window';
+import { useAppWindow, PHONE, LAPTOP, MENU_SCREENS, SOLO_SCREENS } from './window';
 
 // screens with a grey background fill the whole page with it, so no grey strip shows
 const GREY = ['Settings', 'Devices'];
@@ -19,7 +19,7 @@ export default function Frame({ children }) {
   const menu = laptop && MENU_SCREENS.includes(route);
   return (
     <View style={[{ flex: 1 }, wide && styles.page, menu && (GREY.includes(route) ? styles.grey : styles.white)]}>
-      {menu ? <SideMenu route={route} /> : laptop ? (
+      {menu ? <SideMenu route={route} /> : laptop && !SOLO_SCREENS.includes(route) ? (
         <View style={styles.intro}>
           <RemitLogo width={72} />
           <Text style={styles.headline}>Send money home to The Gambia</Text>

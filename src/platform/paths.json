@@ -18,5 +18,7 @@
   "TransactionDetail": "app/history/receipt",
   "Settings": "app/settings",
   "Devices": "app/settings/devices",
+  "ResetPin": "app/settings/secret-code",
+  "ResetPinConfirm": "app/settings/secret-code/confirm",
   "Legal": "legal"
 }

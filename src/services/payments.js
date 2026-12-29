@@ -11,6 +11,9 @@ export { transferStatus } from './transfers';
 export const paymentsAreLive = Boolean(API_URL && STRIPE_KEY);
 const testEnv = STRIPE_KEY.startsWith('pk_test');
 
+// The phone's sheet opens quickly by itself; only the web has something to load ahead.
+export const warmUpPayments = () => undefined;
+
 let sending = null;
 
 // A second tap while a send is running gets the same result instead of starting another transfer.

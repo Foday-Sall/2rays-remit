@@ -2,8 +2,7 @@
 import React, { useEffect, useState } from 'react';
 import { Alert, Pressable, Text, StyleSheet } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
-import RemitLogo from '../../components/brand/RemitLogo';
-import { PinLayout, PinEntry, finishSignIn } from './PinScreens';
+import { PinLayout, PinLogo, PinEntry, finishSignIn } from './PinScreens';
 import { useStore } from '../../store';
 import { savePin } from '../../services/pinVault';
 import { checkServerPin, deleteServerPin } from '../../services/serverPin';
@@ -50,7 +49,7 @@ export default function EnterPin() {
 
   return (
     <PinLayout showBack>
-      <RemitLogo width={146} height={162} style={styles.logo} />
+      <PinLogo />
       <PinEntry title="Enter your 4-digit PIN" hint={hint} value={pin} setValue={type} error={error} />
       <Pressable style={styles.forgot} onPress={forgot} hitSlop={8} accessibilityRole="button" accessibilityLabel="Forgot PIN">
         <Text style={styles.forgotText}>Forgot PIN?</Text>
@@ -60,7 +59,6 @@ export default function EnterPin() {
 }
 
 const styles = StyleSheet.create({
-  logo: { marginBottom: 22 },
   forgot: { paddingVertical: 12, paddingHorizontal: 24 },
   forgotText: { fontFamily: fonts.bold, fontSize: 15, color: colors.blue },
 });

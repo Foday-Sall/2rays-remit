@@ -3,6 +3,7 @@ import { View, Text, Pressable, StyleSheet } from 'react-native';
 import WIcon from './Icon';
 import { useResponsive } from './Motion';
 import { fonts, colors } from '../../theme';
+import useKeys from '../../platform/useKeys';
 import { tap } from '../../utils/haptics';
 
 const ROWS = [['1', '2', '3'], ['4', '5', '6'], ['7', '8', '9']];
@@ -25,8 +26,9 @@ function Key({ label, onPress, height, children }) {
   );
 }
 
-export default function Keypad({ onDigit, onBackspace, leftAux, leftAuxPress, leftAuxLabel, onFingerprint, keyHeight: wanted, style }) {
+export default function Keypad({ onDigit, onBackspace, leftAux, leftAuxPress, leftAuxLabel, onFingerprint, onEnter, keyHeight: wanted, style }) {
   const { width, height } = useResponsive();
+  useKeys({ onDigit, onDot: leftAux === '.' ? leftAuxPress : undefined, onBackspace, onEnter });
   const keypadWidth = clamp(width - 56, 280, 360);
   const keyHeight = wanted || clamp(Math.round(height * 0.085), 56, 76);
   const digitSize = keyHeight < 56 ? 27 : keyHeight < 66 ? 32 : 40;

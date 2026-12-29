@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation, useRoute } from '@react-navigation/native';
@@ -17,6 +17,7 @@ import { BANK_LOGOS } from '../../utils/providers';
 import { getsLabel, hasRealName } from '../../utils/recipients';
 import { makeQuote } from '../../utils/quote';
 import { failure, tap } from '../../utils/haptics';
+import { warmUpPayments } from '../../services/payments';
 import { useLivePricing, timeLabel } from '../../services/pricing';
 
 const CHIPS = [25, 50, 100, 200];
@@ -37,6 +38,7 @@ export default function Amount() {
   const [amount, setAmount] = useState('');
   const [shakes, setShakes] = useState(0);
   const { pricing, updatedAt, status, slow } = useLivePricing();
+  useEffect(() => { warmUpPayments(); }, []);
   const numeric = Number(amount);
   const quote = makeQuote(numeric, pricing);
   const payoutName = wallet?.name || bank?.name || contact.provider || '2Rays wallet';
@@ -99,7 +101,7 @@ export default function Amount() {
         </FadeIn>
       </ScrollView>
 
-      <Keypad style={styles.keypad} keyHeight={Math.round(Math.min(Math.max(height * 0.068, 40), 78))} onDigit={press} onBackspace={() => setAmount((now) => now.slice(0, -1))} leftAux="." leftAuxLabel="Decimal point" leftAuxPress={() => press('.')} />
+      <Keypad style={styles.keypad} keyHeight={Math.round(Math.min(Math.max(height * 0.068, 40), 78))} onDigit={press} onBackspace={() => setAmount((now) => now.slice(0, -1))} leftAux="." leftAuxLabel="Decimal point" leftAuxPress={() => press('.')} onEnter={() => status !== 'failed' && review()} />
       <View style={styles.footer}>
         <PrimaryButton label={quote ? 'Review and pay' : 'Enter an amount'} disabled={!quote || status === 'failed'} onPress={review} />
       </View>

@@ -3,12 +3,15 @@ import type { Payments } from "../clients/stripe.ts";
 import { claimStuck, countPayoutTry, findByPaymentIntent, findByPayoutId, markPaid, setStatus, type Transfer } from "../repositories/transfers.ts";
 import { PayoutError, type PayoutClient } from "../clients/waychit.ts";
 import { describe, usd } from "./telegramNotify.ts";
+import { transferMessage } from "./emails.ts";
+import type { Notify } from "./notify.ts";
 
 const AT_ONCE = 5;
 const MAX_TRIES = 10;
 const UNPAID_MINUTES = 60; // longer than the 30 minutes a price is held
 
-export function payoutService(pool: Pool, payments: Payments, payouts: PayoutClient, log = console, tell: (text: string) => void = () => {}) {
+export function payoutService(pool: Pool, payments: Payments, payouts: PayoutClient, log = console, tell: (text: string) => void = () => {}, notify: Notify = () => {}) {
+  const email = (kind: "paid" | "delivered" | "refunded", t: Transfer) => notify(t.userId, transferMessage(kind, t));
   // A notice from Stripe is only a hint. Stripe is asked again with our own key, and the money must match the transfer.
   async function confirmPaid(paymentIntentId: string) {
     const t = await findByPaymentIntent(pool, paymentIntentId);
@@ -21,6 +24,7 @@ export function payoutService(pool: Pool, payments: Payments, payouts: PayoutCli
       return null;
     }
     const paid = await markPaid(pool, paymentIntentId);
+    if (paid) email("paid", paid);
     if (paid) tell(`Payment received\n${describe(paid)}${p.feeCents === null ? "" : `\nStripe took ${usd(p.feeCents)}`}`);
     return paid;
   }
@@ -29,7 +33,7 @@ export function payoutService(pool: Pool, payments: Payments, payouts: PayoutCli
     if (!(await setStatus(pool, t.id, "PAYOUT_FAILED", t.payoutId ?? undefined))) return;
     try {
       await payments.refund(t);
-      if (await setStatus(pool, t.id, "REFUNDED")) tell(`Payout failed, customer refunded\n${describe(t)}`);
+      if (await setStatus(pool, t.id, "REFUNDED")) { email("refunded", t); tell(`Payout failed, customer refunded\n${describe(t)}`); }
     } catch (e) {
       log.error(`Refund failed for transfer ${t.id}, the retry job will try again`, e);
       if (t.status !== "PAYOUT_FAILED") tell(`Refund did not go through yet, trying again every 2 minutes\n${describe(t)}`);
@@ -38,7 +42,7 @@ export function payoutService(pool: Pool, payments: Payments, payouts: PayoutCli
 
   async function apply(t: Transfer, providerStatus: string) {
     if (providerStatus === "succeeded") {
-      if (await setStatus(pool, t.id, "DELIVERED", t.payoutId ?? undefined)) tell(`Delivered\n${describe(t)}`);
+      if (await setStatus(pool, t.id, "DELIVERED", t.payoutId ?? undefined)) { email("delivered", t); tell(`Delivered\n${describe(t)}`); }
     }
     else if (providerStatus === "failed" || providerStatus === "reversed") await fail(t);
     else await setStatus(pool, t.id, "PAYOUT_PENDING", t.payoutId ?? undefined);

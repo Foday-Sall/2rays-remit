@@ -3,6 +3,8 @@ import { currentPricing } from "../repositories/pricing.ts";
 import { setPricing, type PricingField } from "../repositories/pricingControl.ts";
 import { makeQuote } from "./quote.ts";
 import { unlockByEmail } from "../repositories/devices.ts";
+import { securityMessages } from "./emails.ts";
+import type { Notify } from "./notify.ts";
 import { addTelegramAdmin, listTelegramAdmins, removeTelegramAdmin } from "../repositories/telegramAdmins.ts";
 
 type Setting = { field: PricingField; min: number; max: number; percent?: boolean };
@@ -66,7 +68,7 @@ async function adminCommand(pool: Pool, msg: Incoming, arg: string) {
   return "Use /admin add <chat id> or /admin remove <chat id>. Get a chat id from the bot's getUpdates.";
 }
 
-export async function handleCommand(pool: Pool, msg: Incoming): Promise<string> {
+export async function handleCommand(pool: Pool, msg: Incoming, notify: Notify = () => {}): Promise<string> {
   const { name, arg } = parseCommand(msg.text);
   if (name === "/start" || name === "/help") return help;
   if (name === "/status") return statusText(pool);
@@ -74,7 +76,9 @@ export async function handleCommand(pool: Pool, msg: Incoming): Promise<string> 
   if (name === "/admin") return adminCommand(pool, msg, arg);
   if (name === "/unlock") {
     if (msg.chatId !== msg.ownerChatId) return "Only the owner can unlock an account.";
-    return (await unlockByEmail(pool, arg.trim())) ? "Unlocked. Be sure it was really them asking." : "No account has that email. Use /unlock name@example.com";
+    const unlocked = await unlockByEmail(pool, arg.trim());
+    if (unlocked) notify(unlocked, securityMessages.accountUnlocked());
+    return unlocked ? "Unlocked. Be sure it was really them asking." : "No account has that email. Use /unlock name@example.com";
   }
   const command = Object.hasOwn(commands, name) ? commands[name] : undefined;
   if (!command) return help;

@@ -2,11 +2,12 @@ import { Router } from "express";
 import type { Deps } from "../deps.ts";
 import { deviceOf } from "../middleware/deviceGate.ts";
 import { requireSignIn } from "../middleware/requireSignIn.ts";
+import { securityMessages } from "../services/emails.ts";
 import { approveDevice, listDevices, lockHolder, lockTo, seeDevice, unlock } from "../repositories/devices.ts";
 
 const NOT_HERE = "Only the phone this account is locked to can do that.";
 
-export const deviceRoutes = ({ pool, getUser }: Deps) => {
+export const deviceRoutes = ({ pool, getUser, notify = () => {} }: Deps) => {
   const view = async (userId: string, deviceId: string) => {
     const holder = await lockHolder(pool, userId);
     const all = await listDevices(pool, userId);
@@ -25,7 +26,10 @@ export const deviceRoutes = ({ pool, getUser }: Deps) => {
     .use("/devices", requireSignIn({ getUser }))
     .get("/devices", async (req, res) => {
       const { id, name } = deviceOf(req);
-      if (id) await seeDevice(pool, res.locals.userId, id, name);
+      if (id) {
+        const { trusted, added } = await seeDevice(pool, res.locals.userId, id, name);
+        if (added) notify(res.locals.userId, trusted ? securityMessages.newDevice(name) : securityMessages.deviceWaiting(name));
+      }
       res.json(await view(res.locals.userId, id));
     })
     .put("/devices/lock", async (req, res) => {
@@ -37,15 +41,20 @@ export const deviceRoutes = ({ pool, getUser }: Deps) => {
       if (req.body?.locked === true) {
         await seeDevice(pool, userId, id, name);
         await lockTo(pool, userId, id);
-      } else if (req.body?.locked === false) await unlock(pool, userId);
-      else return void res.status(400).json({ error: "Say whether to lock or unlock." });
+        if (!holder) notify(userId, securityMessages.accountLocked(name));
+      } else if (req.body?.locked === false) {
+        await unlock(pool, userId);
+        if (holder) notify(userId, securityMessages.accountUnlocked());
+      } else return void res.status(400).json({ error: "Say whether to lock or unlock." });
       res.json(await view(userId, id));
     })
     .post("/devices/:ref/approve", async (req, res) => {
       const { id } = deviceOf(req);
       const userId = res.locals.userId;
       if (!id || (await lockHolder(pool, userId)) !== id) return void res.status(403).json({ error: NOT_HERE });
-      if (!(await approveDevice(pool, userId, String(req.params.ref)))) return void res.status(404).json({ error: "Not found." });
+      const approved = await approveDevice(pool, userId, String(req.params.ref));
+      if (!approved) return void res.status(404).json({ error: "Not found." });
+      notify(userId, securityMessages.deviceApproved(approved));
       res.json(await view(userId, id));
     });
 };

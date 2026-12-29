@@ -4,7 +4,8 @@ import { httpServerHandler } from "cloudflare:node";
 import { env, waitUntil } from "cloudflare:workers";
 import type { RequestHandler } from "express";
 import { createAuth } from "./auth/createAuth.ts";
-import { welcomeMessage } from "./clients/welcomeMail.ts";
+import { welcomeMessage } from "./services/emails.ts";
+import type { SendEmail } from "./services/notify.ts";
 import { env as setting } from "./config/env.ts";
 import { perQueryPool } from "./db/workerPool.ts";
 import { logFailure, type Background } from "./services/background.ts";
@@ -37,20 +38,20 @@ const limiter = (): RequestHandler => async (req, res, next) => {
 };
 
 // On Workers the email goes through the binding, so no token is needed.
-async function welcome(to: string, name: string) {
+const mail: SendEmail = async (to, message) => {
   try {
-    await bindings.EMAIL.send({ from: { email: setting("MAIL_FROM"), name: "2Rays Remit" }, to, ...welcomeMessage(name) });
+    await bindings.EMAIL.send({ from: { email: setting("MAIL_FROM"), name: "2Rays Remit" }, to, ...message });
   } catch (e) {
-    logger.error({ err: e }, "Welcome email failed");
+    logger.error({ err: e }, "Email send failed");
   }
-}
+};
 
 // Built on first use: Workers allow no timers or signing before a request arrives.
 async function build() {
   const pool = perQueryPool(() => bindings.HYPERDRIVE.connectionString);
   // Email sign-in stays off until Turnstile is set, or bots could send mail from your domain.
-  const auth = await createAuth({ pool, background, sendMail: setting("TURNSTILE_SECRET_KEY") ? sendMail : undefined, welcome: setting("MAIL_FROM") ? welcome : undefined });
-  return wire(pool, auth, { background, limiter });
+  const auth = await createAuth({ pool, background, sendMail: setting("TURNSTILE_SECRET_KEY") ? sendMail : undefined, welcome: setting("MAIL_FROM") ? (to, name) => mail(to, welcomeMessage(name)) : undefined });
+  return wire(pool, auth, { background, limiter, mail: setting("MAIL_FROM") ? mail : undefined });
 }
 let built: ReturnType<typeof build> | undefined;
 const start = () => (built ??= build().catch((e) => { built = undefined; throw e; }));

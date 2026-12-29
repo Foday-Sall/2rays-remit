@@ -27,7 +27,7 @@ export function createApp(deps: Deps, auth?: AuthHandler) {
   app.use(healthRoutes(), pricingRoutes(deps), webhookRoutes(deps));
   if (deps.allowedOrigins) app.use(checkOrigin(deps.allowedOrigins));
   app.use(express.json());
-  if (deps.telegram) app.use(telegramRoutes(deps.pool, deps.telegram, deps.background));
+  if (deps.telegram) app.use(telegramRoutes(deps.pool, deps.telegram, deps.background, deps.notify));
   app.use(["/profile", "/pin", "/transfers"], deviceGate(deps));
   app.use(deviceRoutes(deps), profileRoutes(deps), pinRoutes(deps), transferRoutes(deps), adminRoutes(deps));
   app.use((_req, res) => void res.status(404).json({ error: "Not found." }));

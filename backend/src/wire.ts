@@ -10,6 +10,8 @@ import type { Deps } from "./deps.ts";
 import { runAfter } from "./services/background.ts";
 import { payoutService } from "./services/payout.ts";
 import { notifyAdmins } from "./services/telegramNotify.ts";
+import { mailFromEnv } from "./clients/cloudflareMail.ts";
+import { makeNotify, type SendEmail } from "./services/notify.ts";
 
 // Off until all three are set. The bot token and webhook secret live only in the server's environment.
 function telegramConfig() {
@@ -17,19 +19,21 @@ function telegramConfig() {
   return token && secret && chatId ? { token, secret, chatId } : undefined;
 }
 
-export function wire(pool: Pool, auth: Awaited<ReturnType<typeof createAuth>>, extra: Pick<Deps, "background" | "limiter"> = {}) {
+export function wire(pool: Pool, auth: Awaited<ReturnType<typeof createAuth>>, extra: Pick<Deps, "background" | "limiter"> & { mail?: SendEmail } = {}) {
   const payments = stripePayments(requireEnv("STRIPE_SECRET_KEY"), requireEnv("STRIPE_WEBHOOK_SECRET"));
   const telegram = telegramConfig();
   const background = extra.background ?? runAfter;
   // In the background: a slow or broken Telegram must never hold up money.
   const tell = telegram && ((text: string) => background(notifyAdmins(pool, telegram, text)));
-  const payouts = payoutService(pool, payments, waychitClient(env("WAYCHIT_BASE_URL", "https://api.waychit.com"), requireEnv("WAYCHIT_API_KEY")), console, tell);
+  const mail = extra.mail ?? mailFromEnv();
+  const notify = mail && makeNotify(pool, mail, background);
+  const payouts = payoutService(pool, payments, waychitClient(env("WAYCHIT_BASE_URL", "https://api.waychit.com"), requireEnv("WAYCHIT_API_KEY")), console, tell, notify);
   const app = createApp(
     {
       pool, payments, payouts, getUser: makeGetUser(auth), requirePhoneVerified: !!env("TWILIO_VERIFY_SERVICE_SID"),
-      adminKey: env("ADMIN_API_KEY"), telegram,
+      adminKey: env("ADMIN_API_KEY"), telegram, notify,
       allowedOrigins: [env("BETTER_AUTH_URL"), env("WEB_ORIGIN")].filter(Boolean).map((url) => new URL(url).origin),
-      ...extra,
+      background: extra.background, limiter: extra.limiter,
     },
     auth,
   );

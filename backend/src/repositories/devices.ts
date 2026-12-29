@@ -6,6 +6,7 @@ export const lockHolder = async (pool: Pool, userId: string): Promise<string | n
   (await pool.query("select device_id from device_locks where user_id = $1", [userId])).rows[0]?.device_id ?? null;
 
 // Remembers the device. A new one is trusted only while the account is not locked.
+// "added" is true the first time a second or later device shows up.
 export async function seeDevice(pool: Pool, userId: string, deviceId: string, name: string) {
   const { rows } = await pool.query(
     `insert into user_devices (user_id, device_id, name, approved)
@@ -13,10 +14,11 @@ export async function seeDevice(pool: Pool, userId: string, deviceId: string, na
      where exists (select 1 from user_devices where user_id = $1 and device_id = $2)
         or (select count(*) from user_devices where user_id = $1) < ${KEPT}
      on conflict (user_id, device_id) do update set name = $3, last_seen = now()
-     returning approved`,
+     returning approved, (xmax = 0) as inserted`,
     [userId, deviceId, name],
   );
-  return !!rows[0]?.approved;
+  const added = !!rows[0]?.inserted && Number((await pool.query("select count(*) from user_devices where user_id = $1", [userId])).rows[0].count) > 1;
+  return { trusted: !!rows[0]?.approved, added };
 }
 
 export async function listDevices(pool: Pool, userId: string) {
@@ -38,15 +40,15 @@ export async function unlock(pool: Pool, userId: string) {
   await pool.query("update user_devices set approved = true where user_id = $1", [userId]);
 }
 
-export async function approveDevice(pool: Pool, userId: string, ref: string) {
-  const { rowCount } = await pool.query("update user_devices set approved = true where user_id = $1 and ref::text = $2", [userId, ref]);
-  return rowCount === 1;
+export async function approveDevice(pool: Pool, userId: string, ref: string): Promise<string | null> {
+  const { rows } = await pool.query("update user_devices set approved = true where user_id = $1 and ref::text = $2 returning name", [userId, ref]);
+  return rows[0]?.name ?? null;
 }
 
 // For support, when the locked phone is lost.
 export async function unlockByEmail(pool: Pool, email: string) {
   const { rows } = await pool.query('select id from "user" where lower(email) = lower($1)', [email]);
-  if (!rows[0]) return false;
+  if (!rows[0]) return null;
   await unlock(pool, rows[0].id);
-  return true;
+  return rows[0].id as string;
 }

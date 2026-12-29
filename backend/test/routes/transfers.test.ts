@@ -14,6 +14,7 @@ describe.skipIf(!url)("transfers with a real database", () => {
   const pool = new pg.Pool({ connectionString: url });
   const quiet = { warn() {}, error() {} } as unknown as Console;
   const refunds: string[] = [];
+  const mails: string[] = [];
   const payments: Payments = {
     createPaymentIntent: async (t) => ({ id: `pi_${t.id.slice(0, 8)}`, clientSecret: "secret_x" }),
     check: async (pi) => {
@@ -50,11 +51,20 @@ describe.skipIf(!url)("transfers with a real database", () => {
     refunds.length = 0;
     await pool.query("delete from transfers");
     payout = { send: vi.fn(async () => ({ id: "po_1", status: "pending" })), get: vi.fn(async () => ({ id: "po_1", status: "succeeded" })), findByTransfer: vi.fn(async () => null) };
-    service = payoutService(pool, payments, payout, quiet);
+    mails.length = 0;
+    service = payoutService(pool, payments, payout, quiet, undefined, (user, m) => void mails.push(`${user}: ${m.subject}`));
     api = createApp({
       pool, payments, payouts: service, requirePhoneVerified: true, adminKey: "admin-test-key",
       getUser: async (h) => (h["x-user"] ? { id: String(h["x-user"]), phoneVerified: h["x-phone"] !== "no" } : null),
     });
+  });
+
+  test("the sender is emailed once for the payment and once when it arrives", async () => {
+    payout.send = vi.fn(async () => ({ id: "po_1", status: "succeeded" }));
+    const { body } = await create().expect(201);
+    await pay(body.id);
+    await pay(body.id); // Stripe repeating itself must not write again
+    expect(mails).toEqual(["u1: We have your payment", "u1: D " + body.receiveGmd.toLocaleString("en-US") + " delivered"]);
   });
 
   test("legal details are saved once and only for adults", async () => {

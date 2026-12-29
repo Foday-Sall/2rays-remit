@@ -9,7 +9,9 @@ const url = process.env.TEST_DATABASE_URL;
 
 describe.skipIf(!url)("Device lock with a real database", () => {
   const pool = new pg.Pool({ connectionString: url, options: "-c search_path=device_test" });
-  const app = createApp({ pool, getUser: async (h: Record<string, unknown>) => (h["x-user"] ? { id: String(h["x-user"]), freshSignIn: true } : null) } as never);
+  const mails: string[] = [];
+  const notify = (user: string, m: { subject: string }) => void mails.push(`${user}: ${m.subject}`);
+  const app = createApp({ pool, notify, getUser: async (h: Record<string, unknown>) => (h["x-user"] ? { id: String(h["x-user"]), freshSignIn: true } : null) } as never);
   const phone = "a".repeat(32), thief = "b".repeat(32);
   const as = (r: request.Test, device?: string, user = "awa") => {
     r.set("x-user", user);
@@ -60,10 +62,19 @@ describe.skipIf(!url)("Device lock with a real database", () => {
     await lock(thief, false).expect(403); // approved is still not the holder
   });
 
+  test("the owner is told about each new device and lock change", () => {
+    expect(mails).toEqual([
+      "awa: New sign-in to your account",
+      "awa: Your account is locked to one phone",
+      "awa: A new phone is waiting",
+      "awa: You approved a new phone",
+    ]);
+  });
+
   test("support can unlock a lost phone", async () => {
     await pin("d".repeat(32)).expect(403);
-    expect(await unlockByEmail(pool, "nobody@example.com")).toBe(false);
-    expect(await unlockByEmail(pool, "awa@EXAMPLE.com")).toBe(true);
+    expect(await unlockByEmail(pool, "nobody@example.com")).toBeNull();
+    expect(await unlockByEmail(pool, "awa@EXAMPLE.com")).toBe("awa");
     await pin("d".repeat(32)).expect(200);
   });
 });

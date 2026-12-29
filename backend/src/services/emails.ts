@@ -1,0 +1,62 @@
+// Every email 2Rays sends, in one look: white, the logo, a few plain words and one button.
+import type { Transfer } from "../repositories/transfers.ts";
+
+// The test site for now: move both to 2raysremit.com when the web app lives there.
+const LOGO = "https://api.2raysremit.com/login/email-logo.png";
+const APP = "https://api.2raysremit.com/app";
+const HELP = "info@2raysremit.com";
+
+export type Message = { subject: string; text: string; html: string };
+
+const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const FONT = "font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
+const p = (body: string, style = "font-size:16px;color:#4a5070") => `<p style="margin:0 0 20px;line-height:1.6;${style}">${body}</p>`;
+
+function layout(subject: string, heading: string, lines: string[], button: string, footer: string): Message {
+  const html = `<!doctype html><html lang="en"><body style="margin:0;padding:0;background:#ffffff;${FONT}">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:40px 24px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:440px;text-align:left"><tr><td>
+<img src="${LOGO}" width="66" height="66" alt="2Rays Remit" style="display:block;margin:0 0 24px -8px">
+<h1 style="margin:0 0 14px;font-size:26px;line-height:1.3;letter-spacing:-0.4px;color:#101938">${esc(heading)}</h1>
+${lines.map((line) => p(esc(line))).join("\n")}
+<a href="${APP}" style="display:inline-block;margin-top:4px;background:#101938;color:#ffffff;text-decoration:none;font-size:16px;font-weight:600;padding:14px 28px;border-radius:999px">${esc(button)}</a>
+<div style="border-top:1px solid #e8eaf2;margin:32px 0 18px"></div>
+${p(esc(footer), "font-size:13px;color:#8a90ab")}
+</td></tr></table></td></tr></table></body></html>`;
+  const text = `${heading}\n\n${lines.join("\n\n")}\n\n${button}: ${APP}\n\n${footer}`;
+  return { subject, html, text };
+}
+
+const NOT_YOU = `If this was not you, open 2Rays, reset your secret code and lock your account to your phone. Then write to ${HELP}.`;
+const security = (heading: string, line: string) => layout(heading, heading, [line], "Check your account", NOT_YOU);
+
+export function welcomeMessage(fullName: string) {
+  const first = fullName.trim().split(/\s+/)[0]?.slice(0, 30) || "there";
+  return layout("Welcome to 2Rays", `Welcome, ${first}`,
+    ["Congratulations, your account is ready. You can now send money from the USA to family in The Gambia."],
+    "Send money", "2Rays will never ask for your PIN. You got this because this address was used to create an account.");
+}
+
+export const securityMessages = {
+  pinChanged: () => security("Your secret code was changed", "The 4-digit code that opens 2Rays was just changed."),
+  pinReset: () => security("Your secret code was reset", "The old 4-digit code was removed so a new one can be chosen."),
+  pinLocked: () => security("Wrong secret code, five times", "Someone entered a wrong code five times. It is paused for a short while."),
+  newDevice: (device: string) => security("New sign-in to your account", `Your account was just opened on ${device}.`),
+  deviceWaiting: (device: string) => security("A new phone is waiting", `${device} tried to open your locked account. To allow it, open Your connected devices on your locked phone and tap Approve.`),
+  deviceApproved: (device: string) => security("You approved a new phone", `${device} can now open your account.`),
+  accountLocked: (device: string) => security("Your account is locked to one phone", `Only ${device} can open it, unless you approve another.`),
+  accountUnlocked: () => security("Your account was unlocked", "It can be opened on other phones again."),
+};
+
+export function transferMessage(kind: "paid" | "delivered" | "refunded", t: Transfer) {
+  const usd = `$${(t.totalCents / 100).toFixed(2)}`;
+  const to = t.recipientName || "your recipient";
+  const gmd = `D ${t.receiveGmd.toLocaleString("en-US")}`;
+  const ref = `Reference: 2R-${t.id.slice(0, 8).toUpperCase()}`;
+  const [heading, line] = {
+    paid: ["We have your payment", `You paid ${usd}. ${gmd} is on its way to ${to}. We will write again when it arrives.`],
+    delivered: [`${gmd} delivered`, `${to} has received ${gmd}. You paid ${usd}.`],
+    refunded: ["Your money was returned", `We could not deliver ${gmd} to ${to}, so ${usd} was refunded to your card. Banks can take a few days to show it.`],
+  }[kind];
+  return layout(heading, heading, [line, ref], "View transfer", `Questions? Write to ${HELP}.`);
+}

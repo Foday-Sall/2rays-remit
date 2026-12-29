@@ -2,6 +2,7 @@ import type { Pool } from "pg";
 import { currentPricing } from "../repositories/pricing.ts";
 import { setPricing, type PricingField } from "../repositories/pricingControl.ts";
 import { makeQuote } from "./quote.ts";
+import { unlockByEmail } from "../repositories/devices.ts";
 import { addTelegramAdmin, listTelegramAdmins, removeTelegramAdmin } from "../repositories/telegramAdmins.ts";
 
 type Setting = { field: PricingField; min: number; max: number; percent?: boolean };
@@ -24,6 +25,7 @@ const help = [
   "/payout 1.6 - what Waychit charges us, in percent",
   "/limits 5 1000 - smallest and largest amount, in dollars",
   "/admins - list chats that can use these commands",
+  "/unlock <email> - unlock a customer who lost their locked phone (owner only)",
   "/admin add <chat id> - let another chat use them (owner only)",
   "/admin remove <chat id> - take that access away (owner only)",
 ].join("\n");
@@ -70,6 +72,10 @@ export async function handleCommand(pool: Pool, msg: Incoming): Promise<string> 
   if (name === "/status") return statusText(pool);
   if (name === "/admins") return `Allowed chats:\n${[msg.ownerChatId, ...(await listTelegramAdmins(pool))].join("\n")}`;
   if (name === "/admin") return adminCommand(pool, msg, arg);
+  if (name === "/unlock") {
+    if (msg.chatId !== msg.ownerChatId) return "Only the owner can unlock an account.";
+    return (await unlockByEmail(pool, arg.trim())) ? "Unlocked. Be sure it was really them asking." : "No account has that email. Use /unlock name@example.com";
+  }
   const command = Object.hasOwn(commands, name) ? commands[name] : undefined;
   if (!command) return help;
 

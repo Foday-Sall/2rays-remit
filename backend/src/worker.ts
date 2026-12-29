@@ -4,6 +4,7 @@ import { httpServerHandler } from "cloudflare:node";
 import { env, waitUntil } from "cloudflare:workers";
 import type { RequestHandler } from "express";
 import { createAuth } from "./auth/createAuth.ts";
+import { welcomeMessage } from "./clients/welcomeMail.ts";
 import { env as setting } from "./config/env.ts";
 import { perQueryPool } from "./db/workerPool.ts";
 import { logFailure, type Background } from "./services/background.ts";
@@ -12,7 +13,7 @@ import { wire } from "./wire.ts";
 
 type Bindings = {
   HYPERDRIVE: { connectionString: string };
-  EMAIL: { send(message: { from: { email: string; name: string }; to: string; subject: string; text: string }): Promise<unknown> };
+  EMAIL: { send(message: { from: { email: string; name: string }; to: string; subject: string; text: string; html?: string }): Promise<unknown> };
   USER_LIMIT: { limit(options: { key: string }): Promise<{ success: boolean }> };
 };
 const bindings = env as unknown as Bindings;
@@ -35,11 +36,20 @@ const limiter = (): RequestHandler => async (req, res, next) => {
   res.status(429).json({ error: "Too many attempts. Wait a minute and try again." });
 };
 
+// On Workers the email goes through the binding, so no token is needed.
+async function welcome(to: string, name: string) {
+  try {
+    await bindings.EMAIL.send({ from: { email: setting("MAIL_FROM"), name: "2Rays Remit" }, to, ...welcomeMessage(name) });
+  } catch (e) {
+    logger.error({ err: e }, "Welcome email failed");
+  }
+}
+
 // Built on first use: Workers allow no timers or signing before a request arrives.
 async function build() {
   const pool = perQueryPool(() => bindings.HYPERDRIVE.connectionString);
   // Email sign-in stays off until Turnstile is set, or bots could send mail from your domain.
-  const auth = await createAuth({ pool, background, sendMail: setting("TURNSTILE_SECRET_KEY") ? sendMail : undefined });
+  const auth = await createAuth({ pool, background, sendMail: setting("TURNSTILE_SECRET_KEY") ? sendMail : undefined, welcome: setting("MAIL_FROM") ? welcome : undefined });
   return wire(pool, auth, { background, limiter });
 }
 let built: ReturnType<typeof build> | undefined;

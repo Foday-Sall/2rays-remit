@@ -15,6 +15,7 @@ describe.skipIf(!url)("PIN with a real database", () => {
   beforeAll(async () => {
     await pool.query("drop schema if exists pin_test cascade; create schema pin_test");
     await pool.query(await readFile(new URL("../../migrations/007_pin.sql", import.meta.url), "utf8"));
+    await pool.query(await readFile(new URL("../../migrations/010_devices.sql", import.meta.url), "utf8"));
   });
   afterAll(() => pool.end());
 

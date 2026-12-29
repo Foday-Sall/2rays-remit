@@ -12,10 +12,12 @@ export type AuthDeps = {
   background: Background;
   // Email sign-in is on only when there is a way to send the code. Must never throw.
   sendMail?: (to: string, subject: string, text: string) => Promise<void>;
+  // Says hello once, when an account is first made. Must never throw.
+  welcome?: (to: string, name: string) => Promise<void>;
 };
 
 // Providers turn on only when their keys are in the environment, so nothing half-configured is reachable.
-export async function createAuth({ pool, background, sendMail }: AuthDeps) {
+export async function createAuth({ pool, background, sendMail, welcome }: AuthDeps) {
   const hasGoogle = !!env("GOOGLE_WEB_CLIENT_ID");
   const hasApple = !!env("APPLE_PRIVATE_KEY");
   const hasPhone = !!env("TWILIO_VERIFY_SERVICE_SID");
@@ -25,6 +27,10 @@ export async function createAuth({ pool, background, sendMail }: AuthDeps) {
     baseURL: env("BETTER_AUTH_URL", "http://localhost:3000"),
     secret: requireEnv("BETTER_AUTH_SECRET"),
     database: pool,
+    // Only a proven address (Google, Apple) gets mail, so nobody can have us write to a stranger.
+    ...(welcome && {
+      databaseHooks: { user: { create: { after: async (user) => { if (user.emailVerified) background(welcome(user.email, user.name)); } } } },
+    }),
     trustedOrigins: ["com.tworays.remit://", "https://appleid.apple.com", env("WEB_ORIGIN")].filter(Boolean),
     socialProviders: {
       ...(hasGoogle && {

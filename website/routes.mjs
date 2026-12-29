@@ -10,3 +10,6 @@ for (const route of Object.values(screens)) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.copyFileSync(path.join(dist, 'login/index.html'), file);
 }
+
+// the logo the welcome email shows
+fs.copyFileSync(path.resolve(import.meta.dirname, 'email-logo.png'), path.join(dist, 'login/email-logo.png'));

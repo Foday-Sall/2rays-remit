@@ -15,6 +15,6 @@ export const cors = (allowed: string[]): RequestHandler => (req, res, next) => {
   if (!origin || !allowed.includes(origin)) return next();
   res.set({ "Access-Control-Allow-Origin": origin, "Access-Control-Allow-Credentials": "true" });
   if (req.method !== "OPTIONS") return next();
-  res.set({ "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE", "Access-Control-Allow-Headers": "Content-Type, Idempotency-Key, x-captcha-response" });
+  res.set({ "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE", "Access-Control-Allow-Headers": "Content-Type, Idempotency-Key, x-captcha-response, x-device-id, x-device-name" });
   res.sendStatus(204);
 };

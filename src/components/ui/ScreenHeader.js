@@ -8,7 +8,7 @@ import PressableOpacity from './PressableOpacity';
 import WIcon from './Icon';
 import { colors, fonts } from '../../theme';
 
-export default function ScreenHeader({ title, onBack, backLabel = 'Back', right, style }) {
+export default function ScreenHeader({ title, onBack, backLabel = 'Back', right, style, titleStyle }) {
   const nav = useNavigation();
   return (
     <View style={[styles.row, style]}>
@@ -21,7 +21,7 @@ export default function ScreenHeader({ title, onBack, backLabel = 'Back', right,
       >
         <WIcon name="back" size={24} color={colors.ink} />
       </PressableOpacity>
-      <Text style={styles.title} numberOfLines={2} accessibilityRole="header">
+      <Text style={[styles.title, titleStyle]} numberOfLines={2} accessibilityRole="header">
         {title}
       </Text>
       {right || null}

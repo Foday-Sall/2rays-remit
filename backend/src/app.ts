@@ -11,6 +11,8 @@ import { pinRoutes } from "./routes/pin.ts";
 import { profileRoutes } from "./routes/profile.ts";
 import { transferRoutes } from "./routes/transfers.ts";
 import { webhookRoutes } from "./routes/webhooks.ts";
+import { deviceRoutes } from "./routes/devices.ts";
+import { deviceGate } from "./middleware/deviceGate.ts";
 import { telegramRoutes } from "./routes/telegram.ts";
 
 type AuthHandler = Parameters<typeof toNodeHandler>[0];
@@ -26,7 +28,8 @@ export function createApp(deps: Deps, auth?: AuthHandler) {
   if (deps.allowedOrigins) app.use(checkOrigin(deps.allowedOrigins));
   app.use(express.json());
   if (deps.telegram) app.use(telegramRoutes(deps.pool, deps.telegram, deps.background));
-  app.use(profileRoutes(deps), pinRoutes(deps), transferRoutes(deps), adminRoutes(deps));
+  app.use(["/profile", "/pin", "/transfers"], deviceGate(deps));
+  app.use(deviceRoutes(deps), profileRoutes(deps), pinRoutes(deps), transferRoutes(deps), adminRoutes(deps));
   app.use((_req, res) => void res.status(404).json({ error: "Not found." }));
   app.use(errorHandler);
   return app;

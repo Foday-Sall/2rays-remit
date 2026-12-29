@@ -1,6 +1,6 @@
-import { fetchJson } from './fetchJson';
-import { API_URL } from './config';
-import { deviceHeaders } from './device';
+import { fetchJson } from '../../src/services/fetchJson';
+import { API_URL } from '../../src/services/config';
+import { deviceHeaders } from '../../src/services/device';
 
 // The browser keeps the session in a cookie that page scripts cannot read, and sends it itself.
 export async function api(path, { method = 'GET', body, headers = {} } = {}) {

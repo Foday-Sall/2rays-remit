@@ -2,8 +2,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-const dist = path.resolve(import.meta.dirname, 'dist');
-const screens = JSON.parse(fs.readFileSync(path.resolve(import.meta.dirname, '../src/platform/paths.json'), 'utf8'));
+const dist = path.resolve(import.meta.dirname, '../website/dist');
+const screens = JSON.parse(fs.readFileSync(path.resolve(import.meta.dirname, 'platform/paths.json'), 'utf8'));
 for (const route of Object.values(screens)) {
   if (route === 'login') continue; // the app's own index.html is there
   const file = path.join(dist, `${route}.html`);

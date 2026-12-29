@@ -2,13 +2,13 @@
 // Card (and the Apple Pay / Google Pay cards a browser offers). Card numbers go straight to Stripe.
 // The form is built out of sight while the person reviews the transfer, so it is there when they tap Pay.
 import { loadStripe } from '@stripe/stripe-js/pure';
-import { colors } from '../theme';
-import { API_URL, STRIPE_KEY } from './config';
-import { createIntent, prepareTransfer, wasPaidAnyway } from './transfers';
+import { colors } from '../../src/theme';
+import { API_URL, STRIPE_KEY } from '../../src/services/config';
+import { createIntent, prepareTransfer, wasPaidAnyway } from '../../src/services/transfers';
 import { el, sheet } from '../platform/dom';
 
 export { API_URL, STRIPE_KEY };
-export { transferStatus } from './transfers';
+export { transferStatus } from '../../src/services/transfers';
 export const paymentsAreLive = Boolean(API_URL && STRIPE_KEY);
 
 const LOAD_FAILED = 'Could not load the secure payment form. Check your connection.';

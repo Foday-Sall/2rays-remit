@@ -1,7 +1,7 @@
 // Web only: load the app's fonts, and make Alert.alert work (React Native Web ignores it).
 import { Alert } from 'react-native';
 import * as Font from 'expo-font';
-import { colors } from '../theme';
+import { colors } from '../../src/theme';
 import { el, sheet } from './dom';
 
 Font.loadAsync({

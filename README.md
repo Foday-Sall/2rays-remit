@@ -132,7 +132,7 @@ tries (30s, 60s, 120s ... max 15 min).
 
 ## Web app (`2raysremit.com/login`)
 
-The same screens run in a browser with React Native Web. Files ending in `.web.js` replace the phone-only parts
+The same screens run in a browser with React Native Web. Files in `web/` replace the phone-only parts
 (payment sheet, Google and Apple sign-in, PIN check, pop-ups). On wide screens the app is a centred phone-size column.
 
 - Run it: `npm run web`

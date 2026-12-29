@@ -8,7 +8,7 @@
     "ios": "expo run:ios",
     "web": "expo start --web",
     "test": "jest --watchAll=false",
-    "build": "cd website && npm install --no-audit --no-fund && node build.mjs && cd .. && expo export --platform web --output-dir website/dist/login && node website/routes.mjs"
+    "build": "cd website && npm install --no-audit --no-fund && node build.mjs"
   },
   "dependencies": {
     "@better-auth/expo": "1.7.31",

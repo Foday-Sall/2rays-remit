@@ -3,6 +3,7 @@
 // The form is built out of sight while the person reviews the transfer, so it is there when they tap Pay.
 import { loadStripe } from '@stripe/stripe-js/pure';
 import { colors } from '../../src/theme';
+import { LAPTOP, SIDE } from '../../src/platform/window';
 import { API_URL, STRIPE_KEY } from '../../src/services/config';
 import { createIntent, prepareTransfer, wasPaidAnyway } from '../../src/services/transfers';
 import { el, sheet } from '../platform/dom';
@@ -50,7 +51,7 @@ function buildForm(amountCents, label) {
   const pay = el('button', `width:100%;height:${big ? 64 : 56}px;border:0;border-radius:32px;margin-top:${big ? 24 : 14}px;background:${colors.blue};color:#fff;font:700 ${big ? 20 : 17}px GTWalsheimBold,sans-serif;cursor:pointer;transition:opacity .2s`, `Pay ${label}`);
   const cancel = el('button', 'width:100%;border:0;background:none;padding:14px;color:#6B7280;font:16px GTWalsheimRegular,sans-serif;cursor:pointer', 'Cancel');
   const close = sheet([el('h2', `margin:0 0 ${big ? 24 : 14}px;font:700 ${big ? 28 : 20}px GTWalsheimBold,sans-serif`, 'Pay securely'), holder, error, pay, cancel],
-    () => !busy && done({ ok: false, canceled: true }), { center: window.innerWidth > 600, width: big ? 600 : 480, padding: big ? '36px 40px 20px' : '22px 20px', hidden: true });
+    () => !busy && done({ ok: false, canceled: true }), { center: window.innerWidth > 600, width: big ? 600 : 480, padding: big ? '36px 40px 20px' : '22px 20px', left: window.innerWidth >= LAPTOP ? SIDE : 0, hidden: true });
 
   const refresh = () => {
     pay.disabled = busy || !ready || !transfer;

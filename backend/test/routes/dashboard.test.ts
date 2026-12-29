@@ -12,7 +12,8 @@ const url = process.env.TEST_DATABASE_URL;
 const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4]).toString("base64");
 
 describe.skipIf(!url)("ID checks and the admin dashboard", () => {
-  const pool = new pg.Pool({ connectionString: url });
+  // Its own schema, so it can run at the same time as the other files that use this database.
+  const pool = new pg.Pool({ connectionString: url, options: "-c search_path=dashboard_test" });
   const quiet = { warn() {}, error() {} } as unknown as Console;
   const refunds: string[] = [];
   const mails: string[] = [];
@@ -32,9 +33,8 @@ describe.skipIf(!url)("ID checks and the admin dashboard", () => {
   const statusOf = async (id: string) => (await pool.query("select status, payout_id from transfers where id = $1", [id])).rows[0];
 
   beforeAll(async () => {
-    await pool.query("drop table if exists transfer_events, transfers, pricing_settings, user_profiles, user_pins, user_devices, device_locks, telegram_admins, kyc_submissions, blocked_users, admin_payouts, admin_audit, schema_migrations; drop function if exists log_transfer_event");
-    await pool.query('create table if not exists "user" (id text primary key, name text, email text, "emailVerified" boolean)');
-    await pool.query(`delete from "user"`);
+    await pool.query("drop schema if exists dashboard_test cascade; create schema dashboard_test");
+    await pool.query('create table "user" (id text primary key, name text, email text, "emailVerified" boolean)');
     await pool.query(`insert into "user" (id, email) values ('u1', 'awa@example.com'), ('boss', 'boss@example.com')`);
     await migrate(pool);
     await pool.query("insert into user_profiles (user_id, first_name, last_name, birth_date) values ('u1', 'Awa', 'Jallow', '1990-02-03')");

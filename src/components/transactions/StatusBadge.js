@@ -1,32 +1,41 @@
-// Where a transfer is: a small square mark and one word. "Completed" only once the money is really delivered.
+// What happened to a transfer, in the words money apps use, each with its own solid icon:
+// Completed, Pending, Failed or Refunded. "Completed" only once the money has really arrived.
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
-import Svg, { Rect, Path, Circle } from 'react-native-svg';
+import Svg, { Circle, Path, Defs, LinearGradient, Stop, Ellipse } from 'react-native-svg';
 import { colors, fonts } from '../../theme';
 
-const TICK = <Path d="M5 10.5l3.4 3.4L15 7" stroke="#FFFFFF" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" fill="none" />;
-const CLOCK = (
+const stroke = (d, width = 2.8) => <Path d={d} stroke="#FFFFFF" strokeWidth={width} strokeLinecap="round" strokeLinejoin="round" fill="none" />;
+
+// label, light shade, dark shade, drawing
+const DONE = ['Completed', '#35C97C', '#0B7A45', stroke('M7.5 12.4l3.2 3.2 6-6.4')];
+const PENDING = ['Pending', '#FFC043', '#C97405', (
   <>
-    <Circle cx={10} cy={10} r={5.4} stroke="#FFFFFF" strokeWidth={1.8} fill="none" />
-    <Path d="M10 7v3.2l2.2 1.4" stroke="#FFFFFF" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+    <Path d="M8 6.5h8M8 17.5h8" stroke="#FFFFFF" strokeWidth={2} strokeLinecap="round" />
+    <Path d="M8.8 7.2c0 3 2 3.6 3.2 4.8-1.2 1.2-3.2 1.8-3.2 4.8h6.4c0-3-2-3.6-3.2-4.8 1.2-1.2 3.2-1.8 3.2-4.8z" fill="#FFFFFF" />
   </>
-);
-const BACK = <Path d="M8 6.5L5 9.5l3 3M5.5 9.5H12a3 3 0 010 6h-1.5" stroke="#FFFFFF" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" fill="none" />;
+)];
+const FAILED = ['Failed', '#FF6B6B', '#B91C1C', stroke('M8.4 8.4l7.2 7.2M15.6 8.4l-7.2 7.2')];
+const REFUNDED = ['Refunded', '#6F8CFF', '#1434CB', stroke('M9.6 6.8L6.8 9.6l2.8 2.8M7.2 9.6h6.2a3.8 3.8 0 010 7.6H10.8', 2.3)];
 
-const LOOKS = {
-  Completed: ['Completed', '#12A150', TICK],
-  'On its way': ['In progress', '#E8930C', CLOCK],
-  'Refund on the way': ['Refunding', '#C2410C', CLOCK],
-  Refunded: ['Refunded', '#C2410C', BACK],
-};
+// The names are the ones services/transfers.js gives. A failed transfer is being refunded.
+const LOOKS = { Completed: DONE, 'On its way': PENDING, 'Refund on the way': FAILED, Refunded: REFUNDED };
 
-export default function StatusBadge({ status }) {
-  const [label, color, mark] = LOOKS[status || 'Completed'] || LOOKS['On its way'];
+export default function StatusBadge({ status, size = 22 }) {
+  const [label, light, dark, drawing] = LOOKS[status || 'Completed'] || PENDING;
+  const id = `status-${label}`;
   return (
     <View style={styles.row}>
-      <Svg width={18} height={18} viewBox="0 0 20 20">
-        <Rect width={20} height={20} rx={5.5} fill={color} />
-        {mark}
+      <Svg width={size} height={size} viewBox="0 0 24 24">
+        <Defs>
+          <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor={light} />
+            <Stop offset="1" stopColor={dark} />
+          </LinearGradient>
+        </Defs>
+        <Circle cx={12} cy={12} r={11} fill={`url(#${id})`} />
+        <Ellipse cx={12} cy={6} rx={7} ry={3.6} fill="#FFFFFF" opacity={0.22} />
+        {drawing}
       </Svg>
       <Text style={styles.text}>{label}</Text>
     </View>
@@ -34,6 +43,6 @@ export default function StatusBadge({ status }) {
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  text: { fontFamily: fonts.regular, fontSize: 14, color: colors.gray },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 7 },
+  text: { fontFamily: fonts.bold, fontSize: 14, color: colors.ink },
 });

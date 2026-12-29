@@ -40,15 +40,17 @@ function buildForm(amountCents, label) {
   let transfer = null; // what our server made for this tap
   let finish = null; // set while the sheet is open
 
+  // Laptops and tablets have room for a larger form that reads from an arm's length.
+  const big = window.innerWidth >= 700 && window.innerHeight >= 600;
   const card = el('div', '');
   const waiting = placeholder();
-  const holder = el('div', 'position:relative;min-height:240px');
+  const holder = el('div', `position:relative;min-height:${big ? 300 : 240}px`);
   holder.append(card, waiting);
   const error = el('p', `color:${colors.brandRed};margin:10px 0 0;font-size:14px;text-align:center`);
-  const pay = el('button', `width:100%;height:56px;border:0;border-radius:28px;margin-top:14px;background:${colors.blue};color:#fff;font:700 17px GTWalsheimBold,sans-serif;cursor:pointer;transition:opacity .2s`, `Pay ${label}`);
+  const pay = el('button', `width:100%;height:${big ? 64 : 56}px;border:0;border-radius:32px;margin-top:${big ? 24 : 14}px;background:${colors.blue};color:#fff;font:700 ${big ? 20 : 17}px GTWalsheimBold,sans-serif;cursor:pointer;transition:opacity .2s`, `Pay ${label}`);
   const cancel = el('button', 'width:100%;border:0;background:none;padding:14px;color:#6B7280;font:16px GTWalsheimRegular,sans-serif;cursor:pointer', 'Cancel');
-  const close = sheet([el('h2', 'margin:0 0 14px;font:700 20px GTWalsheimBold,sans-serif', 'Pay securely'), holder, error, pay, cancel],
-    () => !busy && done({ ok: false, canceled: true }), { center: window.innerWidth > 600, width: 480, hidden: true });
+  const close = sheet([el('h2', `margin:0 0 ${big ? 24 : 14}px;font:700 ${big ? 28 : 20}px GTWalsheimBold,sans-serif`, 'Pay securely'), holder, error, pay, cancel],
+    () => !busy && done({ ok: false, canceled: true }), { center: window.innerWidth > 600, width: big ? 600 : 480, padding: big ? '36px 40px 20px' : '22px 20px', hidden: true });
 
   const refresh = () => {
     pay.disabled = busy || !ready || !transfer;
@@ -73,7 +75,7 @@ function buildForm(amountCents, label) {
     stripe = loaded;
     elements = stripe.elements({
       mode: 'payment', amount: transfer?.amountCents || amountCents, currency: 'usd', allowedPaymentMethodTypes: ['card'], paymentMethodCreation: 'manual',
-      appearance: { variables: { colorPrimary: colors.blue, borderRadius: '14px' } },
+      appearance: { variables: { colorPrimary: colors.blue, borderRadius: '14px', ...(big && { fontSizeBase: '18px', spacingUnit: '5px' }) } },
     });
     // Link adds bank and pay-later choices that our server does not accept
     const element = elements.create('payment', { wallets: { link: 'never' }, layout: { type: 'tabs', defaultCollapsed: false } });

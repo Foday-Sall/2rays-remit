@@ -199,6 +199,34 @@ describe.skipIf(!url)("ID checks and the admin dashboard", () => {
     expect(body.blockOnDispute).toBeUndefined(); // our own rules are not public
   });
 
+  test("the graphs count only money that was sent, on the admin's own days", async () => {
+    await paidTransfer();
+    await pool.query("update transfers set status = 'REFUNDED' where id = $1", [await paidTransfer()]);
+    const { body } = await request(api).get("/admin/api/overview?offset=300").set(boss).expect(200);
+    expect(body.days).toHaveLength(30);
+    expect(body.days[29]).toMatchObject({ day: new Date(Date.now() - 300 * 60000).toISOString().slice(0, 10), transfers: 1, cents: 5000 });
+    expect(body.wallets).toEqual([{ channel: "wave", cents: 5000 }]);
+    expect(body.latest).toHaveLength(2);
+    await request(api).get("/admin/api/overview?offset=nonsense").set(boss).expect(200);
+    await request(api).get("/admin/api/overview").set(as("u1")).expect(403);
+  });
+
+  test("one customer's page has their months, limits and history, and says why they were stopped", async () => {
+    await paidTransfer();
+    await setLimits("u1", { maxUsd: 200 }).expect(200);
+    await request(api).post("/admin/api/customers/u1/block").set(boss).send({ reason: "Card owner called us" }).expect(200);
+    const { body } = await request(api).get("/admin/api/customers/u1?offset=0").set(boss).expect(200);
+    expect(body).toMatchObject({ name: "Awa Jallow", transfers: 1, cents: 5000, blocked: true, blocked_reason: "Card owner called us", limits: { maxCents: 20000, dayCents: 5000, monthCents: 5000 } });
+    expect(body.months).toHaveLength(12);
+    expect(body.months[11].cents).toBe(5000);
+    expect(body.recipients).toMatchObject([{ channel: "wave", number: "+220877001234", cents: 5000 }]);
+    expect(body.history.changes.map((c: { action: string }) => c.action)).toEqual(["block", "limits"]);
+    await request(api).get("/admin/api/customers/nobody").set(boss).expect(404);
+    await request(api).get("/admin/api/customers/u1").set(as("u1")).expect(403);
+    const only = async (which: string) => (await request(api).get(`/admin/api/customers?only=${which}`).set(boss)).body.map((c: { id: string }) => c.id);
+    expect([await only("stopped"), await only("limits"), await only("ids"), await only("toString")]).toEqual([["u1"], ["u1"], [], ["u1", "boss"]]);
+  });
+
   test("customers show their own totals, without unpaid or refunded money", async () => {
     await paidTransfer();
     await paidTransfer();

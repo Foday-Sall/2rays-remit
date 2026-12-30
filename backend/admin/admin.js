@@ -1,5 +1,7 @@
 // The admin dashboard. Everything from the server is put on the page as text, never as HTML,
 // because customers choose their own names.
+import { bars, spark } from './charts.js';
+
 const $ = (id) => document.getElementById(id);
 
 function el(tag, props = {}, ...children) {
@@ -32,24 +34,26 @@ function toast(text, bad) {
 }
 
 // Asks before anything that moves money or changes an account. Resolves to the typed text, true, or null.
-// With fields ([key, label, value]) it resolves to what was typed in each; those may be left empty.
+// With fields ([key, label, value, hint, picks]) it resolves to what was typed in each; those may be left empty.
 function ask(title, message, { yes, danger, input, fields = [] } = {}) {
   const dialog = $('dialog');
   return new Promise((done) => {
     const field = input ? el('input', { id: 'answer', required: true, maxLength: 200 }) : null;
-    const typed = fields.map(([key, label, value]) => [key, label, el('input', { id: `f-${key}`, type: 'number', step: 'any', min: 0, inputMode: 'decimal', value: value ?? '', placeholder: 'Same as everyone' })]);
+    const typed = fields.map(([key, label, value, hint, picks]) => {
+      const box = el('input', { id: `f-${key}`, type: 'number', step: 'any', min: 0, inputMode: 'decimal', value: value ?? '', placeholder: hint });
+      return [key, label, box, picks && el('div', { className: 'chips' }, picks.map((n) => el('button', { type: 'button', className: 'chip', onclick: () => { box.value = n; } }, `$${n}`)))];
+    });
     const form = el('form', { method: 'dialog', className: 'form' },
       el('h2', {}, title), el('div', { className: 'muted' }, message),
-      typed.map(([key, label, box]) => el('div', {}, el('label', { htmlFor: `f-${key}` }, label), box)),
+      typed.map(([key, label, box, picks]) => el('div', {}, el('label', { htmlFor: `f-${key}` }, label), box, picks || '')),
       field && el('div', {}, el('label', { htmlFor: 'answer' }, input), field),
       el('div', { className: 'actions' },
-        el('button', { className: `btn primary`, value: 'yes' }, yes || 'Confirm'),
+        el('button', { className: `btn primary${danger ? ' red' : ''}`, value: 'yes' }, yes || 'Confirm'),
         el('button', { className: 'btn', value: 'no', formNoValidate: true }, 'Cancel')));
     dialog.replaceChildren(form);
     dialog.returnValue = '';
     dialog.addEventListener('close', () => done(dialog.returnValue === 'yes' ? (field ? field.value.trim() : typed.length ? Object.fromEntries(typed.map(([key, , box]) => [key, box.value])) : true) : null), { once: true });
     dialog.showModal();
-    if (danger) form.querySelector('.primary').style.background = 'var(--red)';
   });
 }
 
@@ -106,36 +110,86 @@ const icon = (name) => {
 };
 
 // ---- sections ----
-const state = { view: 'overview', page: 1, q: '', status: '', kyc: 'pending', summary: {} };
+const state = { view: 'overview', page: 1, q: '', status: '', kyc: 'pending', only: '', id: '', part: '', graph: 'cents', summary: {} };
+let myName = '';
 
-const search = (placeholder) => {
-  const input = el('input', { type: 'search', placeholder, value: state.q, 'aria-label': placeholder });
-  input.addEventListener('change', () => { state.q = input.value; state.page = 1; render(); });
-  return input;
-};
 const pager = (count) => (state.page > 1 || count === 50) && el('div', { className: 'pager' },
   el('button', { className: 'btn', disabled: state.page === 1, onclick: () => { state.page -= 1; render(); } }, 'Previous'),
   el('button', { className: 'btn', disabled: count < 50, onclick: () => { state.page += 1; render(); } }, 'Next'));
 
+// Buttons that choose what a list or graph shows. choices: [value, label, count].
+const chips = (label, choices, now, pick) => el('div', { className: 'chips', role: 'group', 'aria-label': label }, choices.map(([value, text, count]) =>
+  el('button', { type: 'button', className: 'chip', 'aria-pressed': String(value === now), onclick: () => pick(value) }, text, count === undefined ? null : el('em', {}, String(count)))));
+const filterBy = (key) => (value) => { state[key] = value; state.page = 1; render(); };
+const whole = (n) => `$${Number(n).toLocaleString('en-US', { minimumFractionDigits: Number.isInteger(Number(n)) ? 0 : 2, maximumFractionDigits: 2 })}`;
+const round = (cents) => `$${Math.round(cents / 100).toLocaleString('en-US')}`;
+const face = (name, big) => el('span', { className: `face${big ? ' big' : ''}`, 'aria-hidden': 'true' }, (name || '?').split(/[\s@]+/).slice(0, 2).map((w) => [...w][0] || '').join('').toUpperCase());
+const title = (text, note) => el('div', {}, el('h2', {}, text), note && el('div', { className: 'muted' }, note));
+const total = (rows, key) => rows.reduce((sum, r) => sum + r[key], 0);
+const minutesBehind = () => new Date().getTimezoneOffset();
+const dayName = (d, options) => new Date(`${d}T12:00:00Z`).toLocaleDateString(undefined, { timeZone: 'UTC', ...options });
+const place = (t) => t.bank_name || WALLETS[t.channel] || t.channel;
+
+// What happened to a transfer, in the same words and marks as the customer's app.
+const OUTCOME = { DELIVERED: ['Completed', 'ok'], PAID: ['Pending', 'wait'], PAYOUT_PENDING: ['Pending', 'wait'], PAYOUT_FAILED: ['Failed', 'bad'], REFUNDED: ['Refunded', 'back'], CREATED: ['Not paid', 'back'], EXPIRED: ['Not paid', 'back'] };
+const MARKS = { ok: 'm4.5 8.200 2.400 2.400 4.600-5', wait: 'M8 4.500V8l2.300 1.500', bad: 'm5.500 5.500 5 5m0-5-5 5', back: 'M5 6.500h4.500a2.200 2.200 0 0 1 0 4.500H6M6.800 4.500 4.800 6.500l2 2' };
+const outcome = (status) => {
+  const [label, mark] = OUTCOME[status] || [status, 'wait'], sign = el('i', {});
+  sign.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7.500"/><path d="${MARKS[mark]}"/></svg>`;
+  return el('span', { className: `outcome ${mark}` }, sign, el('span', {}, label));
+};
+
 async function overview() {
-  const s = state.summary;
-  const tile = (value, label, go, set = {}) => el('button', { className: 'card tile', onclick: () => show(go, set) }, el('b', {}, value), el('span', {}, label));
-  return el('div', { className: 'tiles' },
-    tile(s.waiting, 'Paid and waiting to be sent', 'transfers', { status: 'PAID' }),
-    tile(s.ids, 'IDs to review', 'ids', { kyc: 'pending' }),
-    tile(s.disputes, 'Disputes to reply to', 'payments'),
-    tile(s.sending, 'Being sent now', 'transfers', { status: 'PAYOUT_PENDING' }),
-    tile(s.delivered, 'Completed, last 30 days', 'transfers', { status: 'DELIVERED' }),
-    tile(usd(s.paid_cents), 'Customers paid, last 30 days', 'transfers'),
-    tile(gmd(s.delivered_gmd), 'Delivered, last 30 days', 'transfers', { status: 'DELIVERED' }));
+  const s = state.summary, { days, wallets, latest } = await api(`/admin/api/overview?offset=${minutesBehind()}`);
+  const today = days[29], fortnight = days.slice(-14), sent = total(days, 'transfers');
+  const waiting = [[s.waiting, 'transfer', 'to send', 'transfers', { status: 'PAID' }], [s.ids, 'ID', 'to review', 'ids', { kyc: 'pending' }], [s.disputes, 'dispute', 'to answer', 'payments']].filter(([n]) => n);
+  const hour = new Date().getHours();
+  const week = (key) => {
+    const now = total(days.slice(-7), key), before = total(days.slice(-14, -7), key), change = before ? Math.round((now / before - 1) * 100) : null;
+    return [now, el('div', { className: 'muted' }, change === null ? 'last 7 days' : [el('span', { className: `delta${change < 0 ? ' down' : ''}` }, `${change < 0 ? '' : '+'}${change}%`), ' vs 7 days before'])];
+  };
+  const kpi = (dark, label, name, value, note, line) => el('div', { className: `card kpi${dark ? ' ink' : ''}` },
+    el('div', { className: 'between' }, el('span', { className: 'muted' }, label), el('span', { className: 'dot' }, icon(name))), el('b', { className: 'number' }, value), note, spark(line));
+  const [money, moneyNote] = week('cents'), [count, countNote] = week('transfers'), [people, peopleNote] = week('customers');
+  const graph = (key, height) => bars(fortnight.map((d) => ({
+    value: key === 'cents' ? d.cents / 100 : d[key], label: d === today ? 'Today' : dayName(d.day, { month: 'short', day: 'numeric' }),
+    tip: `${dayName(d.day, { weekday: 'short', month: 'short', day: 'numeric' })}: ${key === 'cents' ? usd(d.cents) : `${d[key]} ${key === 'transfers' ? 'transfers' : 'new customers'}`}`,
+  })), { height, format: (v) => (key === 'cents' ? `$${Math.round(v).toLocaleString('en-US')}` : String(v)), about: `${key === 'cents' ? 'Dollars sent' : key === 'transfers' ? 'Transfers' : 'New customers'} each day, last 14 days` });
+  const NOTES = { cents: 'Dollars sent, last 14 days', transfers: 'Transfers, last 14 days', customers: 'Sign-ups, last 14 days' };
+  const main = el('div', { className: 'card' });
+  const drawMain = () => main.replaceChildren(el('div', { className: 'between wrap' }, title('Day by day', NOTES[state.graph]),
+    chips('Graph', [['cents', 'Money'], ['transfers', 'Transfers'], ['customers', 'Customers']], state.graph, (key) => { state.graph = key; drawMain(); })), graph(state.graph, 262));
+  drawMain();
+  const most = Math.max(...wallets.map((w) => w.cents), 1);
+  return [
+    el('div', { className: 'duo' },
+      el('div', { className: 'card hello' }, el('div', { className: 'muted' }, new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })),
+        el('p', { className: 'greeting' }, `Good ${hour < 12 ? 'morning' : hour < 18 ? 'afternoon' : 'evening'}${myName ? `, ${myName}` : ''}`),
+        el('div', { className: 'muted' }, `${today.transfers === 1 ? '1 transfer' : `${today.transfers} transfers`} today. ${waiting.length ? 'Something is waiting for you.' : 'Nothing is waiting for you.'}`)),
+      el('div', { className: 'card lime todo' }, waiting.length
+        ? waiting.map(([n, what, todo, view, set]) => el('button', { type: 'button', onclick: () => show(view, set) }, icon(view), el('b', {}, `${n} ${what}${n === 1 ? '' : 's'} ${todo}`), el('i', { className: 'chev' })))
+        : el('div', { className: 'clear' }, el('b', {}, 'All done'), el('div', { className: 'muted' }, 'New transfers, IDs and disputes show up here.')))),
+    el('div', { className: 'four' },
+      kpi(true, 'Money sent, 7 days', 'send', round(money), moneyNote, days.map((d) => d.cents)), kpi(false, 'Transfers, 7 days', 'transfers', count, countNote, days.map((d) => d.transfers)),
+      kpi(false, 'New customers, 7 days', 'customers', people, peopleNote, days.map((d) => d.customers)),
+      kpi(false, 'Average send', 'payments', sent ? round(total(days, 'cents') / sent) : '$0', el('div', { className: 'muted' }, 'last 30 days'), days.map((d) => (d.transfers ? d.cents / d.transfers : 0)))),
+    el('div', { className: 'split' }, main,
+      el('div', { className: 'card' }, title('Where the money goes', 'Last 30 days'), wallets.length
+        ? el('div', { className: 'meters' }, wallets.map((w) => el('div', {}, el('span', {}, WALLETS[w.channel] || w.channel), meter(w.cents / most), el('b', {}, round(w.cents)))))
+        : el('div', { className: 'none' }, 'Nothing here yet'))),
+    el('div', { className: 'split even' },
+      el('div', { className: 'card' }, title('New customers', NOTES.customers), graph('customers', 230)),
+      el('div', { className: 'card' }, title('Latest transfers'), latest.length ? el('div', { className: 'lines' }, latest.map((t) => el('button', { type: 'button', onclick: () => show('customer', { id: t.user_id }) },
+        face(t.recipient), el('span', { className: 'grow' }, el('b', {}, t.recipient), el('span', { className: 'muted' }, `${place(t)}, from ${t.sender || 'unknown'}`)), outcome(t.status), el('b', { className: 'amount' }, whole(t.send_cents / 100)))))
+        : el('div', { className: 'none' }, 'Nothing here yet'))),
+  ];
 }
+// How full a bar is, from 0 to 1.
+const meter = (part, hot) => { const fill = el('i', { className: hot ? 'hot' : '' }); fill.style.width = `${Math.min(100, Math.max(0, part * 100))}%`; return el('span', { className: 'meter' }, fill); };
 
 async function transfers() {
   const rows = await api(`/admin/api/transfers?${new URLSearchParams({ status: state.status, q: state.q, page: state.page })}`);
-  const filter = el('select', { 'aria-label': 'Status' }, [['', 'All paid'], ['PAID', 'Paid, waiting'], ['PAYOUT_PENDING', 'Sending'], ['DELIVERED', 'Completed'], ['PAYOUT_FAILED', 'Refunding'], ['REFUNDED', 'Refunded']]
-    .map(([value, label]) => el('option', { value }, label)));
-  filter.value = state.status;
-  filter.addEventListener('change', () => { state.status = filter.value; state.page = 1; render(); });
+  const filter = chips('Status', [['', 'All paid'], ['PAID', 'Waiting', state.summary.waiting], ['PAYOUT_PENDING', 'Sending', state.summary.sending], ['DELIVERED', 'Completed'], ['PAYOUT_FAILED', 'Refunding', state.summary.refunding], ['REFUNDED', 'Refunded']], state.status, filterBy('status'));
 
   const card = (t) => {
     const to = t.account_number || t.phone_number || '';
@@ -159,7 +213,7 @@ async function transfers() {
           if (reason) await change('refund', { reason });
         }, 'danger')));
   };
-  return [el('div', { className: 'filters' }, search('Name, phone, email or reference'), filter), rows.length ? rows.map(card) : empty('No transfers here.'), pager(rows.length)];
+  return [filter, rows.length ? rows.map(card) : empty('No transfers here.'), pager(rows.length)];
 }
 
 const DOCS = { drivers_license: "Driver's license", passport: 'Passport', state_id: 'State ID' };
@@ -167,9 +221,7 @@ const zoom = (src, alt) => { $('dialog').replaceChildren(el('img', { src, alt })
 
 async function ids() {
   const rows = await api(`/admin/api/kyc?status=${state.kyc}&page=${state.page}`);
-  const filter = el('select', { 'aria-label': 'Which IDs' }, [['pending', 'To review'], ['approved', 'Verified'], ['rejected', 'Rejected']].map(([value, label]) => el('option', { value }, label)));
-  filter.value = state.kyc;
-  filter.addEventListener('change', () => { state.kyc = filter.value; state.page = 1; render(); });
+  const filter = chips('Which IDs', [['pending', 'To review', state.summary.ids], ['approved', 'Verified'], ['rejected', 'Rejected']], state.kyc, filterBy('kyc'));
 
   const card = (k) => {
     const name = `${k.first_name || ''} ${k.last_name || ''}`.trim();
@@ -195,7 +247,7 @@ async function ids() {
           if (reason) await decide('reject', { reason });
         }, 'danger')));
   };
-  return [el('div', { className: 'filters' }, filter), rows.length ? rows.map(card) : empty(state.kyc === 'pending' ? 'Nothing to review.' : 'None yet.'), pager(rows.length)];
+  return [filter, rows.length ? rows.map(card) : empty(state.kyc === 'pending' ? 'Nothing to review.' : 'None yet.'), pager(rows.length)];
 }
 
 let payoutId = crypto.randomUUID();
@@ -302,9 +354,7 @@ async function payments() {
       el('div', { className: 'muted' }, [p.transfer && `${ref(p.transfer.id)} (${(STATUS[p.transfer.status] || [p.transfer.status])[0]})`, when(p.createdAt)].filter(Boolean).join(' · '))),
     el('div', { className: 'amount' }, usd(p.amountCents), p.feeCents === null ? null : el('div', { className: 'muted' }, `Stripe took ${usd(p.feeCents)}`))));
 
-  const filter = el('select', { 'aria-label': 'Which payments' }, [['', 'All payments'], ['succeeded', 'Paid'], ['failed', 'Failed'], ['refunded', 'Refunded'], ['disputed', 'Disputed']].map(([value, label]) => el('option', { value }, label)));
-  filter.value = state.status;
-  filter.addEventListener('change', () => { state.status = filter.value; render(); });
+  const filter = chips('Which payments', [['', 'All'], ['succeeded', 'Paid'], ['failed', 'Failed'], ['refunded', 'Refunded'], ['disputed', 'Disputed']], state.status, filterBy('status'));
   const list = el('div', {}, first.payments.length ? first.payments.map(card) : empty('No payments here.'));
   let after = first.next;
   const more = act('Show more', async () => { const page = await load(after); list.append(...page.payments.map(card)); after = page.next; more.hidden = !after; });
@@ -333,7 +383,7 @@ async function rates() {
   const form = el('form', { className: 'card form two' },
     el('h2', { className: 'wide' }, 'Rate and fees'), fields.map(box),
     el('h2', { className: 'wide' }, 'Limits for every customer'), limits.map(box),
-    el('div', { className: 'wide muted' }, 'To give one person a different limit, open Customers and press Limits.'),
+    el('div', { className: 'wide muted' }, 'To give one person a different limit, open them in Customers and press Change limits.'),
     el('label', { className: 'wide check', htmlFor: 'r-block' }, block, 'Stop a customer from sending when they dispute a payment'),
     el('div', { className: 'wide' }, submit), el('div', { className: 'wide muted' }, `Last changed ${when(p.updatedAt)}`));
   form.addEventListener('submit', async (e) => {
@@ -346,30 +396,100 @@ async function rates() {
   return form;
 }
 
+// One word for where a customer stands, the most important first.
+function standing(c, monthly) {
+  const [label, tone] = c.blocked ? ['Stopped', 'red'] : c.kyc === 'pending' ? ['ID to review', 'amber'] : c.kyc === 'rejected' ? ['ID rejected', 'red'] : c.idNeeded && c.kyc !== 'approved' ? ['No ID yet', '']
+    : c.month_cents / 100 >= monthly * 0.9 ? ['Close to limit', 'amber'] : c.max_usd || c.daily_usd || c.monthly_usd ? ['Own limits', 'blue'] : ['Can send', 'green'];
+  return el('span', { className: `badge ${tone}` }, label);
+}
+
 async function customers() {
-  const [rows, all] = await Promise.all([api(`/admin/api/customers?${new URLSearchParams({ q: state.q, page: state.page })}`), api('/admin/api/pricing')]);
-  const whole = (n) => `$${Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 })}`;
-  const card = (c) => el('div', { className: 'card' },
-    el('div', { className: 'row' },
-      el('div', {}, el('b', {}, c.name || c.email), ' ', c.kyc ? badge(c.kyc) : el('span', { className: 'badge' }, 'No ID'), c.blocked ? [' ', el('span', { className: 'badge red' }, 'Blocked')] : null,
-        c.max_usd || c.daily_usd || c.monthly_usd ? [' ', el('span', { className: 'badge blue' }, 'Own limits')] : null,
-        el('div', { className: 'muted' }, c.email),
-        el('div', { className: 'muted' }, `Up to ${whole(c.max_usd ?? all.maxUsd)} a send · ${whole(c.day_cents / 100)} of ${whole(c.daily_usd ?? all.dailyUsd)} in 24 hours · ${whole(c.month_cents / 100)} of ${whole(c.monthly_usd ?? all.monthlyUsd)} in 30 days`)),
-      el('div', { className: 'amount' }, usd(c.paid_cents), el('div', { className: 'muted' }, `${c.transfers} ${Number(c.transfers) === 1 ? 'transfer' : 'transfers'}`))),
-    el('div', { className: 'actions' }, act('Limits', async () => {
-      const own = await ask(`Limits for ${c.name || c.email}`, `Only for this person, higher or lower. Leave one empty to use the same as everyone: ${whole(all.maxUsd)} a send, ${whole(all.dailyUsd)} in 24 hours, ${whole(all.monthlyUsd)} in 30 days.`,
-        { yes: 'Save', fields: [['maxUsd', 'Most in one send $', c.max_usd && +c.max_usd], ['dailyUsd', 'Most in 24 hours $', c.daily_usd && +c.daily_usd], ['monthlyUsd', 'Most in 30 days $', c.monthly_usd && +c.monthly_usd]] });
-      if (!own) return;
-      await api(`/admin/api/customers/${encodeURIComponent(c.id)}/limits`, 'PUT', own);
-      toast('Limits saved');
-      await render();
-    }), act(c.blocked ? 'Unblock' : 'Block sending', async () => {
-      const action = c.blocked ? 'unblock' : 'block';
-      if (!(await ask(`${c.blocked ? 'Unblock' : 'Block'} ${c.name || c.email}?`, c.blocked ? 'They can send again.' : 'They can still sign in and see their history, but cannot send.', { danger: !c.blocked }))) return;
-      await api(`/admin/api/customers/${encodeURIComponent(c.id)}/${action}`, 'POST');
-      await render();
-    }, c.blocked ? '' : 'danger')));
-  return [el('div', { className: 'filters' }, search('Name or email')), rows.length ? rows.map(card) : empty('No customers found.'), pager(rows.length)];
+  const [rows, all] = await Promise.all([api(`/admin/api/customers?${new URLSearchParams({ q: state.q, page: state.page, only: state.only })}`), api('/admin/api/pricing')]);
+  const s = state.summary;
+  const line = (c) => {
+    const monthly = Number(c.monthly_usd ?? all.monthlyUsd), used = c.month_cents / 100;
+    return el('button', { type: 'button', className: 'tr', onclick: () => show('customer', { id: c.id }) },
+      el('span', { className: 'person-cell' }, face(c.name || c.email), el('span', { className: 'grow' }, el('b', {}, c.name || c.email), el('span', { className: 'muted' }, c.email))),
+      el('span', {}, standing(c, monthly)),
+      el('span', { className: 'use' }, el('b', {}, whole(used)), el('span', { className: 'muted' }, ` of ${whole(monthly)}`), meter(used / monthly, used >= monthly * 0.9)),
+      el('span', { className: 'wide-only' }, String(c.transfers)), el('span', { className: 'wide-only' }, c.last_sent ? new Date(c.last_sent).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : 'Never'), el('i', { className: 'chev' }));
+  };
+  return [
+    chips('Which customers', [['', 'All', s.customers], ['ids', 'ID to review', s.ids], ['limits', 'Own limits', s.own_limits], ['stopped', 'Stopped', s.stopped]], state.only, filterBy('only')),
+    rows.length ? el('div', { className: 'card table' }, el('div', { className: 'tr th' }, ['Customer', 'Status', 'Sent in 30 days', 'Transfers', 'Last sent', ''].map((h) => el('span', {}, h))), rows.map(line)) : empty('No customers found.'),
+    pager(rows.length),
+  ];
+}
+
+const LINE_ICONS = {
+  limit: '<path d="M4 17a8.500 8.500 0 1 1 16 0M12 15l3.500-5"/>', stop: '<circle cx="12" cy="12" r="8.500"/><path d="m6.200 6.200 11.600 11.600"/>', mail: '<rect x="3.500" y="5.500" width="17" height="13" rx="3"/><path d="m4.500 8 7.500 5.500L19.500 8"/>',
+  id: '<rect x="3.500" y="5.500" width="17" height="13" rx="3"/><circle cx="9" cy="11" r="2"/><path d="M6.500 15.500c.6-1.300 4.400-1.300 5 0M14.500 10.500h3M14.500 13.500h3"/>', check: '<path d="m6 12.500 4 4 8-9"/>',
+  plane: '<path d="M20 4 4 10.500l6 2.500 2.500 6.500L20 4ZM10 13l4-4"/>', join: '<circle cx="12" cy="9" r="3.500"/><path d="M5.500 19c1-4 12-4 13 0"/>',
+};
+const lineIcon = (name) => { const span = el('span', { className: 'line-icon' }); span.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${LINE_ICONS[name]}</svg>`; return span; };
+const withIcon = (button, name) => { button.prepend(lineIcon(name)); return button; };
+
+async function customer() {
+  const [c, all] = await Promise.all([api(`/admin/api/customers/${encodeURIComponent(state.id)}?offset=${minutesBehind()}`), api('/admin/api/pricing')]);
+  const name = c.name || c.email, path = `/admin/api/customers/${encodeURIComponent(c.id)}`, l = c.limits, own = c.max_usd || c.daily_usd || c.monthly_usd;
+  const limitsButton = withIcon(act('Change limits', async () => {
+    const typed = await ask(`Limits for ${name}`, 'Only for this person. Leave a box empty to use the same as everyone.', { yes: 'Save limits', fields: [
+      ['maxUsd', 'Most in one send', c.max_usd && +c.max_usd, `Same as everyone, ${whole(all.maxUsd)}`, [100, 200, 500]],
+      ['dailyUsd', 'Most in 24 hours', c.daily_usd && +c.daily_usd, `Same as everyone, ${whole(all.dailyUsd)}`], ['monthlyUsd', 'Most in 30 days', c.monthly_usd && +c.monthly_usd, `Same as everyone, ${whole(all.monthlyUsd)}`]] });
+    if (!typed) return;
+    await api(`${path}/limits`, 'PUT', typed);
+    toast('Limits saved');
+    await render();
+  }, 'primary'), 'limit');
+  const stopButton = withIcon(c.blocked
+    ? act('Allow sending', async () => { if (await ask(`Let ${name} send again?`, 'They can send as soon as you confirm.', { yes: 'Allow sending' })) { await api(`${path}/unblock`, 'POST'); toast(`${name} can send again`); await render(); } })
+    : act('Stop sending', async () => {
+      const reason = await ask(`Stop ${name} from sending?`, 'They can still sign in and see old transfers. They cannot send money until you allow it again.', { yes: 'Stop sending', danger: true, input: 'Why? Only admins see this' });
+      if (reason) { await api(`${path}/block`, 'POST', { reason }); toast(`${name} cannot send now`); await render(); }
+    }, 'danger'), c.blocked ? 'check' : 'stop');
+  const idButton = c.kyc && withIcon(act('See ID', async () => {
+    const src = (which) => `/admin/api/kyc/${encodeURIComponent(c.id)}/${which}`;
+    $('dialog').replaceChildren(el('h2', {}, `ID of ${name}`), el('div', { className: 'photos' }, [['id', 'ID document'], ['selfie', 'Selfie']].map(([which, alt]) => el('img', { src: src(which), alt, onclick: () => { $('dialog').close(); zoom(src(which), alt); } }))),
+      el('form', { method: 'dialog', className: 'actions' }, el('button', { className: 'btn' }, 'Close')));
+    $('dialog').showModal();
+  }), 'id');
+
+  const limit = (label, used, most) => el('div', { className: 'limit' }, el('div', { className: 'between' }, el('span', {}, label), el('span', {}, el('b', {}, whole(used / 100)), el('span', { className: 'muted' }, ` of ${whole(most / 100)}`))), meter(used / most, used >= most * 0.9));
+  const line = (at, name_, text, note, end) => ({ at, node: () => el('div', {}, lineIcon(name_), el('span', { className: 'grow' }, el('b', {}, text), el('span', { className: 'muted' }, [when(at), note].filter(Boolean).join(', '))), end || null) });
+  const CHANGES = {
+    limits: ['limit', () => 'Limits changed', (a) => { try { const v = JSON.parse(a.detail); return [v.maxUsd && `${whole(v.maxUsd)} a send`, v.dailyUsd && `${whole(v.dailyUsd)} in 24 hours`, v.monthlyUsd && `${whole(v.monthlyUsd)} in 30 days`].filter(Boolean).join(', ') || 'same as everyone'; } catch { return ''; } }],
+    block: ['stop', () => 'Stopped from sending', (a) => a.detail], unblock: ['check', () => 'Allowed to send again', () => ''], 'id-approve': ['check', () => 'ID approved', () => ''], 'id-reject': ['stop', () => 'ID rejected', (a) => a.detail],
+  };
+  const sent = c.history.transfers.map((t) => ['CREATED', 'EXPIRED'].includes(t.status)
+    ? line(t.created_at, 'plane', `Started ${whole(t.send_cents / 100)} to ${t.recipient}`, 'did not pay', outcome(t.status)) : line(t.created_at, 'plane', `Sent ${whole(t.send_cents / 100)} to ${t.recipient}`, place(t), outcome(t.status)));
+  const changed = [
+    ...c.history.changes.map((a) => { const [mark, text, note] = CHANGES[a.action] || ['limit', () => a.action, () => a.detail]; return line(a.created_at, mark, text(), [note(a), `by ${a.admin_email}`].filter(Boolean).join(', ')); }),
+    ...c.history.disputes.map((d) => line(d.created_at, 'stop', `Disputed ${usd(d.amount_cents)}`, REASONS[d.reason] || d.reason, badge(d.status))),
+    c.submitted_at && line(c.submitted_at, 'id', 'Sent their ID', ''), c.joined && line(c.joined, 'join', 'Joined', ''),
+  ].filter(Boolean);
+  const history = el('div', { className: 'card' });
+  const drawHistory = () => {
+    const lines = (state.part === 'sent' ? sent : state.part === 'changed' ? changed : [...sent, ...changed]).sort((a, b) => new Date(b.at) - new Date(a.at));
+    history.replaceChildren(el('div', { className: 'between wrap' }, title('History'), chips('History', [['', 'All'], ['sent', 'Transfers'], ['changed', 'Changes']], state.part, (part) => { state.part = part; drawHistory(); })),
+      lines.length ? el('div', { className: 'lines history' }, lines.slice(0, 50).map((x) => x.node())) : el('div', { className: 'none' }, 'Nothing here yet'),
+      sent.length === 50 ? el('div', { className: 'pager' }, el('button', { className: 'btn', type: 'button', onclick: () => show('transfers', { q: c.email }) }, 'See all transfers')) : '');
+  };
+  drawHistory();
+  const month = (m, options) => dayName(`${m}-01`, options);
+  return [
+    el('div', { className: 'card lime person' }, face(name, true),
+      el('div', { className: 'grow' }, el('div', { className: 'chips' }, standing({ ...c, month_cents: l.monthCents }, l.monthlyCents / 100), c.kyc === 'approved' && el('span', { className: 'badge' }, 'ID approved')),
+        el('p', { className: 'greeting' }, name), el('div', { className: 'muted' }, [c.email, c.joined && `joined ${new Date(c.joined).toLocaleDateString(undefined, { dateStyle: 'medium' })}`].filter(Boolean).join(', '))),
+      el('dl', {}, [['Sent in total', round(c.cents)], ['Transfers', c.transfers], ['Disputes', c.history.disputes.length]].map(([k, v]) => el('div', {}, el('dt', {}, k), el('dd', {}, String(v)))))),
+    c.blocked && el('div', { className: 'card notice' }, el('b', {}, 'They cannot send. '), c.blocked_reason ? `Why: ${c.blocked_reason}. ` : '', c.blocked_by === 'dispute' ? 'Stopped because they disputed a payment' : `Stopped by ${c.blocked_by}`, `, ${when(c.blocked_at)}.`),
+    el('div', { className: 'acts' }, limitsButton, idButton, c.email && el('a', { className: 'btn', href: `mailto:${encodeURIComponent(c.email)}` }, lineIcon('mail'), 'Email'), stopButton),
+    el('div', { className: 'split' },
+      el('div', { className: 'card' }, title('Money sent', 'Each month, last 12 months'), bars(c.months.map((m) => ({ value: m.cents / 100, label: month(m.month, { month: 'short' }), tip: `${month(m.month, { month: 'long', year: 'numeric' })}: ${usd(m.cents)}` })), { height: 262, format: (v) => `$${Math.round(v).toLocaleString('en-US')}`, about: 'Dollars sent each month' })),
+      el('div', { className: 'card' }, title('Limits', own ? 'Only for this person' : 'Same as everyone'), limit('Last 24 hours', l.dayCents, l.dailyCents), limit('Last 30 days', l.monthCents, l.monthlyCents), el('div', { className: 'limit last between' }, el('span', {}, 'Most in one send'), el('b', {}, whole(l.maxCents / 100))))),
+    el('div', { className: 'split' }, history,
+      el('div', { className: 'card' }, title('Sends to', 'Last 12 months'), c.recipients.length ? el('div', { className: 'lines' }, c.recipients.map((r) => el('div', {}, face(r.name || r.number), el('span', { className: 'grow' }, el('b', {}, r.name || r.number), el('span', { className: 'muted' }, `${place(r)}, ${r.number}`)), el('b', { className: 'amount' }, round(r.cents)))))
+        : el('div', { className: 'none' }, 'Nobody yet'))),
+  ];
 }
 
 async function activity() {
@@ -378,21 +498,19 @@ async function activity() {
 }
 
 const VIEWS = {
-  overview: ['Overview', overview], transfers: ['Transfers', transfers], payments: ['Payments', payments], ids: ['ID checks', ids], send: ['Send money', send],
-  rates: ['Rates and limits', rates], customers: ['Customers', customers], activity: ['Activity', activity],
+  overview: ['Dashboard', overview], transfers: ['Transfers', transfers], send: ['Send money', send], customers: ['Customers', customers], ids: ['ID checks', ids],
+  payments: ['Payments', payments], rates: ['Rates and limits', rates], activity: ['Activity', activity], customer: ['Customer', customer],
 };
+const MENU = [['', ['overview', 'transfers', 'send']], ['People', ['customers', 'ids']], ['Money', ['payments', 'rates', 'activity']]];
 
 let drawnNav = '';
 function drawNav() {
-  const now = `${state.view}:${state.summary.ids}:${state.summary.waiting}:${state.summary.disputes}`;
+  const s = state.summary, counts = { transfers: s.waiting, ids: s.ids, payments: s.disputes, customers: s.customers }, at = state.view === 'customer' ? 'customers' : state.view;
+  const now = JSON.stringify([at, counts]);
   if (now === drawnNav) return;
   drawnNav = now;
-  $('nav').replaceChildren(...Object.entries(VIEWS).flatMap(([key, [label]]) => {
-    const count = key === 'ids' ? state.summary.ids : key === 'transfers' ? state.summary.waiting : key === 'payments' ? state.summary.disputes : 0;
-    const pill = count ? el('span', { className: key === 'ids' ? 'count blue' : 'count' }, String(count), el('span', { className: 'word' }, { ids: ' new', transfers: ' waiting', payments: ' disputed' }[key])) : null;
-    const item = el('button', { type: 'button', 'aria-current': state.view === key ? 'page' : 'false', onclick: () => show(key) }, icon(key), label, pill);
-    return key === 'send' ? [el('div', { className: 'group' }, 'Manage'), item] : [item];
-  }));
+  $('nav').replaceChildren(...MENU.flatMap(([group, keys]) => [group && el('div', { className: 'group' }, group), ...keys.map((key) =>
+    el('button', { type: 'button', 'aria-current': at === key ? 'page' : 'false', onclick: () => show(key) }, icon(key), VIEWS[key][0], counts[key] ? el('span', { className: 'count' }, counts[key].toLocaleString('en-US')) : null))]).filter(Boolean));
 }
 
 // The drawer on phones. While it is open the page behind it cannot be tapped or tabbed to.
@@ -416,16 +534,30 @@ async function render() {
     const content = await view();
     if (mine !== drawing) return; // a newer click won
     $('title').textContent = title;
-    $('view').replaceChildren(...[content].flat(2).filter(Boolean));
+    $('back').hidden = state.view !== 'customer';
+    $('q').value = state.q;
+    $('view').replaceChildren(...[content].flat(3).filter(Boolean));
     drawNav();
   } catch (e) { toast(e.message, true); }
 }
+const address = () => (state.view === 'customer' ? `customer/${encodeURIComponent(state.id)}` : state.view);
 function show(view, set = {}) {
-  Object.assign(state, { view, page: 1, q: '', status: '' }, set);
-  location.hash = view;
+  Object.assign(state, { view, page: 1, q: '', status: '', only: '', part: '' }, set);
+  if (location.hash.slice(1) !== address()) location.hash = address();
   drawer(false);
+  scrollTo(0, 0);
   render();
 }
+// Reads the address, so a link, a reload and the browser's back button all open the right page.
+function fromAddress() {
+  const [view, id] = location.hash.slice(1).split('/');
+  if (!Object.hasOwn(VIEWS, view) || (view === 'customer' && !id)) return null;
+  try { return [view, id ? { id: decodeURIComponent(id) } : {}]; } catch { return null; }
+}
+addEventListener('hashchange', () => { const to = fromAddress(); if (to && !$('app').hidden && location.hash.slice(1) !== address()) show(...to); });
+$('back').addEventListener('click', () => show('customers'));
+// One search box: people while looking at people, transfers everywhere else.
+$('find').addEventListener('submit', (e) => { e.preventDefault(); show(['customers', 'customer'].includes(state.view) ? 'customers' : 'transfers', { q: $('q').value.trim() }); });
 
 function showSignIn(note) {
   drawer(false);
@@ -448,8 +580,10 @@ $('refresh').addEventListener('click', () => render());
 try {
   const me = await api('/admin/api/me');
   $('who').textContent = me.email;
+  myName = (me.name || '').trim().split(/\s+/)[0];
   $('app').hidden = false;
-  if (VIEWS[location.hash.slice(1)]) state.view = location.hash.slice(1);
+  const to = fromAddress();
+  if (to) Object.assign(state, { view: to[0] }, to[1]);
   await render();
 } catch (e) {
   if ($('signin').hidden) { showSignIn(); toast(e.message, true); }

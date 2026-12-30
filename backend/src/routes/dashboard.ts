@@ -1,6 +1,7 @@
 import { Router, type Response } from "express";
 import type { Deps } from "../deps.ts";
 import { BadRequest } from "../errors.ts";
+import { dashboardInsights } from "./dashboardInsights.ts";
 import { dashboardPayments } from "./dashboardPayments.ts";
 import { requireAdmin } from "../middleware/requireAdmin.ts";
 import { PayoutError } from "../clients/waychit.ts";
@@ -24,6 +25,7 @@ export function dashboardRoutes(deps: Deps) {
   const router = Router();
   router.use("/admin/api", requireAdmin(deps));
   router.use("/admin/api/payments", dashboardPayments(deps));
+  router.use("/admin/api", dashboardInsights(deps));
 
   const audit = (res: Response, action: string, target: string, detail = "") =>
     pool.query("insert into admin_audit (admin_email, action, target, detail) values ($1, $2, $3, left($4, 300))", [res.locals.admin, action, target.slice(0, 120), detail]);
@@ -35,7 +37,10 @@ export function dashboardRoutes(deps: Deps) {
     return t;
   };
 
-  router.get("/admin/api/me", (_req, res) => void res.json({ email: res.locals.admin }));
+  router.get("/admin/api/me", async (_req, res) => {
+    const { rows } = await pool.query('select name from "user" where lower(email) = $1', [res.locals.admin]);
+    res.json({ email: res.locals.admin, name: rows[0]?.name ?? null });
+  });
 
   router.get("/admin/api/summary", async (_req, res) => {
     const { rows } = await pool.query(`
@@ -46,6 +51,9 @@ export function dashboardRoutes(deps: Deps) {
         count(*) filter (where status = 'DELIVERED' and created_at > now() - interval '30 days') as delivered,
         coalesce(sum(total_cents) filter (where status in ('PAID', 'PAYOUT_PENDING', 'DELIVERED') and created_at > now() - interval '30 days'), 0) as paid_cents,
         coalesce(sum(receive_gmd) filter (where status = 'DELIVERED' and created_at > now() - interval '30 days'), 0) as delivered_gmd,
+        (select count(*) from "user") as customers,
+        (select count(*) from blocked_users) as stopped,
+        (select count(*) from customer_limits where coalesce(max_usd, daily_usd, monthly_usd) is not null) as own_limits,
         (select count(*) from kyc_submissions where status = 'pending') as ids,
         (select count(*) from disputes where status in ('needs_response', 'warning_needs_response')) as disputes
       from transfers
@@ -128,24 +136,30 @@ export function dashboardRoutes(deps: Deps) {
     res.json({ ok: true });
   });
 
+  const ONLY: Record<string, string> = {
+    ids: "exists (select 1 from kyc_submissions x where x.user_id = u.id and x.status = 'pending')",
+    limits: "exists (select 1 from customer_limits x where x.user_id = u.id and coalesce(x.max_usd, x.daily_usd, x.monthly_usd) is not null)",
+    stopped: "exists (select 1 from blocked_users x where x.user_id = u.id)",
+  };
   router.get("/admin/api/customers", async (req, res) => {
+    const only = Object.hasOwn(ONLY, String(req.query.only)) ? ONLY[String(req.query.only)] : "true";
     const { rows } = await pool.query(
       // The page of people first, then the sums for those people only.
       `select c.*, k.status as kyc, b.user_id is not null as blocked, t.*, l.max_usd, l.daily_usd, l.monthly_usd
        from (select u.id, u.email, p.first_name || ' ' || p.last_name as name
              from "user" u left join user_profiles p on p.user_id = u.id
-             where $1 = '%%' or concat_ws(' ', u.email, p.first_name, p.last_name) ilike $1
+             where ($1 = '%%' or concat_ws(' ', u.email, p.first_name, p.last_name) ilike $1) and ${only}
              order by u.email limit ${PAGE} offset $2) c
          left join kyc_submissions k on k.user_id = c.id left join blocked_users b on b.user_id = c.id left join customer_limits l on l.user_id = c.id
          cross join lateral (
-           select count(*) as transfers, coalesce(sum(total_cents) filter (where status <> 'REFUNDED'), 0) as paid_cents,
+           select count(*) as transfers, max(created_at) as last_sent, coalesce(sum(total_cents) filter (where status <> 'REFUNDED'), 0) as paid_cents,
              coalesce(sum(send_cents) filter (where status in ('PAID', 'PAYOUT_PENDING', 'DELIVERED') and created_at > now() - interval '24 hours'), 0) as day_cents,
              coalesce(sum(send_cents) filter (where status in ('PAID', 'PAYOUT_PENDING', 'DELIVERED') and created_at > now() - interval '30 days'), 0) as month_cents
            from transfers where user_id = c.id and status not in ('CREATED', 'EXPIRED')) t
        order by c.email`,
       [like(req.query.q), offset(req.query.page)],
     );
-    res.json(rows);
+    res.json(rows.map((r) => ({ ...r, idNeeded: !!vault })));
   });
 
   router.put("/admin/api/customers/:userId/limits", async (req, res) => {
@@ -159,10 +173,11 @@ export function dashboardRoutes(deps: Deps) {
 
   router.post("/admin/api/customers/:userId/:action", async (req, res) => {
     const { userId, action } = req.params;
-    if (action === "block") await pool.query("insert into blocked_users (user_id, blocked_by) values ($1, $2) on conflict do nothing", [userId, res.locals.admin]);
+    const reason = action === "block" && req.body?.reason ? parseBody(reasonInput, req.body).reason : null;
+    if (action === "block") await pool.query("insert into blocked_users (user_id, blocked_by, reason) values ($1, $2, $3) on conflict do nothing", [userId, res.locals.admin, reason]);
     else if (action === "unblock") await pool.query("delete from blocked_users where user_id = $1", [userId]);
     else return void res.status(404).json({ error: "Not found." });
-    await audit(res, action, userId);
+    await audit(res, action, userId, reason ?? "");
     res.json({ ok: true });
   });
 

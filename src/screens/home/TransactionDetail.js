@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { View, Text, StyleSheet, ScrollView, Pressable } from 'react-native';
+import { View, Text, StyleSheet, ScrollView } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { SvgXml } from 'react-native-svg';
 import { Page, FadeIn } from '../../components/ui/Motion';
@@ -10,59 +10,17 @@ import ProviderLogo from '../../components/brand/ProviderLogo';
 import { useStore } from '../../store';
 import { colors, fonts } from '../../theme';
 import { fmtGmd, fmtGmPhone, fmtUsd } from '../../utils/format';
-import { WALLETS, BANKS, BANK_LOGOS, ANY_BANK } from '../../utils/providers';
+import { findPayout } from '../../utils/findPayout';
 import { txIconXml, isSquareIcon, isTransfer } from '../../utils/txIcons';
 import { canReceiveMoney } from '../../utils/phone';
 import { hasRealName } from '../../utils/recipients';
 import { transferStatus } from '../../services/payments';
 import StatusBadge from '../../components/transactions/StatusBadge';
+import ActionTile from '../../components/receipt/ActionTile';
+import BackHeader from '../../components/receipt/BackHeader';
+import Row from '../../components/receipt/Row';
 
 const TEXT = colors.ink;
-
-function findPayout(provider) {
-  const name = String(provider || '').toLowerCase();
-  const wallet = WALLETS.find((w) => w.name.toLowerCase() === name);
-  if (wallet) return { name: wallet.name, logo: wallet.svg, wallet };
-  const bank = BANKS.find((b) => b.name.toLowerCase() === name) || (['bank account', 'bank deposit'].includes(name) ? ANY_BANK : null);
-  if (bank) return { name: bank.name, logo: BANK_LOGOS[bank.svg], bank };
-  return null;
-}
-
-function Row({ label, value, sub, children }) {
-  return (
-    <View style={styles.row}>
-      <Text style={styles.rowLabel}>{label}</Text>
-      <View style={styles.rowValueWrap}>
-        {children || <Text style={styles.rowValue} selectable>{value}</Text>}
-        {sub ? <Text style={styles.rowSub}>{sub}</Text> : null}
-      </View>
-    </View>
-  );
-}
-
-function ActionTile({ label, onPress, accent, children }) {
-  return (
-    <Pressable
-      onPress={onPress}
-      style={({ pressed }) => [styles.tile, pressed && styles.pressed]}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-    >
-      {children}
-      <Text style={[styles.tileLabel, accent && styles.tileAccent]} numberOfLines={1}>{label}</Text>
-    </Pressable>
-  );
-}
-
-function BackHeader({ onBack }) {
-  return (
-    <View style={styles.header}>
-      <Pressable style={styles.back} onPress={onBack} accessibilityRole="button" accessibilityLabel="Back">
-        <WIcon name="back" size={24} color={colors.ink} />
-      </Pressable>
-    </View>
-  );
-}
 
 export default function TransactionDetail() {
   const nav = useNavigation();
@@ -176,8 +134,6 @@ export default function TransactionDetail() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  header: { minHeight: 52, justifyContent: 'center', paddingHorizontal: 16 },
-  back: { width: 44, height: 44, justifyContent: 'center' },
   scroll: { paddingHorizontal: 20, paddingBottom: 32 },
   hero: { alignItems: 'center', paddingTop: 8, paddingBottom: 24 },
   typeIcon: { width: 72, height: 72, borderRadius: 36, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', marginBottom: 16 },
@@ -193,18 +149,9 @@ const styles = StyleSheet.create({
     paddingVertical: 18,
     marginBottom: 16,
   },
-  tile: { alignItems: 'center', minWidth: 96, gap: 10 },
-  pressed: { opacity: 0.6 },
   circle: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center' },
   circleMuted: { backgroundColor: colors.hairline },
-  tileLabel: { fontFamily: fonts.bold, fontSize: 14, color: colors.ink },
-  tileAccent: { color: colors.blue },
   card: { backgroundColor: colors.white, borderRadius: 20, paddingHorizontal: 18, paddingVertical: 6 },
-  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', paddingVertical: 14, gap: 16 },
-  rowLabel: { fontFamily: fonts.regular, fontSize: 15, color: TEXT, flexShrink: 0 },
-  rowValueWrap: { flex: 1, alignItems: 'flex-end' },
-  rowValue: { fontFamily: fonts.regular, fontSize: 15, color: colors.gray, textAlign: 'right' },
-  rowSub: { fontFamily: fonts.regular, fontSize: 13, color: colors.grayBlue, marginTop: 2 },
   footer: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 28 },
   footerText: { fontFamily: fonts.regular, fontSize: 13, color: colors.grayBlue },
   missing: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32 },

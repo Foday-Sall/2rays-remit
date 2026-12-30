@@ -1,68 +1,27 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import SendHeader from '../../components/send/SendHeader';
-import ContactAvatar from '../../components/transactions/ContactAvatar';
+import ContactsHeader from '../../components/send/ContactsHeader';
+import RecentPeople from '../../components/send/RecentPeople';
+import SearchBox from '../../components/send/SearchBox';
 import PrimaryButton from '../../components/ui/PrimaryButton';
-import { View, Text, StyleSheet, TextInput, FlatList, ScrollView, Pressable, ActivityIndicator, Linking, Platform } from 'react-native';
+import { View, Text, StyleSheet, FlatList } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { Page, FadeIn, PressScale } from '../../components/ui/Motion';
-import * as Contacts from 'expo-contacts/legacy';
-import WIcon from '../../components/ui/Icon';
+import { Page, FadeIn } from '../../components/ui/Motion';
 import ContactRow from '../../components/transactions/ContactRow';
 import { colors, fonts } from '../../theme';
 import { canReceiveMoney, displayPhone, isGambianPhone, normalizeRecipientPhone, numberProblem, NUMBER_RULE, phoneDigits } from '../../utils/phone';
-import { hasRealName, networkName, recentRecipients, tidyContacts } from '../../utils/recipients';
+import { networkName, recentRecipients, tidyContacts } from '../../utils/recipients';
 import { useStore } from '../../store';
 import { GambiaFlag } from '../../components/brand/Flags';
 import { failure } from '../../utils/haptics';
-import { canPickContact, pickContact } from '../../services/pickContact';
+import { pickContact } from '../../services/pickContact';
+import usePhoneContacts from '../../services/usePhoneContacts';
 
 export default function SendMoney() {
   const nav = useNavigation();
   const { state } = useStore();
   const [query, setQuery] = useState('');
-  const [contacts, setContacts] = useState([]);
-  const [permission, setPermission] = useState('loading');
-  const [loading, setLoading] = useState(true);
-  const [focused, setFocused] = useState(false);
-
-  useEffect(() => {
-    let mounted = true;
-    const loadContacts = async () => {
-      // a browser cannot read the address book; Chrome on Android gets a button instead
-      if (Platform.OS === 'web') { setPermission('web'); setLoading(false); return; }
-      try {
-        const { granted } = await Contacts.requestPermissionsAsync();
-        if (!mounted) return;
-        setPermission(granted ? 'granted' : 'denied');
-        if (!granted) return;
-        const response = await Contacts.getContactsAsync({
-          fields: [Contacts.Fields.FirstName, Contacts.Fields.LastName, Contacts.Fields.PhoneNumbers],
-          sort: Contacts.SortTypes.FirstName,
-        });
-        if (!mounted) return;
-        const normalized = [];
-        (response.data || []).forEach((entry, index) => {
-          (entry.phoneNumbers || []).forEach((phone, phoneIndex) => {
-            const raw = phone.number || phone.digits || '';
-            const normalizedPhone = normalizeRecipientPhone(raw);
-            if (!normalizedPhone) return;
-            normalized.push({
-              id: `${entry.id || index}-${phone.id || phoneIndex}`,
-              name: entry.name || [entry.firstName, entry.lastName].filter(Boolean).join(' ') || 'Phone contact',
-              phone: normalizedPhone,
-            });
-          });
-        });
-        setContacts(tidyContacts(normalized));
-      } catch (_) {
-        if (mounted) setPermission('unavailable');
-      } finally {
-        if (mounted) setLoading(false);
-      }
-    };
-    loadContacts();
-    return () => { mounted = false; };
-  }, []);
+  const { contacts, setContacts, permission, loading } = usePhoneContacts();
 
   const [blocked, setBlocked] = useState('');
   useEffect(() => {
@@ -108,43 +67,8 @@ export default function SendMoney() {
 
   const header = (
     <View>
-      {recents.length > 0 && !query ? (
-        <FadeIn delay={80}>
-          <Text style={styles.sectionTitle}>Send again</Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={styles.recents} contentContainerStyle={styles.recentsRow}>
-            {recents.map((person, i) => (
-              <FadeIn key={person.id} delay={120 + i * 50}>
-                <PressScale style={styles.recent} scaleTo={0.92} onPress={() => chooseContact(person)} accessibilityLabel={`Send again to ${person.name}`}>
-                  <ContactAvatar name={person.name} gambian={isGambianPhone(person.phone)} size={60} />
-                  <Text style={styles.recentName} numberOfLines={1}>{hasRealName(person.name) ? person.name.split(' ')[0] : person.name.replace('+220 ', '')}</Text>
-                </PressScale>
-              </FadeIn>
-            ))}
-          </ScrollView>
-        </FadeIn>
-      ) : null}
-
-      {permission === 'web' ? (canPickContact ? (
-        <View style={styles.manual}><PrimaryButton icon="person" label="Choose from contacts" onPress={pick} /></View>
-      ) : null) : (
-        <View style={styles.contactHeader}>
-          <Text style={styles.sectionTitle}>Your contacts</Text>
-          {permission === 'granted' && !loading ? <Text style={styles.count}>{sendable}</Text> : null}
-        </View>
-      )}
-      {permission === 'denied' ? (
-        <View style={styles.permissionCard}>
-          <WIcon name="person" size={21} color={colors.grayBlue} />
-          <Text style={styles.permissionText}>Contacts access is off. You can still enter a number above.</Text>
-          <Pressable onPress={() => Linking.openSettings()} hitSlop={12} accessibilityRole="button" accessibilityLabel="Open app settings">
-            <Text style={styles.settingsLink}>Settings</Text>
-          </Pressable>
-        </View>
-      ) : permission === 'unavailable' ? (
-        <Text style={styles.empty}>Contacts could not be loaded. Enter a number above to continue.</Text>
-      ) : loading ? (
-        <View style={styles.loading}><ActivityIndicator color={colors.blue} /><Text style={styles.loadingText}>Loading your contacts…</Text></View>
-      ) : null}
+      {recents.length > 0 && !query ? <RecentPeople people={recents} onChoose={chooseContact} /> : null}
+      <ContactsHeader permission={permission} loading={loading} sendable={sendable} onPick={pick} />
     </View>
   );
 
@@ -164,26 +88,7 @@ export default function SendMoney() {
     <Page edges={['top', 'right', 'bottom', 'left']} bg={colors.white}>
       <SendHeader title="Send money" step={1} />
       <View style={styles.search}>
-        <View style={[styles.inputRow, focused && styles.inputOn]}>
-          <WIcon name="phone" size={20} color={focused ? colors.blue : colors.grayBlue} />
-          <TextInput
-            style={styles.input}
-            placeholder="Name or Gambian number"
-            placeholderTextColor={colors.gray}
-            value={query}
-            onChangeText={(value) => { setQuery(value); setBlocked(''); }}
-            onFocus={() => setFocused(true)}
-            onBlur={() => setFocused(false)}
-            autoCorrect={false}
-            returnKeyType="done"
-            accessibilityLabel="Search a name or enter a phone number"
-          />
-          {query.length > 0 ? (
-            <Pressable onPress={() => setQuery('')} hitSlop={14} accessibilityRole="button" accessibilityLabel="Clear search">
-              <WIcon name="backspace" size={20} color={colors.grayBlue} />
-            </Pressable>
-          ) : null}
-        </View>
+        <SearchBox query={query} onChange={(value) => { setQuery(value); setBlocked(''); }} onClear={() => setQuery('')} />
         {warning ? (
           <View style={styles.warning} accessibilityLiveRegion="polite" accessibilityRole="alert">
             <GambiaFlag size={22} />
@@ -220,25 +125,10 @@ export default function SendMoney() {
 const styles = StyleSheet.create({
   list: { paddingHorizontal: 20, paddingBottom: 28 },
   search: { paddingHorizontal: 20, paddingBottom: 8 },
-  inputRow: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 18, borderCurve: 'continuous', borderWidth: 2, borderColor: colors.bg, backgroundColor: colors.bg, paddingHorizontal: 16 },
-  inputOn: { borderColor: colors.blue, backgroundColor: colors.white },
-  input: { flex: 1, fontFamily: fonts.bold, fontSize: 16, color: colors.ink, paddingVertical: 12, outlineStyle: 'none' },
   manual: { marginTop: 10 },
   rule: { fontFamily: fonts.regular, fontSize: 13, color: colors.gray, marginTop: 8, marginLeft: 4 },
   warning: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 10, padding: 12, borderRadius: 14, backgroundColor: colors.paleRed },
   warningText: { flex: 1, fontFamily: fonts.bold, fontSize: 14, lineHeight: 19, color: colors.ink },
   offTitle: { fontFamily: fonts.bold, fontSize: 14, color: colors.gray, marginTop: 20, marginBottom: 2 },
-  recents: { marginHorizontal: -20 },
-  recentsRow: { paddingHorizontal: 16, paddingTop: 14, paddingBottom: 6 },
-  recent: { width: 80, alignItems: 'center' },
-  recentName: { fontFamily: fonts.bold, fontSize: 13, color: colors.ink, marginTop: 8, maxWidth: 76 },
-  contactHeader: { flexDirection: 'row', alignItems: 'baseline', marginTop: 18, marginBottom: 4 },
-  sectionTitle: { fontFamily: fonts.bold, fontSize: 18, color: colors.ink, marginTop: 4 },
-  count: { fontFamily: fonts.bold, fontSize: 13, color: colors.gray, marginLeft: 8 },
-  permissionCard: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12 },
-  permissionText: { flex: 1, fontFamily: fonts.regular, fontSize: 14, color: colors.gray, lineHeight: 19 },
-  settingsLink: { fontFamily: fonts.bold, fontSize: 14, color: colors.blue },
-  loading: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 18 },
-  loadingText: { fontFamily: fonts.regular, fontSize: 16, color: colors.gray },
   empty: { fontFamily: fonts.regular, fontSize: 16, color: colors.gray, marginTop: 12, lineHeight: 22 },
 });

@@ -15,7 +15,7 @@ import { webhookRoutes } from "./routes/webhooks.ts";
 import { deviceRoutes } from "./routes/devices.ts";
 import { deviceGate } from "./middleware/deviceGate.ts";
 import { kycRoutes } from "./routes/kyc.ts";
-import { dashboardRoutes } from "./routes/dashboard.ts";
+import { dashboardRoutes } from "./routes/dashboard/index.ts";
 import { telegramRoutes } from "./routes/telegram.ts";
 
 type AuthHandler = Parameters<typeof toNodeHandler>[0];

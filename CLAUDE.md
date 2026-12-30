@@ -1,0 +1,45 @@
+# 2Rays Remit
+
+People in the USA pay by card (Stripe). Family in The Gambia receives dalasi in a wallet or bank (Waychit).
+
+## Rules
+
+- **One job per file.** When something breaks, its file name should say where to look.
+- **Every code file stays under 200 lines.** A test checks this. Split by job, not by line count.
+- **Few comments,** short and simple, only where the code cannot say why. No dashes in place of commas.
+- **Plain SQL.** Values always go in as `$1`, `$2`, never glued into the text.
+- **Each person reaches only their own data.** The user id comes from the sign-in (`res.locals.userId`), never from the request. Every query on customer data filters by it. Someone else's record answers 404. Add new customer routes to `backend/test/routes/ownData.test.ts`.
+- **Admin pages** live under `/admin/api`, behind `requireAdmin`. Every change an admin makes calls `audit`.
+- **Anything about money needs a test,** including one that shows it cannot pay or refund twice.
+- **Nothing is hardcoded** that the owner may want to change: rates, fees and limits come from the database.
+- **Never** put keys or secrets in the code, the logs or a commit.
+
+## Ask first
+
+Building the APK, changing the version number, pushing to `main`, updating the live server, or changing how the app looks.
+
+Commits use the owner's name only: no AI names in commits or branch names.
+
+## Where things are
+
+| Folder | Job |
+|---|---|
+| `src/screens`, `src/components` | The app, on phone and web |
+| `src/services`, `src/platform` | What the app asks the server and the phone |
+| `web/customer` | Files that replace the phone ones in the web app |
+| `web/admin/pages` | One file per dashboard page |
+| `web/admin/lib` | Small helpers the dashboard pages share |
+| `website` | Landing page |
+| `backend/src/routes` | One file per group of addresses, dashboard pages in `routes/dashboard` |
+| `backend/src/services` | The rules: payouts, limits, PINs, emails |
+| `backend/src/repositories` | Database queries that are shared or long |
+| `backend/src/clients` | Stripe and Waychit |
+| `backend/migrations` | Table changes. Add a new file, never edit an old one |
+
+## Check before finishing
+
+```bash
+npm test                      # the app
+cd backend && npm run typecheck
+TEST_DATABASE_URL=postgres://... npm test   # a scratch database only, never the real one
+```

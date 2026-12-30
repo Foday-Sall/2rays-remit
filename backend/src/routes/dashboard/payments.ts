@@ -1,18 +1,17 @@
 import { Router } from "express";
-import type { Deps } from "../deps.ts";
-import { PAYMENT_FILTERS, type PaymentFilter } from "../clients/stripe.ts";
-import { BadRequest } from "../errors.ts";
-import { logger } from "../services/logger.ts";
+import type { Deps } from "../../deps.ts";
+import { PAYMENT_FILTERS, type PaymentFilter } from "../../clients/stripe.ts";
+import { BadRequest } from "../../errors.ts";
+import { logger } from "../../services/logger.ts";
 
 const fromStripe = <T>(work: Promise<T>) => work.catch((e) => {
   logger.error({ err: e }, "Stripe could not be read");
   throw new BadRequest("Stripe could not be asked right now. Try again shortly.");
 });
 
-// Mounted under /admin/api, so only admins reach it.
-export const dashboardPayments = ({ pool, payments }: Deps) =>
+export const paymentRoutes = ({ pool, payments }: Deps) =>
   Router()
-    .get("/", async (req, res) => {
+    .get("/payments", async (req, res) => {
       const filter = String(req.query.filter ?? "") as PaymentFilter;
       const page = await fromStripe(payments.list(Object.hasOwn(PAYMENT_FILTERS, filter) ? filter : "", String(req.query.after ?? "").slice(0, 500) || undefined));
       const { rows } = await pool.query(
@@ -24,8 +23,8 @@ export const dashboardPayments = ({ pool, payments }: Deps) =>
       const ours = new Map(rows.map(({ pi, ...t }) => [pi, t]));
       res.json({ ...page, payments: page.payments.map((x) => ({ ...x, transfer: ours.get(x.paymentIntentId) ?? null })) });
     })
-    .get("/balance", async (_req, res) => void res.json(await fromStripe(payments.balance())))
-    .get("/disputes", async (_req, res) => {
+    .get("/payments/balance", async (_req, res) => void res.json(await fromStripe(payments.balance())))
+    .get("/payments/disputes", async (_req, res) => {
       const { rows } = await pool.query(
         `select d.id, d.amount_cents, d.currency, d.reason, d.status, d.due_by, d.created_at, t.id as transfer_id, t.status as transfer_status, t.user_id,
                 u.email, p.first_name || ' ' || p.last_name as sender, b.user_id is not null as blocked

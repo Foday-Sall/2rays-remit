@@ -1,0 +1,25 @@
+# The web app. People reach it at 2raysremit.com/login, and Cloudflare asks this address for the files.
+web.2raysremit.com {
+	encode zstd gzip
+	@hashed path /login/_expo/* /login/assets/*
+	handle @hashed {
+		root * /var/www/2rays-site
+		header Cache-Control "public, max-age=31536000, immutable"
+		header X-Content-Type-Options nosniff
+		file_server
+	}
+	@web path /login /login/* /app /app/* /legal
+	handle @web {
+		root * /var/www/2rays-site
+		header Cache-Control no-cache
+		header Strict-Transport-Security max-age=31536000
+		header X-Content-Type-Options nosniff
+		header X-Frame-Options DENY
+		header Referrer-Policy strict-origin-when-cross-origin
+		try_files {path} {path}.html {path}/index.html /login/index.html
+		file_server
+	}
+	handle {
+		redir https://2raysremit.com{uri}
+	}
+}

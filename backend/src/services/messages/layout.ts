@@ -1,6 +1,5 @@
-// The test site for now. Move both to 2raysremit.com when the web app lives there.
-const LOGO = "https://api.2raysremit.com/login/email-logo.png";
-const APP = "https://api.2raysremit.com/app";
+const LOGO = "https://2raysremit.com/login/email-logo.png";
+const APP = "https://2raysremit.com/app";
 export const HELP = "info@2raysremit.com";
 
 export type Message = { subject: string; text: string; html: string; repeats?: boolean };

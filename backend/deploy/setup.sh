@@ -88,7 +88,9 @@ MemoryMax=900M
 [Install]
 WantedBy=multi-user.target
 EOF
-printf '%s {\n\tencode zstd gzip\n\treverse_proxy 127.0.0.1:3000\n}\n' "$DOMAIN" > /etc/caddy/Caddyfile
+# The web app's own site is added by web/deploy/publish.sh, and old links to it are sent there.
+mkdir -p /etc/caddy/sites
+printf 'import /etc/caddy/sites/*.caddy\n%s {\n\tencode zstd gzip\n\t@web path /login /login/* /app /app/* /legal\n\tredir @web https://2raysremit.com{uri}\n\treverse_proxy 127.0.0.1:3000\n}\n' "$DOMAIN" > /etc/caddy/Caddyfile
 systemctl daemon-reload
 systemctl enable -q 2rays caddy
 systemctl restart 2rays caddy

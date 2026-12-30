@@ -32,7 +32,8 @@ Commits use the owner's name only: no AI names in commits or branch names.
 | `web/customer` | Files that replace the ones in `src` for the web app, at the same path |
 | `web/admin/pages` | One file per dashboard page |
 | `web/admin/lib` | Small helpers the dashboard pages share |
-| `website` | Landing page. `website/steps` builds it |
+| `website` | Landing page. `website/steps` builds it, `website/worker.js` passes `/login` and `/app` to the server |
+| `web/deploy` | Puts the web app on the server |
 | `backend/src/routes` | One file per group of addresses, dashboard pages in `routes/dashboard` |
 | `backend/src/services` | The rules: `payouts`, `payments`, `messages`, `telegram`, `security`, `system` |
 | `backend/src/repositories` | Database queries that are shared or long |

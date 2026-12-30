@@ -1,12 +1,17 @@
 import { readdir, readFile } from "node:fs/promises";
 import type { Pool } from "pg";
 
-// Runs each SQL file once, in name order. Better Auth's own tables come from `npx auth migrate`.
-export async function migrate(pool: Pool, dir = new URL("../../migrations/", import.meta.url)) {
-  await pool.query("create table if not exists schema_migrations (name text primary key)");
+const folder = new URL("../../migrations/", import.meta.url);
+
+export async function pending(pool: Pool, dir = folder) {
   const done = new Set((await pool.query("select name from schema_migrations")).rows.map((r) => r.name));
-  for (const name of (await readdir(dir)).filter((f) => f.endsWith(".sql")).sort()) {
-    if (done.has(name)) continue;
+  return (await readdir(dir)).filter((f) => f.endsWith(".sql") && !done.has(f)).sort();
+}
+
+// Runs each SQL file once, in name order. Better Auth's own tables come from `npx auth migrate`.
+export async function migrate(pool: Pool, dir = folder) {
+  await pool.query("create table if not exists schema_migrations (name text primary key)");
+  for (const name of await pending(pool, dir)) {
     const client = await pool.connect();
     try {
       await client.query("begin");

@@ -23,7 +23,7 @@ export function requestPool(connectionString: () => string): pg.Pool {
     const scope = scopes.getStore();
     const waiting = scope?.open ? scope.idle.pop() : undefined;
     if (waiting) return waiting;
-    const client = new pg.Client({ connectionString: connectionString() });
+    const client = new pg.Client({ connectionString: connectionString(), connectionTimeoutMillis: 5_000 });
     // Closing it ourselves also reports an error, which is not worth logging.
     let closing = false;
     const conn: Conn = Object.assign(client, {

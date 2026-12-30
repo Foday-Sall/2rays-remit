@@ -51,7 +51,9 @@ TELEGRAM_BOT_TOKEN=
 TELEGRAM_CHAT_ID=
 EOF
 fi
-(set -a; . $ENV_FILE; set +a; cd $APP/backend && npm run -s migrate && npx --yes auth@1.7.31 migrate --config src/auth/auth.ts -y >/dev/null)
+# Better Auth's tables first, with the owner's login.
+(set -a; . $ENV_FILE; [ ! -f /etc/2rays-owner.env ] || . /etc/2rays-owner.env; set +a; cd $APP/backend && npx --yes auth@1.7.31 migrate --config src/auth/auth.ts -y >/dev/null)
+bash $APP/backend/deploy/database.sh
 
 echo "== Service and HTTPS"
 cat > /etc/systemd/system/2rays.service <<EOF

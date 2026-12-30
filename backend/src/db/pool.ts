@@ -7,6 +7,7 @@ export const pool = new pg.Pool({
   // Without time limits one stuck query holds requests open for ever.
   connectionTimeoutMillis: 5_000,
   statement_timeout: 15_000,
+  idle_in_transaction_session_timeout: 15_000, // an unfinished transaction keeps rows locked
 });
 // When Postgres restarts, a dropped connection reports an error. Without a listener that stops the whole server.
 pool.on("error", (e) => logger.error({ err: e }, "Database connection lost"));

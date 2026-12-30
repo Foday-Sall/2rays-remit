@@ -210,6 +210,30 @@ describe.skipIf(!url)("ID checks and the admin dashboard", () => {
     await request(api).get("/admin/api/overview").set(as("u1")).expect(403);
   });
 
+  test("the next page starts after the last row, also when two rows share a time", async () => {
+    await pool.query("insert into transfers (id, user_id, status, send_cents, fee_cents, total_cents, receive_gmd, rate, channel, created_at) select gen_random_uuid(), 'u1', 'DELIVERED', 5000, 200, 5200, 3600, 72, 'wave', now() - (n / 40) * interval '1 day' from generate_series(1, 60) n");
+    const page = async (after = "") => (await request(api).get(`/admin/api/transfers?after=${after}`).set(boss)).body.map((t: { id: string }) => t.id);
+    const first = await page(), second = await page(first.at(-1));
+    expect([first.length, second.length, new Set([...first, ...second]).size]).toEqual([50, 10, 60]);
+    expect((await page("nonsense")).length).toBe(50);
+
+    await pool.query("insert into admin_audit (admin_email, action) select 'boss@example.com', 'rates' from generate_series(1, 55)");
+    const log = async (after = "") => (await request(api).get(`/admin/api/audit?after=${after}`).set(boss)).body.map((r: { id: string }) => r.id);
+    const newest = await log();
+    expect([newest.length, (await log(newest.at(-1))).length]).toEqual([50, 5]);
+    const people = async (after: string) => (await request(api).get(`/admin/api/customers?after=${after}`).set(boss)).body.map((c: { id: string }) => c.id);
+    expect(await people("u1")).toContain("boss");
+    expect(await people("u1")).not.toContain("u1");
+    await sendIds("u1");
+    expect((await request(api).get("/admin/api/kyc?after=u1").set(boss)).body).toEqual([]);
+  });
+
+  test("the database refuses a wrong status or amount", async () => {
+    const id = await paidTransfer();
+    await expect(pool.query("update transfers set status = 'DELIVERD' where id = $1", [id])).rejects.toThrow("transfers_status");
+    await expect(pool.query("update transfers set send_cents = -1 where id = $1", [id])).rejects.toThrow("transfers_amounts");
+  });
+
   test("one customer's page has their months, limits and history, and says why they were stopped", async () => {
     await paidTransfer();
     await setLimits("u1", { maxUsd: 200 }).expect(200);

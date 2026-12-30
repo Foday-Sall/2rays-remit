@@ -17,9 +17,13 @@ import { customerLimitsInput, payoutInput, pricingInput, reasonInput, referenceI
 
 const PAGE = 50;
 const like = (q: unknown) => `%${String(q ?? "").trim().slice(0, 60).replace(/[\\%_]/g, "\\$&")}%`;
-const offset = (page: unknown) => (Math.max(1, Math.floor(Number(page)) || 1) - 1) * PAGE;
+// A page starts after the last row of the one before, so page 1,000 is as fast as page 1.
+const after = (id: unknown) => String(id ?? "").slice(0, 100) || null;
+const afterMatching = (id: unknown, shape: RegExp) => (shape.test(String(id)) ? String(id) : null);
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 
-const PEOPLE = `select u.id from "user" u left join user_profiles p on p.user_id = u.id where concat_ws(' ', u.email, p.first_name, p.last_name) ilike $1`;
+// Written like the user_search and user_profiles_search indexes, or a search reads every customer.
+const PEOPLE = `select id from "user" where email ilike $1 union select user_id from user_profiles where (first_name || ' ' || last_name) ilike $1`;
 const MANY = 1000;
 // Must stay the same as the transfers_search index, or a search reads every transfer.
 const RECIPIENT = "(coalesce(t.phone_number, '') || ' ' || coalesce(t.account_number, '') || ' ' || coalesce(t.recipient_name, ''))";
@@ -95,8 +99,9 @@ export function dashboardRoutes(deps: Deps) {
        where ($2 = '' and t.status not in ('CREATED', 'EXPIRED') or t.status = $2)
          and ($1 = '%%' or ${RECIPIENT} ilike $1 or t.id between $5::uuid and $6::uuid or t.user_id = any($4)
               or ${people.length < MANY ? "false" : `t.user_id in (${PEOPLE})`})
-       order by t.created_at desc limit ${PAGE} offset $3`,
-      [pattern, status, offset(req.query.page), people, ...idRange(text)],
+         and ($3::uuid is null or (t.created_at, t.id) < (select created_at, id from transfers where id = $3))
+       order by t.created_at desc, t.id desc limit ${PAGE}`,
+      [pattern, status, afterMatching(req.query.after, UUID), people, ...idRange(text)],
     );
     res.json(rows);
   });
@@ -126,12 +131,14 @@ export function dashboardRoutes(deps: Deps) {
 
   router.get("/admin/api/kyc", async (req, res) => {
     const status = ["pending", "approved", "rejected"].includes(String(req.query.status)) ? String(req.query.status) : "pending";
+    const [way, next] = status === "pending" ? ["asc", ">"] : ["desc", "<"];
     const { rows } = await pool.query(
       `select k.user_id, k.doc_type, k.status, k.reason, k.submitted_at, k.reviewed_at, k.reviewed_by, u.email, p.first_name, p.last_name,
               to_char(p.birth_date, 'YYYY-MM-DD') as birth_date
        from kyc_submissions k left join "user" u on u.id = k.user_id left join user_profiles p on p.user_id = k.user_id
-       where k.status = $1 order by k.submitted_at ${status === "pending" ? "asc" : "desc"} limit ${PAGE} offset $2`,
-      [status, offset(req.query.page)],
+       where k.status = $1 and ($2::text is null or (k.submitted_at, k.user_id) ${next} (select submitted_at, user_id from kyc_submissions where user_id = $2))
+       order by k.submitted_at ${way}, k.user_id ${way} limit ${PAGE}`,
+      [status, after(req.query.after)],
     );
     res.json(rows);
   });
@@ -172,8 +179,9 @@ export function dashboardRoutes(deps: Deps) {
       `select c.*, k.status as kyc, b.user_id is not null as blocked, t.*, l.max_usd, l.daily_usd, l.monthly_usd
        from (select u.id, u.email, p.first_name || ' ' || p.last_name as name
              from "user" u left join user_profiles p on p.user_id = u.id
-             where ($1 = '%%' or concat_ws(' ', u.email, p.first_name, p.last_name) ilike $1) and ${only}
-             order by u.email limit ${PAGE} offset $2) c
+             where ($1 = '%%' or u.id in (${PEOPLE})) and ${only}
+               and ($2::text is null or u.email > (select email from "user" where id = $2))
+             order by u.email limit ${PAGE}) c
          left join kyc_submissions k on k.user_id = c.id left join blocked_users b on b.user_id = c.id left join customer_limits l on l.user_id = c.id
          cross join lateral (
            select count(*) as transfers, max(created_at) as last_sent, coalesce(sum(total_cents) filter (where status <> 'REFUNDED'), 0) as paid_cents,
@@ -181,7 +189,7 @@ export function dashboardRoutes(deps: Deps) {
              coalesce(sum(send_cents) filter (where status in ('PAID', 'PAYOUT_PENDING', 'DELIVERED') and created_at > now() - interval '30 days'), 0) as month_cents
            from transfers where user_id = c.id and status not in ('CREATED', 'EXPIRED')) t
        order by c.email`,
-      [like(req.query.q), offset(req.query.page)],
+      [like(req.query.q), after(req.query.after)],
     );
     res.json(rows.map((r) => ({ ...r, idNeeded: !!vault })));
   });
@@ -283,10 +291,10 @@ export function dashboardRoutes(deps: Deps) {
 
   router.get("/admin/api/audit", async (req, res) => {
     const { rows } = await pool.query(
-      `select a.admin_email, a.action, a.target, a.detail, a.created_at, coalesce(p.first_name || ' ' || p.last_name, u.email) as name
+      `select a.id, a.admin_email, a.action, a.target, a.detail, a.created_at, coalesce(p.first_name || ' ' || p.last_name, u.email) as name
        from admin_audit a left join "user" u on u.id = a.target left join user_profiles p on p.user_id = u.id
-       order by a.id desc limit ${PAGE} offset $1`,
-      [offset(req.query.page)],
+       where $1::bigint is null or a.id < $1 order by a.id desc limit ${PAGE}`,
+      [afterMatching(req.query.after, /^\d{1,18}$/)],
     );
     res.json(rows);
   });

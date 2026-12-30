@@ -107,17 +107,19 @@ const icon = (name) => {
   return span;
 };
 
-const state = { view: 'overview', page: 1, q: '', status: '', kyc: 'pending', only: '', id: '', part: '', graph: 'cents', summary: {} };
+const state = { view: 'overview', after: [], q: '', status: '', kyc: 'pending', only: '', id: '', part: '', graph: 'cents', summary: {} };
 let myName = '';
 
-const pager = (count) => (state.page > 1 || count === 50) && el('div', { className: 'pager' },
-  el('button', { className: 'btn', disabled: state.page === 1, onclick: () => { state.page -= 1; render(); } }, 'Previous'),
-  el('button', { className: 'btn', disabled: count < 50, onclick: () => { state.page += 1; render(); } }, 'Next'));
+// state.after holds the last row of each page already passed.
+const pager = (rows, id = 'id') => (state.after.length > 0 || rows.length === 50) && el('div', { className: 'pager' },
+  el('button', { className: 'btn', disabled: !state.after.length, onclick: () => { state.after = state.after.slice(0, -1); render(); } }, 'Previous'),
+  el('button', { className: 'btn', disabled: rows.length < 50, onclick: () => { state.after = [...state.after, rows.at(-1)[id]]; render(); } }, 'Next'));
+const pageStart = () => state.after.at(-1) ?? '';
 
 // choices: [value, label, count]
 const chips = (label, choices, now, pick) => el('div', { className: 'chips', role: 'group', 'aria-label': label }, choices.map(([value, text, count]) =>
   el('button', { type: 'button', className: 'chip', 'aria-pressed': String(value === now), onclick: () => pick(value) }, text, count === undefined ? null : el('em', {}, String(count)))));
-const filterBy = (key) => (value) => { state[key] = value; state.page = 1; render(); };
+const filterBy = (key) => (value) => { state[key] = value; state.after = []; render(); };
 const whole = (n) => `$${Number(n).toLocaleString('en-US', { minimumFractionDigits: Number.isInteger(Number(n)) ? 0 : 2, maximumFractionDigits: 2 })}`;
 const round = (cents) => `$${Math.round(cents / 100).toLocaleString('en-US')}`;
 const face = (name, big) => el('span', { className: `face${big ? ' big' : ''}`, 'aria-hidden': 'true' }, (name || '?').split(/[\s@]+/).slice(0, 2).map((w) => [...w][0] || '').join('').toUpperCase());
@@ -184,7 +186,7 @@ async function overview() {
 const meter = (part, hot) => { const fill = el('i', { className: hot ? 'hot' : '' }); fill.style.width = `${Math.min(100, Math.max(0, part * 100))}%`; return el('span', { className: 'meter' }, fill); };
 
 async function transfers() {
-  const rows = await api(`/admin/api/transfers?${new URLSearchParams({ status: state.status, q: state.q, page: state.page })}`);
+  const rows = await api(`/admin/api/transfers?${new URLSearchParams({ status: state.status, q: state.q, after: pageStart() })}`);
   const filter = chips('Status', [['', 'All paid'], ['PAID', 'Waiting', state.summary.waiting], ['PAYOUT_PENDING', 'Sending', state.summary.sending], ['DELIVERED', 'Completed'], ['PAYOUT_FAILED', 'Refunding', state.summary.refunding], ['REFUNDED', 'Refunded']], state.status, filterBy('status'));
 
   const card = (t) => {
@@ -209,7 +211,7 @@ async function transfers() {
           if (reason) await change('refund', { reason });
         }, 'danger')));
   };
-  return [filter, rows.length ? rows.map(card) : empty('No transfers here.'), pager(rows.length)];
+  return [filter, rows.length ? rows.map(card) : empty('No transfers here.'), pager(rows)];
 }
 
 const DOCS = { drivers_license: "Driver's license", passport: 'Passport', state_id: 'State ID' };
@@ -218,7 +220,7 @@ const photo = (src, alt, open) => el('img', { src, alt, tabIndex: 0, role: 'butt
 const zoom = (src, alt) => { $('dialog').replaceChildren(el('img', { src, alt }), el('form', { method: 'dialog', className: 'actions' }, el('button', { className: 'btn' }, 'Close'))); $('dialog').showModal(); };
 
 async function ids() {
-  const rows = await api(`/admin/api/kyc?status=${state.kyc}&page=${state.page}`);
+  const rows = await api(`/admin/api/kyc?${new URLSearchParams({ status: state.kyc, after: pageStart() })}`);
   const filter = chips('Which IDs', [['pending', 'To review', state.summary.ids], ['approved', 'Verified'], ['rejected', 'Rejected']], state.kyc, filterBy('kyc'));
 
   const card = (k) => {
@@ -244,7 +246,7 @@ async function ids() {
           if (reason) await decide('reject', { reason });
         }, 'danger')));
   };
-  return [filter, rows.length ? rows.map(card) : empty(state.kyc === 'pending' ? 'Nothing to review.' : 'None yet.'), pager(rows.length)];
+  return [filter, rows.length ? rows.map(card) : empty(state.kyc === 'pending' ? 'Nothing to review.' : 'None yet.'), pager(rows, 'user_id')];
 }
 
 let payoutId = crypto.randomUUID();
@@ -400,7 +402,7 @@ function standing(c, monthly) {
 }
 
 async function customers() {
-  const [rows, all] = await Promise.all([api(`/admin/api/customers?${new URLSearchParams({ q: state.q, page: state.page, only: state.only })}`), api('/admin/api/pricing')]);
+  const [rows, all] = await Promise.all([api(`/admin/api/customers?${new URLSearchParams({ q: state.q, after: pageStart(), only: state.only })}`), api('/admin/api/pricing')]);
   const s = state.summary;
   const line = (c) => {
     const monthly = Number(c.monthly_usd ?? all.monthlyUsd), used = c.month_cents / 100;
@@ -413,7 +415,7 @@ async function customers() {
   return [
     chips('Which customers', [['', 'All', s.customers], ['ids', 'ID to review', s.ids], ['limits', 'Own limits', s.own_limits], ['stopped', 'Stopped', s.stopped]], state.only, filterBy('only')),
     rows.length ? el('div', { className: 'card table' }, el('div', { className: 'tr th' }, ['Customer', 'Status', 'Sent in 30 days', 'Transfers', 'Last sent', ''].map((h) => el('span', {}, h))), rows.map(line)) : empty('No customers found.'),
-    pager(rows.length),
+    pager(rows),
   ];
 }
 
@@ -499,8 +501,8 @@ function noteOf({ action, detail }) {
 }
 
 async function activity() {
-  const rows = await api(`/admin/api/audit?page=${state.page}`);
-  return [rows.length ? rows.map((a) => el('div', { className: 'card' }, el('b', {}, DONE[a.action]?.[0] || a.action), el('div', { className: 'muted' }, [a.name || (ON_TRANSFER.includes(a.action) && ref(a.target)), noteOf(a)].filter(Boolean).join(' · ')), el('div', { className: 'muted' }, `${a.admin_email} · ${when(a.created_at)}`))) : empty('Nothing yet.'), pager(rows.length)];
+  const rows = await api(`/admin/api/audit?after=${pageStart()}`);
+  return [rows.length ? rows.map((a) => el('div', { className: 'card' }, el('b', {}, DONE[a.action]?.[0] || a.action), el('div', { className: 'muted' }, [a.name || (ON_TRANSFER.includes(a.action) && ref(a.target)), noteOf(a)].filter(Boolean).join(' · ')), el('div', { className: 'muted' }, `${a.admin_email} · ${when(a.created_at)}`))) : empty('Nothing yet.'), pager(rows)];
 }
 
 const VIEWS = {
@@ -548,7 +550,7 @@ async function render() {
 }
 const address = () => (state.view === 'customer' ? `customer/${encodeURIComponent(state.id)}` : state.view);
 function show(view, set = {}) {
-  Object.assign(state, { view, page: 1, q: '', status: '', only: '', part: '' }, set);
+  Object.assign(state, { view, after: [], q: '', status: '', only: '', part: '' }, set);
   if (location.hash.slice(1) !== address()) location.hash = address();
   drawer(false);
   scrollTo(0, 0);

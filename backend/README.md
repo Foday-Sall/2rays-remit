@@ -42,7 +42,7 @@ src/
   app.ts               builds the Express app: sign-in first, then webhooks, then JSON routes
   deps.ts              the pieces the routes need, passed in so tests can swap them
   config/env.ts        reads environment variables
-  db/                  pool.ts (connection), migrate.ts (runs migrations/*.sql)
+  db/                  pool.ts (connection), migrate.ts (runs migrations/*.sql). The API does not run them itself.
   auth/                Better Auth setup, and cookie to user
   middleware/          sign-in, admin, device, origin and rate checks, error answers
   routes/              one file per part of the API
@@ -56,8 +56,8 @@ src/
 ```
 docker run -d --name tworays-db -e POSTGRES_USER=tworays -e POSTGRES_PASSWORD=<pick-one> -e POSTGRES_DB=tworays -p 5432:5432 postgres:17
 npm ci
-npm run migrate                                        # our tables
 npx auth@1.7.31 migrate --config src/auth/auth.ts -y   # Better Auth's tables (again after turning on a plugin)
+npm run migrate                                        # our tables, after Better Auth's
 npm start
 npm test    # set TEST_DATABASE_URL to an empty test database
 ```
@@ -68,7 +68,7 @@ Secrets go only in the server's environment, never in this repo or the app.
 
 The same app also runs as the Worker `2rays-api` (`src/worker.ts`, `wrangler.jsonc`). Nothing is deployed until you do it.
 
-1. Create the Postgres database, then run both table setups against it: `npm run migrate`, and `npx auth@1.7.31 migrate --config src/auth/auth.ts`.
+1. Create the Postgres database, then run both table setups against it: `npx auth@1.7.31 migrate --config src/auth/auth.ts`, then `npm run migrate`. Make the API its own login with `deploy/app-role.sql`, and use that login in step 2.
 2. `npx wrangler hyperdrive create 2rays-db --connection-string="..." --caching-disabled`, and put the id in `wrangler.jsonc`.
 3. `npx wrangler secret put NAME` for: `BETTER_AUTH_SECRET` and `KYC_KEY` (the **same** values as your server, or sessions, PINs and ID photos stop working), `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `WAYCHIT_API_KEY`, `ADMIN_EMAILS`, and whichever of `GOOGLE_*`, `APPLE_*`, `TWILIO_*`, `TELEGRAM_*`, `TURNSTILE_SECRET_KEY` you use.
 4. `npm run deploy:worker`, and test on the workers.dev address with Stripe test keys.

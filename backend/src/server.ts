@@ -1,7 +1,7 @@
 import { fileURLToPath } from "node:url";
 import { auth } from "./auth/auth.ts";
 import { env } from "./config/env.ts";
-import { migrate } from "./db/migrate.ts";
+import { pending } from "./db/migrate.ts";
 import { pool } from "./db/pool.ts";
 import { makeAddressLimiter } from "./middleware/rateLimit.ts";
 import { logger } from "./services/logger.ts";
@@ -9,7 +9,9 @@ import { clearOld } from "./services/clearOld.ts";
 import { startRetryJob } from "./services/retryJob.ts";
 import { wire } from "./wire.ts";
 
-await migrate(pool);
+// The API's login may not change tables, so deploy/database.sh does it first.
+const waiting = await pending(pool);
+if (waiting.length) throw new Error(`Run "npm run migrate" first. Waiting: ${waiting.join(", ")}`);
 
 const { app, payouts, disputes } = wire(pool, auth, { perAddress: makeAddressLimiter(), adminDir: fileURLToPath(new URL("../../web/admin", import.meta.url)) });
 

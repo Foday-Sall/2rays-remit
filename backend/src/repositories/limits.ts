@@ -1,7 +1,5 @@
 import type { Pool, PoolClient } from "pg";
-import { BadRequest } from "../errors.ts";
 import { samePerson } from "./person.ts";
-import { setStatus, type Transfer } from "./transfers.ts";
 
 // A day is the last 24 hours and a month the last 30 days, so time zones do not matter.
 export type Limits = { maxCents: number; dailyCents: number; monthlyCents: number; dayCents: number; monthCents: number };
@@ -10,7 +8,7 @@ const cents = (usd: unknown) => Math.round(Number(usd) * 100);
 const dollars = (c: number) => `$${(c / 100).toLocaleString("en-US", { minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 })}`;
 
 // Payments that may be paid at any moment. One without a Stripe payment after a minute never started.
-const OPEN = "status = 'CREATED' and (stripe_payment_intent_id is not null and paying_since is not null or paying_since > now() - interval '1 minute')";
+export const OPEN = "status = 'CREATED' and (stripe_payment_intent_id is not null and paying_since is not null or paying_since > now() - interval '1 minute')";
 
 export async function limitsOf(db: Pool | PoolClient, userId: string, withOpenExcept?: string): Promise<Limits> {
   const { rows } = await db.query(
@@ -39,41 +37,6 @@ export function overLimit(l: Limits, sendCents: number) {
 
 export const leftCents = (l: Limits) => Math.max(0, Math.min(l.maxCents, l.dailyCents - l.dayCents, l.monthlyCents - l.monthCents));
 
-// Two payments started at the same moment wait for each other here, so together they cannot pass a limit.
-// Returns the open payments in the way, if any.
-async function tryReserve(pool: Pool, t: Transfer): Promise<{ id: string; stripe_payment_intent_id: string | null }[]> {
-  const db = await pool.connect();
-  try {
-    await db.query("begin");
-    await db.query(`select 1 from user_profiles where user_id = ${samePerson("$1")} order by user_id for update`, [t.userId]);
-    const over = overLimit(await limitsOf(db, t.userId), t.sendCents);
-    if (over) throw new BadRequest(over);
-    let inTheWay = [];
-    if (overLimit(await limitsOf(db, t.userId, t.id), t.sendCents)) {
-      inTheWay = (await db.query(`select id, stripe_payment_intent_id from transfers where user_id = $1 and id <> $2 and ${OPEN}`, [t.userId, t.id])).rows;
-    } else {
-      await db.query("update transfers set paying_since = now() where id = $1", [t.id]);
-    }
-    await db.query("commit");
-    return inTheWay;
-  } catch (e) {
-    await db.query("rollback").catch(() => {});
-    throw e;
-  } finally {
-    db.release();
-  }
-}
-
-// An earlier payment the customer walked away from is closed, so it does not use up their limit.
-export async function reserve(pool: Pool, t: Transfer, closeUnpaid: (paymentIntentId: string) => Promise<string>) {
-  const inTheWay = await tryReserve(pool, t);
-  if (!inTheWay.length) return;
-  for (const other of inTheWay) {
-    if (other.stripe_payment_intent_id && (await closeUnpaid(other.stripe_payment_intent_id)) === "canceled") await setStatus(pool, other.id, "EXPIRED");
-  }
-  if ((await tryReserve(pool, t)).length) throw new BadRequest("Your last payment is still being finished. Try again in a minute.");
-}
-
 export type CustomerLimits = { maxUsd: number | null; dailyUsd: number | null; monthlyUsd: number | null };
 
 export async function setCustomerLimits(pool: Pool, userId: string, l: CustomerLimits, by: string) {
@@ -83,11 +46,4 @@ export async function setCustomerLimits(pool: Pool, userId: string, l: CustomerL
     [userId, l.maxUsd, l.dailyUsd, l.monthlyUsd, by],
   );
   return rowCount === 1;
-}
-
-// Kept apart from the prices, which anyone may read.
-export async function currentRules(pool: Pool) {
-  const { rows } = await pool.query("select daily_usd, monthly_usd, max_payout_gmd, block_on_dispute, codes_per_address, codes_per_hour from pricing_settings where id = 1");
-  const r = rows[0];
-  return { dailyUsd: Number(r.daily_usd), monthlyUsd: Number(r.monthly_usd), maxPayoutGmd: Number(r.max_payout_gmd), blockOnDispute: r.block_on_dispute as boolean, codesPerAddress: Number(r.codes_per_address), codesPerHour: Number(r.codes_per_hour) };
 }

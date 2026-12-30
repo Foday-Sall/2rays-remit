@@ -6,11 +6,12 @@ import { useNavigation, useIsFocused } from '@react-navigation/native';
 import { LinearGradient } from 'expo-linear-gradient';
 import TransferIllustration from '../../components/brand/TransferIllustration';
 import { RatePill, WalletArt, PayArt, SafeArt } from '../../components/brand/IntroSlides';
-import { FadeIn, PressScale, useResponsive } from '../../components/ui/Motion';
+import { FadeIn, PressScale } from '../../components/ui/Motion';
+import useResponsive from '../../hooks/useResponsive';
 import BrandScene, { useScene } from '../../components/brand/BrandScene';
 import Fit from '../../components/ui/Fit';
 import { tap } from '../../utils/haptics';
-import { useLivePricing } from '../../services/pricing';
+import { useLivePricing } from '../../services/send/pricing';
 import { colors, fonts } from '../../theme';
 
 const SLIDE_MS = 4200;

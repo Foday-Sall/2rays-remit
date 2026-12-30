@@ -9,8 +9,8 @@ import AssemblingLogo from '../src/components/brand/AssemblingLogo';
 import SendMark from '../src/components/send/SendMark';
 import Flow from './flow';
 import { DemoNav } from './shim/navigation';
-import remitLogo from '../src/icons/remitLogo';
-import { fmtGmd, fmtUsd } from '../src/utils/format';
+import remitLogo from '../src/icons/brand/remitLogo';
+import { fmtGmd, fmtUsd } from '../src/utils/money';
 import { fonts, colors } from '../src/theme';
 
 function WhenSeen({ children, every }) {

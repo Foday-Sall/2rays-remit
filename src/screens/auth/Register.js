@@ -4,7 +4,8 @@ import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation, useIsFocused } from '@react-navigation/native';
 import * as AppleAuthentication from 'expo-apple-authentication';
-import { FadeIn, PressScale, useResponsive } from '../../components/ui/Motion';
+import { FadeIn, PressScale } from '../../components/ui/Motion';
+import useResponsive from '../../hooks/useResponsive';
 import Fit from '../../components/ui/Fit';
 import WIcon from '../../components/ui/Icon';
 import { AppleIcon } from '../../components/brand/ApplePayMark';
@@ -13,9 +14,9 @@ import BrandScene, { useScene } from '../../components/brand/BrandScene';
 import TransferIllustration from '../../components/brand/TransferIllustration';
 import { colors, fonts } from '../../theme';
 import { useStore } from '../../store';
-import { signInWithGoogle, signInWithApple, resumeSignIn } from '../../services/socialSignIn';
-import { savedProfileName } from '../../services/legalProfile';
-import { hasServerPin } from '../../services/serverPin';
+import { signInWithGoogle, signInWithApple, resumeSignIn } from '../../services/signin/socialSignIn';
+import { savedProfileName } from '../../services/account/legalProfile';
+import { hasServerPin } from '../../services/pin/serverPin';
 
 export default function Register() {
   const nav = useNavigation();

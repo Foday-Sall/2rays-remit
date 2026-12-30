@@ -3,7 +3,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { View, Animated, Easing, StyleSheet } from 'react-native';
 import ScreenHeader from '../ui/ScreenHeader';
 import WIcon from '../ui/Icon';
-import { useReduceMotion, useResponsive } from '../ui/Motion';
+import useReduceMotion from '../../hooks/useReduceMotion';
+import useResponsive from '../../hooks/useResponsive';
 import { USFlag, GambiaFlag } from '../brand/Flags';
 import { colors } from '../../theme';
 

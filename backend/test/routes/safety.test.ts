@@ -8,7 +8,7 @@ import { createAuth } from "../../src/auth/createAuth.ts";
 import { makeGetUser } from "../../src/auth/getUser.ts";
 import { migrate } from "../../src/db/migrate.ts";
 import { makeAddressLimiter } from "../../src/middleware/rateLimit.ts";
-import { safeError } from "../../src/services/logger.ts";
+import { safeError } from "../../src/services/system/logger.ts";
 
 const url = process.env.TEST_DATABASE_URL;
 const secret = "a-test-secret-that-is-long-enough";

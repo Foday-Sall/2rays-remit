@@ -2,19 +2,21 @@ import React, { useEffect } from 'react';
 import { View, Text, StyleSheet, ScrollView } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { SvgXml } from 'react-native-svg';
-import { Page, FadeIn } from '../../components/ui/Motion';
+import { FadeIn } from '../../components/ui/Motion';
+import Page from '../../components/ui/Page';
 import WIcon from '../../components/ui/Icon';
 import { shareText } from '../../platform/share';
 import RemitLogo from '../../components/brand/RemitLogo';
 import ProviderLogo from '../../components/brand/ProviderLogo';
 import { useStore } from '../../store';
 import { colors, fonts } from '../../theme';
-import { fmtGmd, fmtGmPhone, fmtUsd } from '../../utils/format';
+import { fmtGmd, fmtUsd } from '../../utils/money';
+import { fmtGmPhone } from '../../utils/phoneFormat';
 import { findPayout } from '../../utils/findPayout';
-import { txIconXml, isSquareIcon, isTransfer } from '../../utils/txIcons';
+import recipientIcon from '../../icons/people/recipient';
 import { canReceiveMoney } from '../../utils/phone';
 import { hasRealName } from '../../utils/recipients';
-import { transferStatus } from '../../services/payments';
+import { transferStatus } from '../../services/send/payments';
 import StatusBadge from '../../components/transactions/StatusBadge';
 import ActionTile from '../../components/receipt/ActionTile';
 import BackHeader from '../../components/receipt/BackHeader';
@@ -62,8 +64,7 @@ export default function TransactionDetail() {
     : 'Date unavailable';
   const reference = tx.reference || `2R-${String(tx.id || '').replace(/^tx/i, '').toUpperCase()}`;
   const status = tx.status || 'Completed';
-  const payout = outgoing && isTransfer(tx.type) ? findPayout(tx.provider) : null;
-  const iconXml = txIconXml(tx.type);
+  const payout = outgoing ? findPayout(tx.provider) : null;
   const title = outgoing ? `Sent to ${recipient}` : tx.title || 'Wallet activity';
 
   const sendAgain = () => {
@@ -90,8 +91,8 @@ export default function TransactionDetail() {
       <FadeIn style={styles.flex}>
         <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
           <View style={styles.hero}>
-            <View style={[styles.typeIcon, isSquareIcon(tx.type) ? styles.typeSquare : null]}>
-              <SvgXml xml={iconXml} width={64} height={64} />
+            <View style={styles.typeIcon}>
+              <SvgXml xml={recipientIcon} width={64} height={64} />
             </View>
             <Text style={styles.amount} numberOfLines={1} adjustsFontSizeToFit>{sign}{fmtGmd(amountGmd)}</Text>
             <Text style={styles.amountUsd}>{sign}{fmtUsd(amountUsd)}</Text>
@@ -137,7 +138,6 @@ const styles = StyleSheet.create({
   scroll: { paddingHorizontal: 20, paddingBottom: 32 },
   hero: { alignItems: 'center', paddingTop: 8, paddingBottom: 24 },
   typeIcon: { width: 72, height: 72, borderRadius: 36, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', marginBottom: 16 },
-  typeSquare: { borderRadius: 18, backgroundColor: colors.white },
   amount: { fontFamily: fonts.bold, fontSize: 40, lineHeight: 48, color: TEXT, textAlign: 'center' },
   amountUsd: { fontFamily: fonts.regular, fontSize: 16, color: colors.grayBlue, marginTop: 2 },
   title: { fontFamily: fonts.regular, fontSize: 16, lineHeight: 22, color: TEXT, textAlign: 'center', marginTop: 10, maxWidth: '90%' },

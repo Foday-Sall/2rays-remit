@@ -4,12 +4,14 @@ import { View, Text, StyleSheet, ScrollView, Alert } from 'react-native';
 import PressableOpacity from '../../components/ui/PressableOpacity';
 import { useNavigation } from '@react-navigation/native';
 import WIcon from '../../components/ui/Icon';
-import { Page, FadeIn, StaggerIn, PressScale } from '../../components/ui/Motion';
+import { FadeIn, StaggerIn, PressScale } from '../../components/ui/Motion';
+import Page from '../../components/ui/Page';
 import { useStore } from '../../store';
 import { colors, fonts } from '../../theme';
-import { fmtNational, fmtUsd } from '../../utils/format';
-import { fetchLimits } from '../../services/limits';
-import { closeAccount } from '../../services/account';
+import { fmtNational } from '../../utils/phoneFormat';
+import { fmtUsd } from '../../utils/money';
+import { fetchLimits } from '../../services/send/limits';
+import { closeAccount } from '../../services/account/account';
 
 const APP_VERSION = '1.5.0';
 

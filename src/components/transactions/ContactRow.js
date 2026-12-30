@@ -1,7 +1,8 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import WIcon from '../ui/Icon';
-import { PressScale, useResponsive } from '../ui/Motion';
+import { PressScale } from '../ui/Motion';
+import useResponsive from '../../hooks/useResponsive';
 import ContactAvatar from './ContactAvatar';
 import { colors, fonts } from '../../theme';
 import { displayPhone, isGambianPhone } from '../../utils/phone';

@@ -3,7 +3,7 @@ import { Text, StyleSheet, ScrollView, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useRoute } from '@react-navigation/native';
 import ScreenHeader from '../../components/ui/ScreenHeader';
-import { Page } from '../../components/ui/Motion';
+import Page from '../../components/ui/Page';
 import { LEGAL, LEGAL_DATE } from '../../data/legalText';
 import { colors, fonts } from '../../theme';
 

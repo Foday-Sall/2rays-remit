@@ -6,10 +6,11 @@ import { makeUserLimiter } from "../middleware/rateLimit.ts";
 import { requireSignIn } from "../middleware/requireSignIn.ts";
 import { requireVerified } from "../middleware/requireVerified.ts";
 import { currentPricing } from "../repositories/pricing.ts";
-import { leftCents, limitsOf, overLimit, reserve } from "../repositories/limits.ts";
+import { leftCents, limitsOf, overLimit } from "../repositories/limits.ts";
+import { reserve } from "../repositories/reservePayment.ts";
 import { attachPaymentIntent, createTransfer, findByClientKey, findTransfer, listTransfers, publicTransfer } from "../repositories/transfers.ts";
-import { makeQuote } from "../services/quote.ts";
-import { checkRecipient } from "../services/recipient.ts";
+import { makeQuote } from "../services/payments/quote.ts";
+import { checkRecipient } from "../services/payments/recipient.ts";
 import { parseBody } from "../validation/parseBody.ts";
 import { paymentMethodInput, transferInput } from "../validation/schemas.ts";
 

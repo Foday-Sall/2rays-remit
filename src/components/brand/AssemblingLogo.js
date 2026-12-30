@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { View, Animated, Easing, StyleSheet } from 'react-native';
 import { SvgXml } from 'react-native-svg';
-import remitLogo from '../../icons/remitLogo';
+import remitLogo from '../../icons/brand/remitLogo';
 
 const xml = remitLogo.replaceAll('#424CA7', '#FFFFFF').replace('id="word-2rays" fill="#E43B16"', 'id="word-2rays" fill="#FFFFFF"');
 const [open] = xml.match(/<svg[^>]*>/);

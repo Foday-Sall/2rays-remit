@@ -6,7 +6,8 @@ import SearchBox from '../../components/send/SearchBox';
 import PrimaryButton from '../../components/ui/PrimaryButton';
 import { View, Text, StyleSheet, FlatList } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { Page, FadeIn } from '../../components/ui/Motion';
+import { FadeIn } from '../../components/ui/Motion';
+import Page from '../../components/ui/Page';
 import ContactRow from '../../components/transactions/ContactRow';
 import { colors, fonts } from '../../theme';
 import { canReceiveMoney, displayPhone, isGambianPhone, normalizeRecipientPhone, numberProblem, NUMBER_RULE, phoneDigits } from '../../utils/phone';
@@ -14,8 +15,8 @@ import { networkName, recentRecipients, tidyContacts } from '../../utils/recipie
 import { useStore } from '../../store';
 import { GambiaFlag } from '../../components/brand/Flags';
 import { failure } from '../../utils/haptics';
-import { pickContact } from '../../services/pickContact';
-import usePhoneContacts from '../../services/usePhoneContacts';
+import { pickContact } from '../../services/send/pickContact';
+import usePhoneContacts from '../../services/send/usePhoneContacts';
 
 export default function SendMoney() {
   const nav = useNavigation();

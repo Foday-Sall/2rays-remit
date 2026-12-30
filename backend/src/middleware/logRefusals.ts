@@ -1,5 +1,5 @@
 import type { RequestHandler } from "express";
-import { logger } from "../services/logger.ts";
+import { logger } from "../services/system/logger.ts";
 
 export const logRefusals: RequestHandler = (req, res, next) => {
   res.once("finish", () => {

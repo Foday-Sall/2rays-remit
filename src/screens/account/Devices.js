@@ -3,11 +3,12 @@ import { View, Text, StyleSheet, ScrollView, Switch, Platform, Alert, Pressable 
 import { useFocusEffect } from '@react-navigation/native';
 import ScreenHeader from '../../components/ui/ScreenHeader';
 import WIcon from '../../components/ui/Icon';
-import { Page, FadeIn } from '../../components/ui/Motion';
+import { FadeIn } from '../../components/ui/Motion';
+import Page from '../../components/ui/Page';
 import { colors, fonts } from '../../theme';
-import { api } from '../../services/api';
-import { authClient } from '../../services/authClient';
-import { deviceName } from '../../services/device';
+import { api } from '../../services/server/api';
+import { authClient } from '../../services/signin/authClient';
+import { deviceName } from '../../services/signin/device';
 
 const NAME = '2Rays Remit';
 

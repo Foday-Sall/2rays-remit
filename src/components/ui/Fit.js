@@ -1,7 +1,7 @@
 // Scales its child down when the space is too short, and up where there is room to spare.
 import React, { useState } from 'react';
 import { View, StyleSheet } from 'react-native';
-import { useResponsive } from './Motion';
+import useResponsive from '../../hooks/useResponsive';
 
 export default function Fit({ width, children }) {
   const [room, setRoom] = useState(0);

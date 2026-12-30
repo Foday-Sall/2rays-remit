@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { Animated, View, StyleSheet } from 'react-native';
-import { useReduceMotion } from '../ui/Motion';
+import useReduceMotion from '../../hooks/useReduceMotion';
 import { colors, fonts } from '../../theme';
 
 function Char({ children, style }) {

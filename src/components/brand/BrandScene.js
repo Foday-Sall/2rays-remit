@@ -5,7 +5,7 @@ import { useAppWindow } from '../../platform/window';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient as Fill } from 'expo-linear-gradient';
 import Svg, { Defs, LinearGradient, Path, Stop } from 'react-native-svg';
-import { useReduceMotion } from '../ui/Motion';
+import useReduceMotion from '../../hooks/useReduceMotion';
 import RemitLogo from './RemitLogo';
 import { scenePoses } from './scenePoses';
 import { colors } from '../../theme';

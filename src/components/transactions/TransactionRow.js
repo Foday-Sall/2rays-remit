@@ -3,8 +3,9 @@ import { View, Text, StyleSheet } from 'react-native';
 import { PressScale } from '../ui/Motion';
 import { SvgXml } from 'react-native-svg';
 import { colors, fonts } from '../../theme';
-import { fmtGmd, fmtTxDate } from '../../utils/format';
-import { txIconXml, isSquareIcon } from '../../utils/txIcons';
+import { fmtGmd } from '../../utils/money';
+import { fmtTxDate } from '../../utils/dates';
+import recipientIcon from '../../icons/people/recipient';
 import { displayPhone } from '../../utils/phone';
 
 const RAW_PHONE = /\+\d{8,15}/;
@@ -25,8 +26,8 @@ export default function TransactionRow({ tx, compact = false, onPress }) {
   const body = (
     <View style={compact ? styles.rowCompact : styles.row}>
       {!compact && (
-        <View style={[styles.circle, isSquareIcon(tx.type) && styles.square]}>
-          <SvgXml xml={txIconXml(tx.type)} width={48} height={48} />
+        <View style={styles.circle}>
+          <SvgXml xml={recipientIcon} width={48} height={48} />
         </View>
       )}
       <View style={styles.mid}>
@@ -50,7 +51,6 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12, paddingHorizontal: 14 },
   rowCompact: { flexDirection: 'row', alignItems: 'center', paddingVertical: 14, minHeight: 64 },
   circle: { width: 48, height: 48, borderRadius: 24, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', marginRight: 14 },
-  square: { borderRadius: 12 },
   mid: { flex: 1, marginRight: 12 },
   title: { fontFamily: fonts.regular, fontSize: 16, lineHeight: 22, color: TEXT },
   date: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.grayBlue, marginTop: 2 },

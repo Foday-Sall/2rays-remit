@@ -1,7 +1,7 @@
 import type { Request, RequestHandler } from "express";
 import type { Deps } from "../deps.ts";
 import { lockHolder, seeDevice } from "../repositories/devices.ts";
-import { securityMessages } from "../services/emails.ts";
+import { securityMessages } from "../services/messages/emails.ts";
 
 export const deviceOf = (req: Request) => {
   const id = req.header("x-device-id") ?? "";

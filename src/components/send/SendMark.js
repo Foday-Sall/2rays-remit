@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { View, Animated, Easing, StyleSheet } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
-import { useReduceMotion } from '../ui/Motion';
+import useReduceMotion from '../../hooks/useReduceMotion';
 
 const TICK = 'M27 45l12 12 23-25';
 const LENGTH = 52;

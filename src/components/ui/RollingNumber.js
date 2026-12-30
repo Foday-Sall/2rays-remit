@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { View, Text, Animated, Easing } from 'react-native';
-import { useReduceMotion } from './Motion';
+import useReduceMotion from '../../hooks/useReduceMotion';
 import { colors, fonts } from '../../theme';
 
 const DIGITS = '0\n1\n2\n3\n4\n5\n6\n7\n8\n9';

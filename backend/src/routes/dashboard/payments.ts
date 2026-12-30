@@ -2,7 +2,7 @@ import { Router } from "express";
 import type { Deps } from "../../deps.ts";
 import { PAYMENT_FILTERS, type PaymentFilter } from "../../clients/stripe.ts";
 import { BadRequest } from "../../errors.ts";
-import { logger } from "../../services/logger.ts";
+import { logger } from "../../services/system/logger.ts";
 
 const fromStripe = <T>(work: Promise<T>) => work.catch((e) => {
   logger.error({ err: e }, "Stripe could not be read");

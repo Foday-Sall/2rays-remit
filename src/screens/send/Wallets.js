@@ -4,16 +4,18 @@ import { hasRealName } from '../../utils/recipients';
 import ContactAvatar from '../../components/transactions/ContactAvatar';
 import { View, Text, StyleSheet, TextInput, ScrollView, KeyboardAvoidingView, Platform } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
-import { Page, FadeIn, PressScale, useResponsive } from '../../components/ui/Motion';
+import { FadeIn, PressScale } from '../../components/ui/Motion';
+import Page from '../../components/ui/Page';
+import useResponsive from '../../hooks/useResponsive';
 import { SvgXml } from 'react-native-svg';
 import WIcon from '../../components/ui/Icon';
 import ProviderLogo from '../../components/brand/ProviderLogo';
 import PrimaryButton from '../../components/ui/PrimaryButton';
-import bankIcon from '../../icons/bankIcon';
+import bankIcon from '../../icons/banks/bankAccount';
 import { colors, fonts } from '../../theme';
 import { WALLETS, ANY_BANK } from '../../utils/providers';
 import { tap } from '../../utils/haptics';
-import { maskGmPhone } from '../../utils/format';
+import { maskGmPhone } from '../../utils/phoneFormat';
 import { gambianLocalNumber, isValidGambianLocal, NUMBER_RULE } from '../../utils/phone';
 
 export default function Wallets() {

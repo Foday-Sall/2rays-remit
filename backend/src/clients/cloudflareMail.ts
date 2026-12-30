@@ -1,6 +1,6 @@
 // For the Node server. The Worker sends through its own binding.
 import { env } from "../config/env.ts";
-import type { SendEmail } from "../services/notify.ts";
+import type { SendEmail } from "../services/messages/notify.ts";
 
 export const cloudflareSender = (accountId: string, token: string, from: string): SendEmail => async (to, message) => {
   try {

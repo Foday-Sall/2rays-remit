@@ -3,7 +3,7 @@ import type { Deps } from "../deps.ts";
 import { deviceOf } from "../middleware/deviceGate.ts";
 import { makeUserLimiter } from "../middleware/rateLimit.ts";
 import { requireSignIn } from "../middleware/requireSignIn.ts";
-import { securityMessages } from "../services/emails.ts";
+import { securityMessages } from "../services/messages/emails.ts";
 import { approveDevice, listDevices, lockHolder, lockTo, seeDevice, unlock } from "../repositories/devices.ts";
 
 const NOT_HERE = "Only the phone this account is locked to can do that.";

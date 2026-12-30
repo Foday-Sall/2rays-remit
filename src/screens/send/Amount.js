@@ -9,17 +9,20 @@ import ProviderLogo from '../../components/brand/ProviderLogo';
 import RollingNumber from '../../components/ui/RollingNumber';
 import PrimaryButton from '../../components/ui/PrimaryButton';
 import Keypad from '../../components/ui/Keypad';
-import { Page, FadeIn, PressScale, useResponsive } from '../../components/ui/Motion';
+import { FadeIn, PressScale } from '../../components/ui/Motion';
+import Page from '../../components/ui/Page';
+import useResponsive from '../../hooks/useResponsive';
 import WIcon from '../../components/ui/Icon';
 import { colors, fonts } from '../../theme';
-import { fmtUsd, fmtGmd, fmtGmPhone } from '../../utils/format';
+import { fmtUsd, fmtGmd } from '../../utils/money';
+import { fmtGmPhone } from '../../utils/phoneFormat';
 import { BANK_LOGOS } from '../../utils/providers';
 import { getsLabel, hasRealName } from '../../utils/recipients';
 import { makeQuote } from '../../utils/quote';
 import { failure, tap } from '../../utils/haptics';
-import { warmUpPayments } from '../../services/payments';
-import { useMyPricing } from '../../services/limits';
-import { useLivePricing, timeLabel } from '../../services/pricing';
+import { warmUpPayments } from '../../services/send/payments';
+import { useMyPricing } from '../../services/send/limits';
+import { useLivePricing, timeLabel } from '../../services/send/pricing';
 
 const CHIPS = [25, 50, 100, 200];
 

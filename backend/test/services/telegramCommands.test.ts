@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { handleCommand, parseCommand } from "../../src/services/telegramCommands.ts";
+import { handleCommand, parseCommand } from "../../src/services/telegram/commands.ts";
 
 function fakePool() {
   const row: Record<string, string> = { rate: "72", profit_pct: "0.01", payout_pct: "0.016", stripe_pct: "0.029", stripe_flat_usd: "0.3", min_usd: "5", max_usd: "1000", updated_at: new Date(0) as never };

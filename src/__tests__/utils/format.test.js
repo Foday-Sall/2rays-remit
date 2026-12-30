@@ -1,4 +1,6 @@
-import { fmtGmd, fmtUsd, fmtNational, maskPhone, fmtGmPhone, dayLabel } from '../../utils/format';
+import { fmtGmd, fmtUsd } from '../../utils/money';
+import { fmtNational, maskPhone, fmtGmPhone } from '../../utils/phoneFormat';
+import { dayLabel } from '../../utils/dates';
 import { canReceiveMoney, numberProblem, phoneDigits, isGambianPhone, isValidGambianLocal, normalizeRecipientPhone, displayPhone } from '../../utils/phone';
 
 describe('format helpers', () => {

@@ -24,17 +24,22 @@ Commits use the owner's name only: no AI names in commits or branch names.
 
 | Folder | Job |
 |---|---|
-| `src/screens`, `src/components` | The app, on phone and web |
-| `src/services`, `src/platform` | What the app asks the server and the phone |
-| `web/customer` | Files that replace the phone ones in the web app |
+| `src/screens`, `src/components` | The app, on phone and web. Grouped by area: `auth`, `pin`, `send`, `home`, `account` |
+| `src/services` | What the app asks the server and the phone: `account`, `signin`, `pin`, `send`, `server` |
+| `src/store` | What the app remembers |
+| `src/hooks`, `src/utils`, `src/platform` | Screen sizing and other small helpers |
+| `src/icons` | Every drawing: `ui`, `wallets`, `banks`, `flags`, `brand`, `payments`, `people` |
+| `web/customer` | Files that replace the ones in `src` for the web app, at the same path |
 | `web/admin/pages` | One file per dashboard page |
 | `web/admin/lib` | Small helpers the dashboard pages share |
-| `website` | Landing page |
+| `website` | Landing page. `website/steps` builds it |
 | `backend/src/routes` | One file per group of addresses, dashboard pages in `routes/dashboard` |
-| `backend/src/services` | The rules: payouts, limits, PINs, emails |
+| `backend/src/services` | The rules: `payouts`, `payments`, `messages`, `telegram`, `security`, `system` |
 | `backend/src/repositories` | Database queries that are shared or long |
-| `backend/src/clients` | Stripe and Waychit |
+| `backend/src/clients` | Stripe, Waychit, email and texts |
 | `backend/migrations` | Table changes. Add a new file, never edit an old one |
+
+Names: components and screens are `PascalCase.js`, everything else in the app `camelCase`. One job per file, named after the job.
 
 ## Check before finishing
 

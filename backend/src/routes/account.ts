@@ -4,9 +4,9 @@ import { makeUserLimiter } from "../middleware/rateLimit.ts";
 import { requireSignIn } from "../middleware/requireSignIn.ts";
 import { closeAccount } from "../repositories/account.ts";
 import { verifiedEmail } from "../repositories/users.ts";
-import { allowAlert } from "../services/codeLimit.ts";
-import { runAfter } from "../services/background.ts";
-import { securityMessages } from "../services/emails.ts";
+import { allowAlert } from "../services/security/codeLimit.ts";
+import { runAfter } from "../services/system/background.ts";
+import { securityMessages } from "../services/messages/emails.ts";
 
 export const accountRoutes = ({ pool, getUser, payments, mail, background = runAfter, limiter: makeLimiter = makeUserLimiter }: Deps) => {
   const limiter = makeLimiter();

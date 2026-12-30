@@ -1,8 +1,8 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { SvgXml } from 'react-native-svg';
-import contactAvatarXml from '../../icons/contact_avatar';
-import contactAvatarGambiaXml from '../../icons/contact_avatar_gambia';
+import contactAvatarXml from '../../icons/people/contactAvatar';
+import contactAvatarGambiaXml from '../../icons/people/contactAvatarGambia';
 import { GambiaFlag } from '../brand/Flags';
 import { svgName } from '../brand/svgName';
 import { hasRealName, initialsOf, pastelFor } from '../../utils/recipients';

@@ -4,7 +4,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, vi } from "vitest";
 import { waychitClient } from "../../src/clients/waychit.ts";
 import { migrate } from "../../src/db/migrate.ts";
 import { findTransfer } from "../../src/repositories/transfers.ts";
-import { payoutService } from "../../src/services/payout.ts";
+import { payoutService } from "../../src/services/payouts/payout.ts";
 
 export const url = process.env.TEST_DATABASE_URL;
 export const notFound: [number, unknown] = [404, { success: false }];

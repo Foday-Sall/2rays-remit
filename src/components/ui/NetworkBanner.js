@@ -3,7 +3,7 @@ import { Animated, Text, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import useOnline from '../../hooks/useOnline';
 import { useStore } from '../../store';
-import { refreshPricing, usePricing, timeLabel } from '../../services/pricing';
+import { refreshPricing, usePricing, timeLabel } from '../../services/send/pricing';
 import { colors, fonts } from '../../theme';
 
 const SHOW_MS = 4000;

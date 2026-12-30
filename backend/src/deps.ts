@@ -1,14 +1,14 @@
 import type { RequestHandler } from "express";
 import type { Pool } from "pg";
-import type { Background } from "./services/background.ts";
-import type { Notify, SendEmail } from "./services/notify.ts";
+import type { Background } from "./services/system/background.ts";
+import type { Notify, SendEmail } from "./services/messages/notify.ts";
 import type { GetUser } from "./auth/getUser.ts";
 import type { Payments } from "./clients/stripe.ts";
-import type { DisputeService } from "./services/disputes.ts";
-import type { PayoutService } from "./services/payout.ts";
+import type { DisputeService } from "./services/payments/disputes.ts";
+import type { PayoutService } from "./services/payouts/payout.ts";
 import type { TelegramConfig } from "./routes/telegram.ts";
 import type { PayoutClient } from "./clients/waychit.ts";
-import type { Vault } from "./services/vault.ts";
+import type { Vault } from "./services/security/vault.ts";
 
 // What the routes need from outside. Tests pass their own.
 export type Deps = {

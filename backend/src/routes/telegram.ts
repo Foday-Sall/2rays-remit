@@ -2,11 +2,11 @@ import { timingSafeEqual } from "node:crypto";
 import { Router } from "express";
 import type { Pool } from "pg";
 import { isTelegramAdmin } from "../repositories/telegramAdmins.ts";
-import { runAfter, type Background } from "../services/background.ts";
-import { logger } from "../services/logger.ts";
-import { handleCommand } from "../services/telegramCommands.ts";
-import type { Notify } from "../services/notify.ts";
-import { sendTelegram } from "../services/telegramNotify.ts";
+import { runAfter, type Background } from "../services/system/background.ts";
+import { logger } from "../services/system/logger.ts";
+import { handleCommand } from "../services/telegram/commands.ts";
+import type { Notify } from "../services/messages/notify.ts";
+import { sendTelegram } from "../services/telegram/send.ts";
 
 export type TelegramConfig = { token: string; secret: string; chatId: string };
 

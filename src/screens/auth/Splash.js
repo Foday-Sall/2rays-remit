@@ -4,7 +4,8 @@ import { StatusBar } from 'expo-status-bar';
 import { useNavigation } from '@react-navigation/native';
 import AssemblingLogo from '../../components/brand/AssemblingLogo';
 import BrandScene, { useScene } from '../../components/brand/BrandScene';
-import { useReduceMotion, useResponsive } from '../../components/ui/Motion';
+import useReduceMotion from '../../hooks/useReduceMotion';
+import useResponsive from '../../hooks/useResponsive';
 import { useStore } from '../../store';
 import { colors, fonts } from '../../theme';
 

@@ -3,8 +3,8 @@ import type { Deps } from "../../deps.ts";
 import { BadRequest } from "../../errors.ts";
 import { audit } from "../../repositories/adminAudit.ts";
 import { after, PAGE } from "../../repositories/adminSearch.ts";
-import { kycMessages } from "../../services/emails.ts";
-import { imageType } from "../../services/vault.ts";
+import { kycMessages } from "../../services/messages/emails.ts";
+import { imageType } from "../../services/security/vault.ts";
 import { parseBody } from "../../validation/parseBody.ts";
 import { reasonInput } from "../../validation/schemas.ts";
 

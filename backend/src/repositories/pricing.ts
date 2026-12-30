@@ -1,5 +1,5 @@
 import type { Pool } from "pg";
-import type { Pricing } from "../services/quote.ts";
+import type { Pricing } from "../services/payments/quote.ts";
 
 export async function currentPricing(pool: Pool): Promise<Pricing & { updatedAt: string }> {
   const { rows } = await pool.query("select * from pricing_settings where id = 1");

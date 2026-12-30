@@ -1,9 +1,9 @@
 import { renderHook } from '@testing-library/react-native';
-import { fetchJson } from '../../services/fetchJson';
-import { refreshPricing, usePricing } from '../../services/pricing';
+import { fetchJson } from '../../services/server/fetchJson';
+import { refreshPricing, usePricing } from '../../services/send/pricing';
 import { makeQuote } from '../../utils/quote';
 
-jest.mock('../../services/fetchJson', () => ({ fetchJson: jest.fn() }));
+jest.mock('../../services/server/fetchJson', () => ({ fetchJson: jest.fn() }));
 
 const PRICE = { rate: 71, profitPct: 0.03, payoutPct: 0.016, stripePct: 0.029, stripeFlatUsd: 0.3, minUsd: 5, maxUsd: 1000 };
 const now = () => renderHook(() => usePricing()).result.current;

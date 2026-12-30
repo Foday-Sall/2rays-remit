@@ -4,9 +4,9 @@ import { env } from "./config/env.ts";
 import { pending } from "./db/migrate.ts";
 import { pool } from "./db/pool.ts";
 import { makeAddressLimiter } from "./middleware/rateLimit.ts";
-import { logger } from "./services/logger.ts";
-import { clearOld } from "./services/clearOld.ts";
-import { startRetryJob } from "./services/retryJob.ts";
+import { logger } from "./services/system/logger.ts";
+import { clearOld } from "./services/system/clearOld.ts";
+import { startRetryJob } from "./services/payouts/retryJob.ts";
 import { wire } from "./wire.ts";
 
 // The API's login may not change tables, so deploy/database.sh does it first.

@@ -2,7 +2,7 @@
 import React from 'react';
 import { colors } from '../../../src/theme';
 import RemitLogo from '../../../src/components/brand/RemitLogo';
-import { moneyPlaneParts } from '../../../src/icons/moneyPlane';
+import { moneyPlaneParts } from '../../../src/icons/brand/moneyPlane';
 import { navRef } from '../../../src/platform/route';
 import { SIDE } from '../../../src/platform/window';
 

@@ -3,9 +3,9 @@ import request from "supertest";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { createApp } from "../../src/app.ts";
 import { migrate } from "../../src/db/migrate.ts";
-import { allowCode } from "../../src/services/codeLimit.ts";
-import { securityMessages } from "../../src/services/emails.ts";
-import { makeNotify } from "../../src/services/notify.ts";
+import { allowCode } from "../../src/services/security/codeLimit.ts";
+import { securityMessages } from "../../src/services/messages/emails.ts";
+import { makeNotify } from "../../src/services/messages/notify.ts";
 
 const url = process.env.TEST_DATABASE_URL;
 

@@ -3,10 +3,10 @@ import React, { useEffect, useMemo, useRef } from 'react';
 import { View, Text, StyleSheet, Animated, Easing } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import { LinearGradient } from 'expo-linear-gradient';
-import transferArt from '../../icons/transfer_arrows_coins_stars';
-import usaFlagXml from '../../icons/usa_icon';
+import transferArt from '../../icons/brand/transferArt';
+import usaFlagXml from '../../icons/flags/usaFlag';
 import { svgName } from './svgName';
-import gambiaFlagXmlRaw from '../../icons/gambia_flag';
+import gambiaFlagXmlRaw from '../../icons/flags/gambiaFlag';
 import { fonts } from '../../theme';
 
 const gambiaInner = gambiaFlagXmlRaw

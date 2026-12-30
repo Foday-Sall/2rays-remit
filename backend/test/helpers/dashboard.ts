@@ -5,9 +5,9 @@ import { createApp } from "../../src/app.ts";
 import type { Payments } from "../../src/clients/stripe.ts";
 import type { PayoutClient } from "../../src/clients/waychit.ts";
 import { migrate } from "../../src/db/migrate.ts";
-import { disputeService } from "../../src/services/disputes.ts";
-import { payoutService } from "../../src/services/payout.ts";
-import { vault } from "../../src/services/vault.ts";
+import { disputeService } from "../../src/services/payments/disputes.ts";
+import { payoutService } from "../../src/services/payouts/payout.ts";
+import { vault } from "../../src/services/security/vault.ts";
 
 export const url = process.env.TEST_DATABASE_URL;
 export const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4]).toString("base64");

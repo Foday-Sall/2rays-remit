@@ -2,7 +2,7 @@ import React from 'react';
 import { View, Animated, StyleSheet } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Path } from 'react-native-svg';
-import { useReduceMotion } from '../ui/Motion';
+import useReduceMotion from '../../hooks/useReduceMotion';
 import { swayBy, useSway } from './BrandScene';
 
 const WAVES = [

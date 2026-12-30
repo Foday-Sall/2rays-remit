@@ -7,11 +7,12 @@ import SendMark from '../../components/send/SendMark';
 import ProviderLogo from '../../components/brand/ProviderLogo';
 import WIcon from '../../components/ui/Icon';
 import PrimaryButton from '../../components/ui/PrimaryButton';
-import { FadeIn, useReduceMotion } from '../../components/ui/Motion';
-import { transferStatus } from '../../services/transfers';
+import { FadeIn } from '../../components/ui/Motion';
+import useReduceMotion from '../../hooks/useReduceMotion';
+import { transferStatus } from '../../services/send/transfers';
 import { colors, fonts } from '../../theme';
 import { success as hapticSuccess } from '../../utils/haptics';
-import { fmtGmd, fmtUsd } from '../../utils/format';
+import { fmtGmd, fmtUsd } from '../../utils/money';
 import { BANK_LOGOS } from '../../utils/providers';
 import { hasRealName } from '../../utils/recipients';
 

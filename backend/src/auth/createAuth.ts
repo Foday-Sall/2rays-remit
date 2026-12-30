@@ -5,11 +5,11 @@ import type { Pool } from "pg";
 import { env, requireEnv } from "../config/env.ts";
 import { appleProvider } from "./apple.ts";
 import { checkCode, sendCode } from "../clients/twilio.ts";
-import type { Background } from "../services/background.ts";
-import { allowAlert, allowCode } from "../services/codeLimit.ts";
-import { adminAlert } from "../services/telegramNotify.ts";
-import { signInCodeMessage, welcomeMessage } from "../services/emails.ts";
-import type { SendEmail } from "../services/notify.ts";
+import type { Background } from "../services/system/background.ts";
+import { allowAlert, allowCode } from "../services/security/codeLimit.ts";
+import { adminAlert } from "../services/telegram/send.ts";
+import { signInCodeMessage, welcomeMessage } from "../services/messages/emails.ts";
+import type { SendEmail } from "../services/messages/notify.ts";
 
 export type AuthDeps = {
   pool: Pool;

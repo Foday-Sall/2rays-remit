@@ -1,6 +1,6 @@
 import type { ErrorRequestHandler } from "express";
 import { BadRequest } from "../errors.ts";
-import { logger } from "../services/logger.ts";
+import { logger } from "../services/system/logger.ts";
 
 export const errorHandler: ErrorRequestHandler = (e, _req, res, next) => {
   if (res.headersSent) {

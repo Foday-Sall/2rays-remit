@@ -6,13 +6,13 @@ import { FadeIn } from '../ui/Motion';
 import ProviderLogo from './ProviderLogo';
 import WIcon from '../ui/Icon';
 import MetalCard from './MetalCard';
-import { card, googlePay } from '../../icons/payMarks';
+import { card, googlePay } from '../../icons/payments/payMarks';
 import ApplePayMark from './ApplePayMark';
-import cashPickup from '../../icons/cashPickup';
+import cashPickup from '../../icons/payout/cashPickup';
 import { WALLETS } from '../../utils/providers';
 import { colors, fonts } from '../../theme';
-import { fmtGmd, fmtUsd } from '../../utils/format';
-import { usePricing } from '../../services/pricing';
+import { fmtGmd, fmtUsd } from '../../utils/money';
+import { usePricing } from '../../services/send/pricing';
 
 const SEND = 50;
 

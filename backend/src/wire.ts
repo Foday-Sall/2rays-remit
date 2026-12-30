@@ -5,16 +5,16 @@ import type { createAuth } from "./auth/createAuth.ts";
 import { makeGetUser } from "./auth/getUser.ts";
 import { stripePayments } from "./clients/stripe.ts";
 import { waychitClient } from "./clients/waychit.ts";
-import { vault } from "./services/vault.ts";
+import { vault } from "./services/security/vault.ts";
 import { env, requireEnv } from "./config/env.ts";
 import type { Deps } from "./deps.ts";
-import { runAfter } from "./services/background.ts";
-import { disputeService } from "./services/disputes.ts";
-import { logger } from "./services/logger.ts";
-import { payoutService } from "./services/payout.ts";
-import { adminAlert, telegramConfig } from "./services/telegramNotify.ts";
+import { runAfter } from "./services/system/background.ts";
+import { disputeService } from "./services/payments/disputes.ts";
+import { logger } from "./services/system/logger.ts";
+import { payoutService } from "./services/payouts/payout.ts";
+import { adminAlert, telegramConfig } from "./services/telegram/send.ts";
 import { mailFromEnv } from "./clients/cloudflareMail.ts";
-import { makeNotify, type SendEmail } from "./services/notify.ts";
+import { makeNotify, type SendEmail } from "./services/messages/notify.ts";
 
 export function wire(pool: Pool, auth: Awaited<ReturnType<typeof createAuth>>, extra: Pick<Deps, "background" | "limiter" | "perAddress" | "adminDir"> & { mail?: SendEmail } = {}) {
   const payments = stripePayments(requireEnv("STRIPE_SECRET_KEY"), requireEnv("STRIPE_WEBHOOK_SECRET"));

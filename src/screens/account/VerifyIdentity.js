@@ -3,10 +3,11 @@ import { View, Text, StyleSheet, ScrollView, Image, ActivityIndicator } from 're
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import ScreenHeader from '../../components/ui/ScreenHeader';
 import PrimaryButton from '../../components/ui/PrimaryButton';
-import { Page, PressScale } from '../../components/ui/Motion';
+import { PressScale } from '../../components/ui/Motion';
+import Page from '../../components/ui/Page';
 import WIcon from '../../components/ui/Icon';
-import { kycStatus, sendKyc } from '../../services/kyc';
-import { pickPhoto } from '../../services/pickPhoto';
+import { kycStatus, sendKyc } from '../../services/account/kyc';
+import { pickPhoto } from '../../services/account/pickPhoto';
 import { colors, fonts } from '../../theme';
 
 const DOCS = [['drivers_license', "Driver's license"], ['passport', 'Passport'], ['state_id', 'State ID']];

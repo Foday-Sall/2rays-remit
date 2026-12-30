@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useStore } from '../store';
-import { verifyPin } from '../services/pinVault';
-import { canUseFingerprint, askFingerprint } from '../services/fingerprint';
+import { verifyPin } from '../services/pin/pinVault';
+import { canUseFingerprint, askFingerprint } from '../services/pin/fingerprint';
 import { failure as hapticFailure } from '../utils/haptics';
 
 export default function usePinCheck({ prompt, onPass }) {

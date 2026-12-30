@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import pg from "pg";
 import { requestPool, withConnections } from "../../src/db/workerPool.ts";
-import { clearOld } from "../../src/services/clearOld.ts";
+import { clearOld } from "../../src/services/system/clearOld.ts";
 
 const url = process.env.TEST_DATABASE_URL;
 

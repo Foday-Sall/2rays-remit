@@ -1,6 +1,6 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import pg from "pg";
-import { logger } from "../services/logger.ts";
+import { logger } from "../services/system/logger.ts";
 
 type Conn = pg.Client & { broken: boolean; close(): Promise<void>; release(): void };
 type Scope = { idle: Conn[]; open: boolean };

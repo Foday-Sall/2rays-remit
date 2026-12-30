@@ -1,4 +1,4 @@
-// The server does the same sum, in backend/src/services/quote.ts.
+// The server does the same sum, in backend/src/services/payments/quote.ts.
 export function makeQuote(sendUsd, pricing) {
   if (!pricing) return null;
   const send = Math.round(Number(sendUsd) * 100) / 100;

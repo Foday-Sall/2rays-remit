@@ -5,9 +5,9 @@ import { requireSignIn } from "../middleware/requireSignIn.ts";
 import { countCodeTry, giveTryBack, saveCode, useCode } from "../repositories/pinCodes.ts";
 import { clearTries, countTry, hasPin, removePin, savePin, secondsLocked } from "../repositories/pins.ts";
 import { signOutOthers, verifiedEmail } from "../repositories/users.ts";
-import { allowCode } from "../services/codeLimit.ts";
-import { pinCodeMessage, securityMessages } from "../services/emails.ts";
-import { hashCode, hashPin, isCode, isPin, newCode } from "../services/pinHash.ts";
+import { allowCode } from "../services/security/codeLimit.ts";
+import { pinCodeMessage, securityMessages } from "../services/messages/emails.ts";
+import { hashCode, hashPin, isCode, isPin, newCode } from "../services/security/pinHash.ts";
 import { parseBody } from "../validation/parseBody.ts";
 import { pinCodeInput, pinInput, pinResetInput } from "../validation/schemas.ts";
 

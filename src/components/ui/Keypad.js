@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import WIcon from './Icon';
-import { useResponsive } from './Motion';
+import useResponsive from '../../hooks/useResponsive';
 import { fonts, colors } from '../../theme';
 import useKeys from '../../platform/useKeys';
 import { tap } from '../../utils/haptics';

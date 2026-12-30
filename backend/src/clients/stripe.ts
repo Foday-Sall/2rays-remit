@@ -1,7 +1,7 @@
 import Stripe from "stripe";
 import { BadRequest } from "../errors.ts";
 import type { Transfer } from "../repositories/transfers.ts";
-import { logger } from "../services/logger.ts";
+import { logger } from "../services/system/logger.ts";
 
 // feeCents is null until Stripe has worked it out.
 export type PaymentCheck = { status: string; amountCents: number; currency: string; transferId?: string; feeCents: number | null; live: boolean };

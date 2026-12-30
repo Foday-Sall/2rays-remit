@@ -1,6 +1,6 @@
 import React from 'react';
 import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
-import { canPickContact } from '../../services/pickContact';
+import { canPickContact } from '../../services/send/pickContact';
 import { colors, fonts } from '../../theme';
 import WIcon from '../ui/Icon';
 import PrimaryButton from '../ui/PrimaryButton';

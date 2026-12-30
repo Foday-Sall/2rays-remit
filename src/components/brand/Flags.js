@@ -1,8 +1,8 @@
 import React from 'react';
 import { View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
-import usflagcircleXml from '../../../assets/icons/usflagcircle';
-import gambiaflagXml from '../../../assets/icons/gambiaflag';
+import usflagcircleXml from '../../icons/flags/usFlagCircle';
+import gambiaflagXml from '../../icons/flags/gambiaFlagCircle';
 
 export function USFlag({ size = 40, style }) {
   return (

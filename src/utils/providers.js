@@ -1,14 +1,14 @@
 // `fit`: a wide logo, shown whole inside its tile.
-import wave from '../../assets/icons/wave';
-import qmoney from '../../assets/icons/qmoney';
-import afrimoney from '../../assets/icons/afrimoney';
-import apswallet from '../../assets/icons/apswallet';
-import yonna from '../../assets/icons/yonna';
-import ecobank from '../../assets/icons/ecobank';
-import orabank from '../../assets/icons/orabank';
-import accessbank from '../../assets/icons/accessbank';
-import megabank from '../../assets/icons/megabank';
-import bankIcon from '../icons/bankIcon';
+import wave from '../icons/wallets/wave';
+import qmoney from '../icons/wallets/qmoney';
+import afrimoney from '../icons/wallets/afrimoney';
+import apswallet from '../icons/wallets/apswallet';
+import yonna from '../icons/wallets/yonna';
+import ecobank from '../icons/banks/ecobank';
+import orabank from '../icons/banks/orabank';
+import accessbank from '../icons/banks/accessbank';
+import megabank from '../icons/banks/megabank';
+import bankIcon from '../icons/banks/bankAccount';
 
 export const WALLETS = [
   { id: 'wave', name: 'Wave', svg: wave, tint: '#1DC8FF', note: 'Instant delivery to any Wave wallet' },

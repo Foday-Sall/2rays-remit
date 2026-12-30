@@ -3,7 +3,8 @@ import { View, Text, TextInput, StyleSheet, ScrollView, KeyboardAvoidingView, Pl
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation, useRoute, useIsFocused } from '@react-navigation/native';
-import { FadeIn, useResponsive } from '../../components/ui/Motion';
+import { FadeIn } from '../../components/ui/Motion';
+import useResponsive from '../../hooks/useResponsive';
 import PrimaryButton from '../../components/ui/PrimaryButton';
 import CalendarCard from '../../components/ui/CalendarCard';
 import WIcon from '../../components/ui/Icon';
@@ -11,7 +12,7 @@ import BrandScene, { useScene } from '../../components/brand/BrandScene';
 import { USFlag, GambiaFlag } from '../../components/brand/Flags';
 import Svg, { Path } from 'react-native-svg';
 import { birthDate, ageOn } from '../../utils/legalDetails';
-import { saveProfile } from '../../services/legalProfile';
+import { saveProfile } from '../../services/account/legalProfile';
 import { colors, fonts } from '../../theme';
 
 function Field({ label, inputRef, style, ...input }) {

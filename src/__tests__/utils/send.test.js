@@ -1,7 +1,7 @@
 import { nextAmount } from '../../screens/send/Amount';
 import { getsLabel, initialsOf, recentRecipients, tidyContacts } from '../../utils/recipients';
 
-jest.mock('../../services/pricing', () => ({ usePricing: jest.fn(), timeLabel: jest.fn() }));
+jest.mock('../../services/send/pricing', () => ({ usePricing: jest.fn(), timeLabel: jest.fn() }));
 
 test('the keypad never builds a broken amount', () => {
   expect(nextAmount('', '.')).toBe('0.');

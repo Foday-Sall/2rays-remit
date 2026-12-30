@@ -1,6 +1,6 @@
 import React from 'react';
 import { SvgXml } from 'react-native-svg';
-import remitLogo from '../../icons/remitLogo';
+import remitLogo from '../../icons/brand/remitLogo';
 
 // onDark: white with the red arch, for the blue header.
 const darkXml = remitLogo.replaceAll('#424CA7', '#FFFFFF').replace('id="word-2rays" fill="#E43B16"', 'id="word-2rays" fill="#FFFFFF"');

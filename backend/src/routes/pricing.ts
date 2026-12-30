@@ -1,7 +1,7 @@
 import { Router } from "express";
 import type { Deps } from "../deps.ts";
 import { currentPricing } from "../repositories/pricing.ts";
-import { makeQuote } from "../services/quote.ts";
+import { makeQuote } from "../services/payments/quote.ts";
 
 // Public: shown before anyone signs in.
 // Kept for a few seconds to spare the database. A real transfer always reads the live price.

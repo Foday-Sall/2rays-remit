@@ -1,7 +1,7 @@
-jest.mock('../../services/api', () => ({ api: jest.fn() }));
-jest.mock('../../services/config', () => ({ API_URL: 'https://api.test' }));
-const { api } = require('../../services/api');
-const { savedProfileName, saveProfile } = require('../../services/legalProfile');
+jest.mock('../../services/server/api', () => ({ api: jest.fn() }));
+jest.mock('../../services/server/config', () => ({ API_URL: 'https://api.test' }));
+const { api } = require('../../services/server/api');
+const { savedProfileName, saveProfile } = require('../../services/account/legalProfile');
 
 test('a saved name is found, so it is not asked again', async () => {
   api.mockResolvedValue({ ok: true, body: { name: 'Awa Jallow' } });

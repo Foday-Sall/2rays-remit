@@ -3,7 +3,7 @@ import type { Deps } from "../deps.ts";
 import { BadRequest } from "../errors.ts";
 import { makeUserLimiter } from "../middleware/rateLimit.ts";
 import { requireSignIn } from "../middleware/requireSignIn.ts";
-import { imageType } from "../services/vault.ts";
+import { imageType } from "../services/security/vault.ts";
 import { parseBody } from "../validation/parseBody.ts";
 import { kycInput } from "../validation/schemas.ts";
 

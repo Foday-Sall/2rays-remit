@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { BadRequest } from "../../src/errors.ts";
-import { makeQuote, type Pricing } from "../../src/services/quote.ts";
+import { makeQuote, type Pricing } from "../../src/services/payments/quote.ts";
 
 const pricing: Pricing = { rate: 72, profitPct: 0.01, payoutPct: 0.016, stripePct: 0.029, stripeFlatUsd: 0.3, minUsd: 5, maxUsd: 1000 };
 

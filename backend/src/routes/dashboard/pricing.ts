@@ -1,7 +1,7 @@
 import { Router } from "express";
 import type { Deps } from "../../deps.ts";
 import { audit } from "../../repositories/adminAudit.ts";
-import { currentRules } from "../../repositories/limits.ts";
+import { currentRules } from "../../repositories/rules.ts";
 import { currentPricing } from "../../repositories/pricing.ts";
 import { setPricing } from "../../repositories/pricingControl.ts";
 import { parseBody } from "../../validation/parseBody.ts";

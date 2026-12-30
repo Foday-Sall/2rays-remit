@@ -4,8 +4,8 @@ import { svgName } from '../src/components/brand/svgName';
 import { View } from 'react-native';
 import { USFlag, GambiaFlag } from '../src/components/brand/Flags';
 import { WALLETS } from '../src/utils/providers';
-import cashPickup from '../src/icons/cashPickup';
-import { useLivePricing } from '../src/services/pricing';
+import cashPickup from '../src/icons/payout/cashPickup';
+import { useLivePricing } from '../src/services/send/pricing';
 
 const PLACES = [...WALLETS.map((w) => ({ name: w.name, svg: w.svg, fit: w.fit })), { name: 'Cash pickup', svg: cashPickup }];
 const NAMES = { 'Cash pickup': 'Ready for cash pickup' };

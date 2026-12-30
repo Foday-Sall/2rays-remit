@@ -1,6 +1,6 @@
 import request from "supertest";
 import { describe, expect, test, vi } from "vitest";
-import { payoutService } from "../../../src/services/payout.ts";
+import { payoutService } from "../../../src/services/payouts/payout.ts";
 import { as, boss, dashboard, quiet, url } from "../../helpers/dashboard.ts";
 
 describe.skipIf(!url)("disputes and card payments", () => {

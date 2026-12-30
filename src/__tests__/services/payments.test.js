@@ -1,14 +1,14 @@
-jest.mock('../../services/api', () => ({ api: jest.fn() }));
-jest.mock('../../services/config', () => ({ API_URL: 'https://api.test', STRIPE_KEY: 'pk_test_x' }));
+jest.mock('../../services/server/api', () => ({ api: jest.fn() }));
+jest.mock('../../services/server/config', () => ({ API_URL: 'https://api.test', STRIPE_KEY: 'pk_test_x' }));
 jest.mock('expo-crypto', () => ({ randomUUID: () => 'key-1' }));
 jest.mock('@stripe/stripe-react-native', () => ({
   initPaymentSheet: jest.fn(async () => ({})),
   presentPaymentSheet: jest.fn(async () => ({ paymentOption: { label: 'Visa' } })),
   confirmPaymentSheetPayment: jest.fn(),
 }));
-const { api } = require('../../services/api');
+const { api } = require('../../services/server/api');
 const stripe = require('@stripe/stripe-react-native');
-const { payWithStripe } = require('../../services/payments');
+const { payWithStripe } = require('../../services/send/payments');
 
 const recipient = { sendUsd: 50, receiveGmd: 3600, channel: 'wave', phone: '+220871234567', recipientName: 'Binta' };
 const server = ({ receiveGmd = 3600, status = 'CREATED' } = {}) => api.mockImplementation(async (path, options) => ({
@@ -36,7 +36,7 @@ test('a declined card is reported at once', async () => {
 });
 
 test('history comes from the server in the shape the screens show', async () => {
-  const { fetchHistory } = require('../../services/transfers');
+  const { fetchHistory } = require('../../services/send/transfers');
   api.mockResolvedValue({ ok: true, body: [
     { id: 'abcdef12-0', status: 'DELIVERED', sendCents: 5000, feeCents: 315, totalCents: 5315, receiveGmd: 3600, rate: 72, channel: 'wave', recipientName: 'Binta', phoneNumber: '+220871234567', accountNumber: null, bankName: null, createdAt: '2026-12-28T10:00:00.000Z' },
     { id: 'abcdef13-0', status: 'PAID', sendCents: 5000, feeCents: 315, totalCents: 5315, receiveGmd: 3600, rate: 72, channel: 'bank', recipientName: null, phoneNumber: null, accountNumber: '1234567890', bankName: 'Orabank', createdAt: '2026-12-28T09:00:00.000Z' },

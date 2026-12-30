@@ -4,7 +4,7 @@ The web version of 2Rays. It is the same app as Android and iPhone (the screens 
 this folder holds only what is different in a browser.
 
 A file here replaces the file with the same path in `src/` when building for the web:
-`web/customer/services/api.js` is used instead of `src/services/api.js`. `metro.config.js` does this.
+`web/customer/services/server/api.js` is used instead of `src/services/server/api.js`. `metro.config.js` does this.
 
 - `platform/` screen sizes, laptop side menu, addresses, keyboard
 - `services/` sign-in, payments, contacts and storage, the browser way

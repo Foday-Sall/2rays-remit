@@ -7,7 +7,7 @@ import Store from './src/store';
 import Nav from './src/navigation';
 import ErrorBoundary from './src/components/ui/ErrorBoundary';
 import NetworkBanner from './src/components/ui/NetworkBanner';
-import { refreshPricing } from './src/services/pricing';
+import { refreshPricing } from './src/services/send/pricing';
 
 refreshPricing();
 

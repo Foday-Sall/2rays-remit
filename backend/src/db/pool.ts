@@ -1,6 +1,6 @@
 import pg from "pg";
 import { env } from "../config/env.ts";
-import { logger } from "../services/logger.ts";
+import { logger } from "../services/system/logger.ts";
 
 export const pool = new pg.Pool({
   connectionString: env("DATABASE_URL", "postgres://tworays:tworays@localhost:5432/tworays"),

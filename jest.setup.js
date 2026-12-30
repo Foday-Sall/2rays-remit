@@ -6,6 +6,6 @@ jest.mock('@react-native-google-signin/google-signin', () => ({ GoogleSignin: { 
 jest.mock('expo-network', () => ({ useNetworkState: () => ({ isConnected: true, isInternetReachable: true }) }));
 
 // Better Auth ships ESM only. Tests don't talk to the server, so a stub is enough.
-jest.mock('./src/services/authClient', () => ({
+jest.mock('./src/services/signin/authClient', () => ({
   authClient: { signOut: jest.fn(() => Promise.resolve()), getCookie: jest.fn(() => ''), signIn: { social: jest.fn() } },
 }));

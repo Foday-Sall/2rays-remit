@@ -2,7 +2,9 @@ import React, { useEffect, useRef } from 'react';
 import { Text, View, Animated, Easing, StyleSheet } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import WIcon from './Icon';
-import { PressScale, useReduceMotion, useResponsive } from './Motion';
+import { PressScale } from './Motion';
+import useReduceMotion from '../../hooks/useReduceMotion';
+import useResponsive from '../../hooks/useResponsive';
 import { colors, fonts } from '../../theme';
 
 const CLEAR = 'rgba(255,255,255,0)';

@@ -1,14 +1,13 @@
 import React from 'react';
 import ScreenHeader from '../../components/ui/ScreenHeader';
 import { View, Text, StyleSheet, ScrollView } from 'react-native';
-import PressableOpacity from '../../components/ui/PressableOpacity';
 import { useNavigation } from '@react-navigation/native';
-import { Page, FadeIn } from '../../components/ui/Motion';
-import WIcon from '../../components/ui/Icon';
+import { FadeIn } from '../../components/ui/Motion';
+import Page from '../../components/ui/Page';
 import TransactionRow from '../../components/transactions/TransactionRow';
 import { useStore } from '../../store';
 import { colors, fonts } from '../../theme';
-import { dayLabel } from '../../utils/format';
+import { dayLabel } from '../../utils/dates';
 
 export default function History() {
   const nav = useNavigation();

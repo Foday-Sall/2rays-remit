@@ -3,9 +3,9 @@ import type { Deps } from "../../deps.ts";
 import { BadRequest } from "../../errors.ts";
 import { audit } from "../../repositories/adminAudit.ts";
 import { finishPayout, listPayouts, savePayout, touchPayout } from "../../repositories/adminPayouts.ts";
-import { currentRules } from "../../repositories/limits.ts";
-import { payByHand } from "../../services/payByHand.ts";
-import { checkRecipient } from "../../services/recipient.ts";
+import { currentRules } from "../../repositories/rules.ts";
+import { payByHand } from "../../services/payouts/payByHand.ts";
+import { checkRecipient } from "../../services/payments/recipient.ts";
 import { parseBody } from "../../validation/parseBody.ts";
 import { payoutInput } from "../../validation/schemas.ts";
 

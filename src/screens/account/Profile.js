@@ -11,7 +11,7 @@ import { useStore } from '../../store';
 import { colors, fonts } from '../../theme';
 import { fmtNational } from '../../utils/format';
 
-const APP_VERSION = '1.5.0';
+const APP_VERSION = '1.6.0';
 
 const demo = (title, message) => () => Alert.alert(title, message);
 

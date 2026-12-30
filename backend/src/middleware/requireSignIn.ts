@@ -8,5 +8,6 @@ export const requireSignIn = ({ getUser, requirePhoneVerified }: Pick<Deps, "get
     if (requirePhoneVerified && !user.phoneVerified) return void res.status(403).json({ error: "Verify your phone number first." });
     res.locals.userId = user.id;
     res.locals.freshSignIn = !!user.freshSignIn;
+    res.locals.sessionId = user.sessionId;
     next();
   };

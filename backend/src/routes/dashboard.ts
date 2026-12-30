@@ -35,6 +35,7 @@ const SETTINGS: Record<string, string> = {
   rate: "Rate", profitPct: "Our fee", payoutPct: "Waychit cost", stripePct: "Stripe percent", stripeFlatUsd: "Stripe fixed fee",
   minUsd: "Smallest amount", maxUsd: "Largest amount", dailyUsd: "Daily limit", monthlyUsd: "Monthly limit",
   maxPayoutGmd: "Largest payout by hand", blockOnDispute: "Block on a dispute",
+  codesPerAddress: "Codes per email or number", codesPerHour: "Codes in one hour",
 };
 const shown = (key: string, value: unknown) => (key.endsWith("Pct") ? `${+(Number(value) * 100).toFixed(3)}%` : String(value));
 const changesOf = (before: Record<string, unknown>, after: Record<string, unknown>) =>
@@ -216,6 +217,7 @@ export function dashboardRoutes(deps: Deps) {
       rate: b.rate, feePercent: b.feePercent / 100, payoutPercent: b.payoutPercent / 100, stripePercent: b.stripePercent / 100,
       stripeFlat: b.stripeFlat, minUsd: b.minUsd, maxUsd: b.maxUsd,
       dailyUsd: b.dailyUsd, monthlyUsd: b.monthlyUsd, maxPayoutGmd: b.maxPayoutGmd, blockOnDispute: b.blockOnDispute,
+      codesPerAddress: b.codesPerAddress, codesPerHour: b.codesPerHour,
     };
     const before = await settings();
     await setPricing(pool, values, `admin:${res.locals.admin}`.slice(0, 100));

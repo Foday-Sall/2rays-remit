@@ -1,4 +1,6 @@
 import type { Pool } from "pg";
+import { env } from "../config/env.ts";
+import type { Background } from "./background.ts";
 import { listTelegramAdmins } from "../repositories/telegramAdmins.ts";
 import type { Transfer } from "../repositories/transfers.ts";
 import { logger } from "./logger.ts";
@@ -22,6 +24,18 @@ export async function sendTelegram(token: string, chatId: string, text: string) 
 export async function notifyAdmins(pool: Pool, bot: Bot, text: string) {
   const chats = new Set([bot.chatId, ...(await listTelegramAdmins(pool))]);
   await Promise.all([...chats].map((id) => sendTelegram(bot.token, id, text)));
+}
+
+// Off until all three are set.
+export function telegramConfig() {
+  const token = env("TELEGRAM_BOT_TOKEN"), secret = env("TELEGRAM_WEBHOOK_SECRET"), chatId = env("TELEGRAM_CHAT_ID");
+  return token && secret && chatId ? { token, secret, chatId } : undefined;
+}
+
+// In the background: a slow Telegram must never hold up money.
+export function adminAlert(pool: Pool, background: Background) {
+  const bot = telegramConfig();
+  return bot && ((text: string) => background(notifyAdmins(pool, bot, text)));
 }
 
 export const usd = (cents: number) => `$${(cents / 100).toFixed(2)}`;

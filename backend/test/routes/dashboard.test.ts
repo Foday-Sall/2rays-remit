@@ -185,7 +185,7 @@ describe.skipIf(!url)("ID checks and the admin dashboard", () => {
   });
 
   test("rates are saved as typed, and a typo is refused", async () => {
-    const rates = { rate: 73, feePercent: 1, stripePercent: 2.9, stripeFlat: 0.3, payoutPercent: 1.6, minUsd: 5, maxUsd: 1000, dailyUsd: 900, monthlyUsd: 2000, maxPayoutGmd: 10000, blockOnDispute: false };
+    const rates = { rate: 73, feePercent: 1, stripePercent: 2.9, stripeFlat: 0.3, payoutPercent: 1.6, minUsd: 5, maxUsd: 1000, dailyUsd: 900, monthlyUsd: 2000, maxPayoutGmd: 10000, blockOnDispute: false, codesPerAddress: 3, codesPerHour: 200 };
     await request(api).put("/admin/api/pricing").set(boss).send({ ...rates, rate: 730 }).expect(400);
     await request(api).put("/admin/api/pricing").set(boss).send(rates).expect(200);
     expect(told[0]).toMatch(/^Settings changed by boss@example.com\nRate 72 to 73\n/);

@@ -370,6 +370,7 @@ async function rates() {
     ['rate', 'Exchange rate (dalasi for $1)', p.rate], ['feePercent', 'Our fee %', percent(p.profitPct)],
     ['stripePercent', 'Stripe cost %', percent(p.stripePct)], ['stripeFlat', 'Stripe fixed cost $', p.stripeFlatUsd],
     ['payoutPercent', 'Waychit cost %', percent(p.payoutPct)], ['maxPayoutGmd', 'Largest hand-made payout (dalasi)', p.maxPayoutGmd],
+    ['codesPerAddress', 'Codes per email or number in an hour', p.codesPerAddress], ['codesPerHour', 'Codes in total in an hour', p.codesPerHour],
   ];
   const limits = [['minUsd', 'Smallest send $', p.minUsd], ['maxUsd', 'Largest send $', p.maxUsd], ['dailyUsd', 'Most in 24 hours $', p.dailyUsd], ['monthlyUsd', 'Most in 30 days $', p.monthlyUsd]];
   const block = el('input', { id: 'r-block', type: 'checkbox', checked: p.blockOnDispute });

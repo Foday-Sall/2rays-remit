@@ -1,8 +1,9 @@
-import { readFile } from "node:fs/promises";
 import pg from "pg";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { createApp } from "../../src/app.ts";
+import { migrate } from "../../src/db/migrate.ts";
+import { allowCode } from "../../src/services/codeLimit.ts";
 
 const url = process.env.TEST_DATABASE_URL;
 
@@ -15,9 +16,8 @@ describe.skipIf(!url)("PIN with a real database", () => {
 
   beforeAll(async () => {
     await pool.query("drop schema if exists pin_test cascade; create schema pin_test");
-    await pool.query(await readFile(new URL("../../migrations/007_pin.sql", import.meta.url), "utf8"));
-    await pool.query(await readFile(new URL("../../migrations/010_devices.sql", import.meta.url), "utf8"));
-    await pool.query(await readFile(new URL("../../migrations/016_pin_codes.sql", import.meta.url), "utf8"));
+    await migrate(pool);
+    await pool.query('create table "session" (id text primary key, "userId" text)');
     await pool.query('create table "user" (id text primary key, email text, "emailVerified" boolean)');
     await pool.query(`insert into "user" values ('fatou', 'fatou@example.com', true), ('nomail', 'x@example.com', false)`);
   });
@@ -75,5 +75,24 @@ describe.skipIf(!url)("PIN with a real database", () => {
     expect((await check("1234")).waitSeconds).toBeGreaterThan(0);
     await request(app).delete("/pin").set("x-user", "awa").expect(204);
     expect((await request(app).get("/pin").set("x-user", "awa")).body).toEqual({ set: false });
+  });
+
+  test("a changed PIN signs out the other devices only", async () => {
+    await pool.query(`insert into "session" values ('here', 'sira'), ('there', 'sira'), ('mine', 'kaddy')`);
+    const own = createApp({ pool, limiter: () => (_req: unknown, _res: unknown, next: () => void) => next(), getUser: async () => ({ id: "sira", sessionId: "here", freshSignIn: true }) } as never);
+    await request(own).put("/pin").send({ pin: "1111" }).expect(204);
+    expect((await pool.query('select id from "session"')).rowCount).toBe(3); // a first PIN signs nobody out
+    await request(own).put("/pin").send({ pin: "2222" }).expect(204);
+    expect((await pool.query('select id from "session" order by id')).rows.map((r) => r.id)).toEqual(["here", "mine"]);
+  });
+
+  test("codes are limited per address and in total, whoever asks", async () => {
+    await pool.query("delete from code_sends; update pricing_settings set codes_per_hour = 10");
+    const alerts: string[] = [];
+    const ask = (address: string) => allowCode(pool, address, (text) => void alerts.push(text));
+    expect((await Promise.all([ask("a@example.com"), ask("A@example.com "), ask("a@example.com"), ask("a@example.com")])).filter(Boolean)).toHaveLength(3); // at the same moment
+    for (let i = 0; i < 7; i++) expect(await ask(`+22087000000${i}`)).toBe(true);
+    expect(await ask("new@example.com")).toBe(false);
+    expect(alerts).toHaveLength(1);
   });
 });

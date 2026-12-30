@@ -6,6 +6,8 @@ import { env, requireEnv } from "../config/env.ts";
 import { appleProvider } from "./apple.ts";
 import { checkCode, sendCode } from "../clients/twilio.ts";
 import type { Background } from "../services/background.ts";
+import { allowCode } from "../services/codeLimit.ts";
+import { adminAlert } from "../services/telegramNotify.ts";
 import { signInCodeMessage, welcomeMessage } from "../services/emails.ts";
 import type { SendEmail } from "../services/notify.ts";
 
@@ -20,6 +22,9 @@ export async function createAuth({ pool, background, mail }: AuthDeps) {
   const hasApple = !!env("APPLE_PRIVATE_KEY");
   const hasPhone = !!env("TWILIO_VERIFY_SERVICE_SID");
   const turnstile = env("TURNSTILE_SECRET_KEY");
+  const limited = async (address: string, send: () => Promise<unknown>) => {
+    if (await allowCode(pool, address, adminAlert(pool, background))) await send();
+  };
 
   return betterAuth({
     baseURL: env("BETTER_AUTH_URL", "http://localhost:3000"),
@@ -49,13 +54,13 @@ export async function createAuth({ pool, background, mail }: AuthDeps) {
       ...(mail && turnstile
         ? [emailOTP({
             // Not awaited: the time it takes would show whether the address has an account.
-            sendVerificationOTP: async ({ email, otp }) => { background(mail(email, signInCodeMessage(otp))); },
+            sendVerificationOTP: async ({ email, otp }) => { background(limited(email, () => mail(email, signInCodeMessage(otp)))); },
           })]
         : []),
       ...(hasPhone
         ? [phoneNumber({
             // Not awaited, for the same reason.
-            sendOTP: ({ phoneNumber }) => { background(sendCode(phoneNumber)); },
+            sendOTP: ({ phoneNumber }) => { background(limited(phoneNumber, () => sendCode(phoneNumber))); },
             verifyOTP: ({ phoneNumber, code }) => checkCode(phoneNumber, code),
           })]
         : []),

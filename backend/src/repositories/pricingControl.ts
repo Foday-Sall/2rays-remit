@@ -4,6 +4,7 @@ const columns = {
   rate: "rate", feePercent: "profit_pct", payoutPercent: "payout_pct",
   stripePercent: "stripe_pct", stripeFlat: "stripe_flat_usd", minUsd: "min_usd", maxUsd: "max_usd",
   dailyUsd: "daily_usd", monthlyUsd: "monthly_usd", maxPayoutGmd: "max_payout_gmd", blockOnDispute: "block_on_dispute",
+  codesPerAddress: "codes_per_address", codesPerHour: "codes_per_hour",
 } as const;
 export type PricingField = keyof typeof columns;
 

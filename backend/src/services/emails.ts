@@ -40,7 +40,7 @@ export function welcomeMessage(fullName: string) {
 }
 
 export const securityMessages = {
-  pinChanged: () => security("Your secret code was changed", "The 4-digit code that opens 2Rays was just changed."),
+  pinChanged: () => security("Your secret code was changed", "The 4-digit code that opens 2Rays was just changed, and your other devices were signed out."),
   pinReset: () => security("Your secret code was reset", "The old 4-digit code was removed so a new one can be chosen."),
   pinLocked: () => security("Wrong secret code, five times", "Someone entered a wrong code five times. It is paused for a short while."),
   newDevice: (device: string) => security("New sign-in to your account", `Your account was just opened on ${device}.`),

@@ -71,6 +71,7 @@ export const pricingInput = z.object({
   minUsd: within("Smallest amount", 1, 10000), maxUsd: within("Largest amount", 1, 10000),
   dailyUsd: within("Daily limit", 1, 100000), monthlyUsd: within("Monthly limit", 1, 1000000),
   maxPayoutGmd: within("Largest hand-made payout", 1, 1000000).int("Whole dalasi only."), blockOnDispute: z.boolean({ error: "Choose whether a dispute blocks the customer." }),
+  codesPerAddress: within("Codes per email or number", 1, 20).int("Whole numbers only."), codesPerHour: within("Codes in one hour", 10, 100000).int("Whole numbers only."),
 }).refine((v) => v.minUsd < v.maxUsd, "The smallest amount must be below the largest.")
   .refine((v) => v.dailyUsd <= v.monthlyUsd, "The daily limit cannot be above the monthly limit.")
   .refine((v) => v.dailyUsd >= v.minUsd, "The daily limit cannot be below the smallest amount.");

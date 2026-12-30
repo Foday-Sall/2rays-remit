@@ -12,22 +12,15 @@ import { runAfter } from "./services/background.ts";
 import { disputeService } from "./services/disputes.ts";
 import { logger } from "./services/logger.ts";
 import { payoutService } from "./services/payout.ts";
-import { notifyAdmins } from "./services/telegramNotify.ts";
+import { adminAlert, telegramConfig } from "./services/telegramNotify.ts";
 import { mailFromEnv } from "./clients/cloudflareMail.ts";
 import { makeNotify, type SendEmail } from "./services/notify.ts";
-
-// Off until all three are set.
-function telegramConfig() {
-  const token = env("TELEGRAM_BOT_TOKEN"), secret = env("TELEGRAM_WEBHOOK_SECRET"), chatId = env("TELEGRAM_CHAT_ID");
-  return token && secret && chatId ? { token, secret, chatId } : undefined;
-}
 
 export function wire(pool: Pool, auth: Awaited<ReturnType<typeof createAuth>>, extra: Pick<Deps, "background" | "limiter" | "perAddress" | "adminDir"> & { mail?: SendEmail } = {}) {
   const payments = stripePayments(requireEnv("STRIPE_SECRET_KEY"), requireEnv("STRIPE_WEBHOOK_SECRET"));
   const telegram = telegramConfig();
   const background = extra.background ?? runAfter;
-  // In the background: a slow Telegram must never hold up money.
-  const tell = telegram && ((text: string) => background(notifyAdmins(pool, telegram, text)));
+  const tell = adminAlert(pool, background);
   const mail = extra.mail ?? mailFromEnv();
   const notify = mail && makeNotify(pool, mail, background);
   const waychit = waychitClient(env("WAYCHIT_BASE_URL", "https://api.waychit.com"), requireEnv("WAYCHIT_API_KEY"));

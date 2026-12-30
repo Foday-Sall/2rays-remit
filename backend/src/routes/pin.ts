@@ -5,6 +5,7 @@ import { env } from "../config/env.ts";
 import type { Deps } from "../deps.ts";
 import { makeUserLimiter } from "../middleware/rateLimit.ts";
 import { requireSignIn } from "../middleware/requireSignIn.ts";
+import { allowCode } from "../services/codeLimit.ts";
 import { pinCodeMessage, securityMessages } from "../services/emails.ts";
 import { parseBody } from "../validation/parseBody.ts";
 import { pinCodeInput, pinInput, pinResetInput } from "../validation/schemas.ts";
@@ -19,7 +20,7 @@ const hashPin = (pin: string, salt: string) => derive(createHmac("sha256", env("
 const hashCode = (code: string, userId: string) => createHmac("sha256", env("BETTER_AUTH_SECRET")).update(`pin-code:${userId}:${code}`).digest("hex");
 const CODE_TRIES = 5;
 
-export const pinRoutes = ({ pool, getUser, limiter: makeLimiter = makeUserLimiter, notify: send }: Deps) => {
+export const pinRoutes = ({ pool, getUser, limiter: makeLimiter = makeUserLimiter, notify: send, tell }: Deps) => {
   const notify = send ?? (() => {});
   const limiter = makeLimiter();
   // Counted before comparing, so many requests at once cannot get extra tries.
@@ -30,6 +31,8 @@ export const pinRoutes = ({ pool, getUser, limiter: makeLimiter = makeUserLimite
     await pool.query("update pin_codes set tries = tries - 1 where user_id = $1", [userId]);
     return { ok: true as const };
   };
+  // A new code usually means someone else knows the old one.
+  const signOutOthers = (userId: string, sessionId = "") => pool.query('delete from "session" where "userId" = $1 and id <> $2', [userId, sessionId]);
   return Router()
     .use("/pin", requireSignIn({ getUser }))
     .get("/pin", async (_req, res) => {
@@ -45,7 +48,10 @@ export const pinRoutes = ({ pool, getUser, limiter: makeLimiter = makeUserLimite
         [res.locals.userId, salt, (await hashPin(pin, salt)).toString("hex"), res.locals.freshSignIn],
       );
       if (!saved.rowCount) return void res.status(403).json({ error: SIGN_IN_AGAIN });
-      if (had) notify(res.locals.userId, securityMessages.pinChanged());
+      if (had) {
+        await signOutOthers(res.locals.userId, res.locals.sessionId);
+        notify(res.locals.userId, securityMessages.pinChanged());
+      }
       res.status(204).end();
     })
     .post("/pin/check", limiter, async (req, res) => {
@@ -73,6 +79,7 @@ export const pinRoutes = ({ pool, getUser, limiter: makeLimiter = makeUserLimite
       const { rows } = await pool.query('select email from "user" where id = $1 and "emailVerified"', [userId]);
       if (!send) return void res.status(503).json({ error: "Email is not available right now. Please try again later." });
       if (!rows[0]) return void res.status(400).json({ error: "This account has no email address. Log out and sign in again." });
+      if (!(await allowCode(pool, rows[0].email, tell))) return void res.status(429).json({ error: "Too many codes were asked for. Try again in an hour." });
       const code = String(randomInt(1_000_000)).padStart(6, "0");
       // One a minute and five an hour, so nobody can flood an inbox or keep guessing with new codes.
       const saved = await pool.query(
@@ -104,6 +111,7 @@ export const pinRoutes = ({ pool, getUser, limiter: makeLimiter = makeUserLimite
         "insert into user_pins (user_id, salt, pin_hash) values ($1, $2, $3) on conflict (user_id) do update set salt = $2, pin_hash = $3, fails = 0, locked_until = null",
         [userId, salt, (await hashPin(pin, salt)).toString("hex")],
       );
+      await signOutOthers(userId, res.locals.sessionId);
       notify(userId, securityMessages.pinChanged());
       res.json({ ok: true });
     })

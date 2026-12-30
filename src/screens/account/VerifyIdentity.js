@@ -95,6 +95,7 @@ export default function VerifyIdentity() {
             </View>
             {error ? <Text style={styles.error} accessibilityLiveRegion="polite">{error}</Text> : null}
             <PrimaryButton label={busy ? 'Sending…' : 'Send for review'} onPress={submit} disabled={busy} style={styles.send} />
+            <Text style={styles.privacy} accessibilityRole="link" onPress={() => nav.navigate('Legal', { doc: 'privacy' })}>How we use and protect your photos</Text>
           </View>
         ) : null}
       </ScrollView>
@@ -119,6 +120,7 @@ const styles = StyleSheet.create({
   boxLabel: { fontFamily: fonts.bold, fontSize: 16, color: colors.ink },
   boxHint: { fontFamily: fonts.regular, fontSize: 14, color: colors.grayBlue },
   send: { marginTop: 24 },
+  privacy: { fontFamily: fonts.regular, fontSize: 14, color: colors.blue, textAlign: 'center', marginTop: 14, paddingVertical: 6 },
   notice: { alignItems: 'stretch', marginTop: 32 },
   noticeTitle: { fontFamily: fonts.bold, fontSize: 22, color: colors.ink },
 });

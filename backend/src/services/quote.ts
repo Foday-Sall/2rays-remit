@@ -1,6 +1,6 @@
 import { BadRequest } from "../errors.ts";
 
-// Same math as the app. All in whole numbers (BigInt) so rounding never drifts by a cent.
+// Whole numbers only, so rounding never drifts by a cent. The app does the same sum.
 export type Pricing = {
   rate: number; profitPct: number; payoutPct: number; stripePct: number;
   stripeFlatUsd: number; minUsd: number; maxUsd: number;
@@ -9,8 +9,7 @@ export type Quote = { sendCents: number; feeCents: number; totalCents: number; r
 
 const scaled = (value: number, decimals: number) => BigInt(Math.round(value * 10 ** decimals));
 
-// The fee is grossed up so Stripe's cut, the payout fee and the profit are all covered, and the
-// customer sees one total. Rounded up to the cent, never down.
+// The fee covers Stripe's cut, the payout fee and our profit. Rounded up to the cent, never down.
 export function makeQuote(sendUsd: number, p: Pricing): Quote {
   const sendCents = Math.round(sendUsd * 100);
   if (!Number.isFinite(sendCents) || sendCents < p.minUsd * 100 || sendCents > p.maxUsd * 100) {

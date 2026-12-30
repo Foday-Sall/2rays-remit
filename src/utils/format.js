@@ -1,6 +1,3 @@
-// Money / phone formatting helpers.
-import { GMD_PER_USD } from '../theme';
-
 export function fmtGmd(n) {
   const neg = n < 0;
   const abs = Math.abs(n);
@@ -10,22 +7,18 @@ export function fmtGmd(n) {
   return (neg ? '-' : '') + 'D ' + s;
 }
 
-export function gmdToUsd(gmd) {
-  return gmd / GMD_PER_USD;
-}
-
 export function fmtUsd(n) {
   return '$' + n.toFixed(2);
 }
 
-// "+16465550134" -> "(646) 555-0134"
+// "+16465550134" becomes "(646) 555-0134"
 export function fmtNational(phone) {
   const d = (phone || '').replace(/\D/g, '').replace(/^1/, '');
   if (d.length !== 10) return phone || '';
   return `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}`;
 }
 
-// digits -> "(XXX) XXX-XXXX" while typing
+// While typing: "(XXX) XXX-XXXX"
 export function maskPhone(digits) {
   const d = (digits || '').replace(/\D/g, '').slice(0, 10);
   if (d.length === 0) return '';
@@ -34,7 +27,7 @@ export function maskPhone(digits) {
   return `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}`;
 }
 
-// digits -> "87 123 45" (7 digits) or "871 234 567" (9 digits) while typing
+// While typing: 7 digits become "87 123 45", 9 digits "871 234 567"
 export function maskGmPhone(digits) {
   const d = (digits || '').replace(/\D/g, '').slice(0, 9);
   const groups = d.length > 7 ? [3, 3, 3] : [2, 3, 2];
@@ -48,7 +41,7 @@ export function maskGmPhone(digits) {
   return parts.join(' ');
 }
 
-// "+2208712345" -> "+220 87 123 45"; "+220871234567" -> "+220 871 234 567"
+// "+220871234567" becomes "+220 871 234 567"
 export function fmtGmPhone(phone) {
   const d = (phone || '').replace(/\D/g, '').replace(/^220/, '');
   if (d.length !== 7 && d.length !== 9) return phone || '';

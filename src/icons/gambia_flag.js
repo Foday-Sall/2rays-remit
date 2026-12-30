@@ -1,2 +1,1 @@
-// Supplied SVG artwork.
 export default '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 150 100" role="img" aria-label="Flag of The Gambia">\n  <rect width="150" height="33.34" fill="#c9132e"/>\n  <rect y="33.33" width="150" height="5.56" fill="#fff"/>\n  <rect y="38.89" width="150" height="22.22" fill="#14268a"/>\n  <rect y="61.11" width="150" height="5.56" fill="#fff"/>\n  <rect y="66.66" width="150" height="33.34" fill="#3f7a2b"/>\n</svg>\n';

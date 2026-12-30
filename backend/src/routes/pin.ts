@@ -9,7 +9,7 @@ import { pinCodeMessage, securityMessages } from "../services/emails.ts";
 import { parseBody } from "../validation/parseBody.ts";
 import { pinCodeInput, pinInput, pinResetInput } from "../validation/schemas.ts";
 
-// Replacing or removing a PIN needs a sign-in from the last few minutes, so a taken session cannot set its own.
+// Changing a PIN needs a sign-in from the last few minutes, so a stolen session cannot set its own.
 const SIGN_IN_AGAIN = "For your security, log out and sign in again to change your PIN.";
 
 const derive = promisify(scrypt) as (password: Buffer, salt: string, length: number) => Promise<Buffer>;
@@ -21,9 +21,8 @@ const CODE_TRIES = 5;
 
 export const pinRoutes = ({ pool, getUser, limiter: makeLimiter = makeUserLimiter, notify: send }: Deps) => {
   const notify = send ?? (() => {});
-  // Hashing a PIN is slow on purpose, so nobody may ask for it endlessly.
   const limiter = makeLimiter();
-  // Counts the try before comparing, so many requests at once cannot get more than five. A right code costs none.
+  // Counted before comparing, so many requests at once cannot get extra tries.
   const rightCode = async (userId: string, code: string) => {
     const { rows } = await pool.query("update pin_codes set tries = tries + 1 where user_id = $1 and expires_at > now() and tries < $2 returning code_hash", [userId, CODE_TRIES]);
     if (!rows[0]) return { ok: false as const, expired: true };
@@ -51,8 +50,8 @@ export const pinRoutes = ({ pool, getUser, limiter: makeLimiter = makeUserLimite
     })
     .post("/pin/check", limiter, async (req, res) => {
       const { pin } = parseBody(pinInput, req.body ?? {});
-      // The try is counted before checking, so many requests at once cannot skip the lock.
-      // Every 5th wrong try locks: 30s, 60s, 120s ... up to 15 minutes.
+      // Counted before checking, so many requests at once cannot skip the lock.
+      // Every 5th wrong try locks: 30s, 60s, 120s, up to 15 minutes.
       const { rows } = await pool.query(
         `update user_pins set fails = fails + 1,
            locked_until = case when (fails + 1) % 5 = 0 then now() + make_interval(secs => least(30 * power(2, least((fails + 1) / 5 - 1, 10)), 900)) end
@@ -69,7 +68,6 @@ export const pinRoutes = ({ pool, getUser, limiter: makeLimiter = makeUserLimite
       if (!ok && rows[0].fails % 5 === 0) notify(res.locals.userId, securityMessages.pinLocked());
       res.json({ ok });
     })
-    // A forgotten PIN: the proof is a code sent to the account's own, proven address.
     .post("/pin/code", limiter, async (_req, res) => {
       const userId = res.locals.userId;
       const { rows } = await pool.query('select email from "user" where id = $1 and "emailVerified"', [userId]);

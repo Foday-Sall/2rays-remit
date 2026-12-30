@@ -1,5 +1,3 @@
-// A new secret code, proven by a 6-digit code emailed to the account. Opened by "Forgot PIN?" and from Settings,
-// so nobody has to log out to change it.
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Pressable, Text, StyleSheet } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
@@ -9,7 +7,6 @@ import PinDots from '../../components/ui/PinDots';
 import { useStore } from '../../store';
 import { savePin } from '../../services/pinVault';
 import { sendPinCode, checkPinCode, resetPin } from '../../services/serverPin';
-import { API_URL } from '../../services/config';
 import { failure as hapticFailure } from '../../utils/haptics';
 import { colors, fonts } from '../../theme';
 
@@ -21,10 +18,8 @@ export default function ForgotPin() {
   const route = useRoute();
   const { profile, auth } = route.params || {}; // only when signing in on a new phone
   const fromSettings = route.name === 'ResetPin';
-  const { state, dispatch } = useStore();
-  // Demo sign-ins have no server account and no email.
-  const demo = !API_URL || String(auth?.userId || state.auth?.userId).startsWith('demo-');
-  const [step, setStep] = useState(demo ? 'new' : 'code');
+  const { dispatch } = useStore();
+  const [step, setStep] = useState('code');
   const [typed, setTyped] = useState('');
   const [code, setCode] = useState('');
   const [pin, setPin] = useState('');
@@ -44,15 +39,13 @@ export default function ForgotPin() {
     }
   }, []);
 
-  useEffect(() => { if (!demo) send(); }, [demo, send]);
+  useEffect(() => { send(); }, [send]);
 
   const save = async () => {
-    if (!demo) {
-      const res = await resetPin(code, pin);
-      if (!res.ok) {
-        setStep('code');
-        return setError(res.expired ? EXPIRED : 'Wrong code. Try again.');
-      }
+    const res = await resetPin(code, pin);
+    if (!res.ok) {
+      setStep('code');
+      return setError(res.expired ? EXPIRED : 'Wrong code. Try again.');
     }
     await savePin(pin);
     if (profile) return finishSignIn({ dispatch, nav, profile, auth });

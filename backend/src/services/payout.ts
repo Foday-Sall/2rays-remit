@@ -5,14 +5,16 @@ import { BadRequest } from "../errors.ts";
 import { PayoutError, type PayoutClient } from "../clients/waychit.ts";
 import { describe, usd } from "./telegramNotify.ts";
 import { transferMessage } from "./emails.ts";
+import { logger } from "./logger.ts";
 import type { Notify } from "./notify.ts";
 
 const AT_ONCE = 5;
 const MAX_TRIES = 10;
 const MAX_ROUNDS = 10;
 const UNPAID_MINUTES = 60; // longer than the 30 minutes a price is held
+const OVER: Record<string, string> = { succeeded: "arrived", failed: "did not go through, the money stays in your Waychit balance", reversed: "was sent back to your Waychit balance" };
 
-export function payoutService(pool: Pool, payments: Payments, payouts: PayoutClient, log = console, tell: (text: string) => void = () => {}, notify: Notify = () => {}, byAdmin = payouts) {
+export function payoutService(pool: Pool, payments: Payments, payouts: PayoutClient, log: Pick<typeof logger, "warn" | "error"> = logger, tell: (text: string) => void = () => {}, notify: Notify = () => {}, byAdmin = payouts) {
   const email = (kind: "paid" | "delivered" | "refunded", t: Transfer) => notify(t.userId, transferMessage(kind, t));
   // A notice from Stripe is only a hint. Stripe is asked again with our own key, and the money must match the transfer.
   async function confirmPaid(paymentIntentId: string) {
@@ -37,7 +39,7 @@ export function payoutService(pool: Pool, payments: Payments, payouts: PayoutCli
       await payments.refund(t);
       if (await setStatus(pool, t.id, "REFUNDED")) { email("refunded", t); tell(`Payout failed, customer refunded\n${describe(t)}`); }
     } catch (e) {
-      log.error(`Refund failed for transfer ${t.id}, the retry job will try again`, e);
+      log.error({ err: e }, `Refund failed for transfer ${t.id}, the retry job will try again`);
       if (t.status !== "PAYOUT_FAILED") tell(`Refund did not go through yet, trying again every 2 minutes\n${describe(t)}`);
     }
   }
@@ -50,7 +52,6 @@ export function payoutService(pool: Pool, payments: Payments, payouts: PayoutCli
     else await setStatus(pool, t.id, "PAYOUT_PENDING", t.payoutId ?? undefined);
   }
 
-  // A transfer left in PAID (balance empty, provider down, timeout) is retried by the retry job.
   // Returns false when someone else is paying it at this moment.
   async function send(t: Transfer) {
     if (!(await holdTransfer(pool, t.id))) return false;
@@ -63,7 +64,6 @@ export function payoutService(pool: Pool, payments: Payments, payouts: PayoutCli
       const refused = e.httpStatus === 409 || (e.httpStatus === 400 && !e.reason.toLowerCase().includes("balance"));
       await countPayoutTry(pool, t.id, e.reason);
       if (!refused) {
-        // Told once, on the first try: an empty Waychit balance or a bad key needs a person.
         if (t.payoutTries === 0) tell(`Payout waiting, Waychit said: ${e.reason.slice(0, 200)}\n${describe(t)}`);
         log.warn(`Payout for ${t.id} waiting (${e.httpStatus}): ${e.reason}`);
         // Waychit clearly said no, so it can be tried again at once. After silence the hold stays: it may have gone through.
@@ -81,7 +81,7 @@ export function payoutService(pool: Pool, payments: Payments, payouts: PayoutCli
     try {
       made = await payouts.findByTransfer(t.id);
     } catch (e) {
-      return log.warn(`Payout for ${t.id} refused but could not be looked up, waiting`, e);
+      return log.warn({ err: e }, `Payout for ${t.id} refused but could not be looked up, waiting`);
     }
     if (made) return apply({ ...t, payoutId: made.id }, made.status);
     log.error(`Payout for ${t.id} rejected: ${reason}`);
@@ -102,13 +102,12 @@ export function payoutService(pool: Pool, payments: Payments, payouts: PayoutCli
     if (await holdTransfer(pool, t.id)) await settleRefused(t, `no luck after ${MAX_TRIES} tries`);
   }
 
-  // 50 at a time, and on to the next 50 while there are more, so a busy hour is not left behind.
   async function forEachStuck(status: string, work: (t: Transfer) => Promise<unknown>, minutes = 1) {
     for (let round = 0; round < MAX_ROUNDS; round++) {
       const stuck = await claimStuck(pool, status, minutes);
       for (let i = 0; i < stuck.length; i += AT_ONCE) {
         const results = await Promise.allSettled(stuck.slice(i, i + AT_ONCE).map(work));
-        for (const r of results) if (r.status === "rejected") log.error(`Retry of a ${status} transfer failed`, r.reason);
+        for (const r of results) if (r.status === "rejected") log.error({ err: r.reason }, `Retry of a ${status} transfer failed`);
       }
       if (stuck.length < CLAIMED_AT_ONCE) return;
     }
@@ -120,7 +119,6 @@ export function payoutService(pool: Pool, payments: Payments, payouts: PayoutCli
     try {
       made = await payouts.findByTransfer(t.id);
     } catch (e) {
-      // With no working key, nothing can have been sent through Waychit.
       if (e instanceof PayoutError && (e.httpStatus === 401 || e.httpStatus === 403)) return;
       throw new BadRequest("Waychit could not be asked right now, so nothing was changed. Try again shortly.");
     }
@@ -129,7 +127,6 @@ export function payoutService(pool: Pool, payments: Payments, payouts: PayoutCli
     throw new BadRequest("Waychit already has a payout for this transfer. Nothing else was done.");
   }
 
-  // While an admin's payment or refund is being recorded, the payout code cannot touch the transfer.
   async function byHand(t: Transfer, work: () => Promise<void>) {
     if (!(await holdTransfer(pool, t.id))) throw new BadRequest("This transfer is being sent right now. Look again in a minute.");
     try {
@@ -140,33 +137,60 @@ export function payoutService(pool: Pool, payments: Payments, payouts: PayoutCli
     }
   }
 
+  // "claimed" is set by the job: if the payout changed meanwhile, its answer is old.
+  async function saveByHand(id: string, made: { status: string; id: string | null }, error: string | null, claimed: string | null = null) {
+    const { rows: [p] } = await pool.query(
+      `update admin_payouts set status = $2, payout_id = coalesce($3, payout_id), error = $4, updated_at = now()
+       where id = $1 and status <> $2 and ($5::text is null or updated_at::text = $5) returning *`,
+      [id, made.status.slice(0, 20), made.id, error, claimed],
+    );
+    if (p && OVER[p.status]) tell(`A payout made by hand ${OVER[p.status]}\nD ${p.amount_gmd} to ${p.channel} ...${(p.phone_number ?? "").slice(-3)}`);
+  }
+
+  // A hand-made payout can time out, and only Waychit knows how it ended, so it is asked until the payout is over.
+  // It is never sent again from here: that is the admin's choice.
+  async function followByHand() {
+    const { rows } = await pool.query(
+      `update admin_payouts set updated_at = now() where id in (
+         select id from admin_payouts where status not in ('succeeded', 'failed', 'reversed')
+           and updated_at < now() - interval '2 minutes' and created_at > now() - interval '7 days'
+         order by updated_at limit ${CLAIMED_AT_ONCE} for update skip locked
+       ) returning id, payout_id, updated_at::text as claimed, created_at < now() - interval '10 minutes' as old`,
+    );
+    for (const p of rows) {
+      try {
+        const made = p.payout_id ? await byAdmin.get(p.payout_id) : await byAdmin.findByTransfer(p.id);
+        if (made) await saveByHand(p.id, made, null, p.claimed);
+        else if (p.old) await saveByHand(p.id, { status: "failed", id: null }, "Waychit never received it, so nothing was sent.", p.claimed);
+      } catch (e) {
+        log.warn({ err: e }, `Hand-made payout ${p.id} could not be looked up, waiting`);
+      }
+    }
+  }
+
   return {
     send,
-    // The admin paid the family from their own wallet app and records the receipt number.
     sentByHand: (t: Transfer, reference: string) => byHand(t, async () => {
       if (!(await markSentByHand(pool, t.id, reference))) throw new BadRequest("That receipt number is already used, or the transfer is no longer waiting.");
       email("delivered", t);
       tell(`Sent by hand\n${describe(t)}`);
     }),
-    // The money cannot be delivered, so the customer gets it back.
     refundByHand: (t: Transfer) => byHand(t, () => fail(t)),
     apply,
     confirmPaid,
-    // Waychit webhooks are not signed: the body is only a hint, the status is read back with our own key.
     async checkPayout(payoutId: string) {
       const t = await findByPayoutId(pool, payoutId);
       if (t) return apply(t, (await payouts.get(payoutId)).status);
-      // One an admin made by hand.
-      const { rowCount } = await pool.query("select 1 from admin_payouts where payout_id = $1", [payoutId]);
-      if (rowCount) await pool.query("update admin_payouts set status = $2, updated_at = now() where payout_id = $1", [payoutId, (await byAdmin.get(payoutId)).status.slice(0, 20)]);
+      const { rows } = await pool.query("select id from admin_payouts where payout_id = $1", [payoutId]);
+      if (rows[0]) await saveByHand(rows[0].id, await byAdmin.get(payoutId), null);
     },
-    // Safety net for missed webhooks, paused payouts and refunds Stripe did not take.
     async retryStuck() {
       // Giving up waits for the pass after the last try, so a slow payout has time to show up in the lookup first.
       await forEachStuck("PAID", (t) => (t.payoutTries >= MAX_TRIES ? giveUp(t) : send(t)));
       await forEachStuck("PAYOUT_PENDING", async (t) => apply(t, (await payouts.get(t.payoutId!)).status));
       await forEachStuck("PAYOUT_FAILED", fail);
       await forEachStuck("CREATED", settleUnpaid, UNPAID_MINUTES);
+      await followByHand();
     },
   };
 }

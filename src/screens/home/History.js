@@ -1,4 +1,3 @@
-// History: all transactions grouped by day (Today / Yesterday / date).
 import React from 'react';
 import ScreenHeader from '../../components/ui/ScreenHeader';
 import { View, Text, StyleSheet, ScrollView } from 'react-native';

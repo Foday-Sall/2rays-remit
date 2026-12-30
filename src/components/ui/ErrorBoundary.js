@@ -1,5 +1,3 @@
-// Catches render errors anywhere below it and shows a calm, readable screen
-// with one big button instead of a blank screen or a hard crash.
 import React from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { colors, fonts } from '../../theme';

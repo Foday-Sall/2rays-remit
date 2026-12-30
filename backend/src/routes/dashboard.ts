@@ -19,9 +19,30 @@ const PAGE = 50;
 const like = (q: unknown) => `%${String(q ?? "").trim().slice(0, 60).replace(/[\\%_]/g, "\\$&")}%`;
 const offset = (page: unknown) => (Math.max(1, Math.floor(Number(page)) || 1) - 1) * PAGE;
 
-// Everything behind /admin/api. Each route needs an admin, and each change is written to admin_audit.
+const PEOPLE = `select u.id from "user" u left join user_profiles p on p.user_id = u.id where concat_ws(' ', u.email, p.first_name, p.last_name) ilike $1`;
+const MANY = 1000;
+// Must stay the same as the transfers_search index, or a search reads every transfer.
+const RECIPIENT = "(coalesce(t.phone_number, '') || ' ' || coalesce(t.account_number, '') || ' ' || coalesce(t.recipient_name, ''))";
+
+// A receipt number like 2R-1A2B3C4D is the start of the transfer's id.
+function idRange(text: string): [string | null, string | null] {
+  const found = /^(?:2r-([0-9a-f]{1,8})|([0-9a-f]{8})(?:-[0-9a-f-]*)?)$/i.exec(text);
+  const start = (found?.[1] ?? found?.[2])?.toLowerCase();
+  return start ? [`${start.padEnd(8, "0")}-0000-0000-0000-000000000000`, `${start.padEnd(8, "f")}-ffff-ffff-ffff-ffffffffffff`] : [null, null];
+}
+
+const SETTINGS: Record<string, string> = {
+  rate: "Rate", profitPct: "Our fee", payoutPct: "Waychit cost", stripePct: "Stripe percent", stripeFlatUsd: "Stripe fixed fee",
+  minUsd: "Smallest amount", maxUsd: "Largest amount", dailyUsd: "Daily limit", monthlyUsd: "Monthly limit",
+  maxPayoutGmd: "Largest payout by hand", blockOnDispute: "Block on a dispute",
+};
+const shown = (key: string, value: unknown) => (key.endsWith("Pct") ? `${+(Number(value) * 100).toFixed(3)}%` : String(value));
+const changesOf = (before: Record<string, unknown>, after: Record<string, unknown>) =>
+  Object.keys(SETTINGS).filter((k) => before[k] !== after[k]).map((k) => `${SETTINGS[k]} ${shown(k, before[k])} to ${shown(k, after[k])}`).join(", ");
+
+// Changes that can move money are also sent to Telegram, so a stolen login is noticed.
 export function dashboardRoutes(deps: Deps) {
-  const { pool, payouts, waychit, vault, notify = () => {} } = deps;
+  const { pool, payouts, waychit, vault, notify = () => {}, tell = () => {} } = deps;
   const router = Router();
   router.use("/admin/api", requireAdmin(deps));
   router.use("/admin/api/payments", dashboardPayments(deps));
@@ -38,7 +59,7 @@ export function dashboardRoutes(deps: Deps) {
   };
 
   router.get("/admin/api/me", async (_req, res) => {
-    const { rows } = await pool.query('select name from "user" where lower(email) = $1', [res.locals.admin]);
+    const { rows } = await pool.query('select name from "user" where email = $1', [res.locals.admin]);
     res.json({ email: res.locals.admin, name: rows[0]?.name ?? null });
   });
 
@@ -63,15 +84,18 @@ export function dashboardRoutes(deps: Deps) {
 
   router.get("/admin/api/transfers", async (req, res) => {
     const status = String(req.query.status ?? "");
+    const text = String(req.query.q ?? "").trim(), pattern = like(text);
+    // A few matching customers are looked up by id. For a very common name, reading the newest transfers is faster.
+    const people = text ? (await pool.query(`${PEOPLE} limit ${MANY}`, [pattern])).rows.map((r) => r.id) : [];
     const { rows } = await pool.query(
       `select t.id, t.status, t.total_cents, t.fee_cents, t.receive_gmd, t.rate, t.channel, t.bank_name, t.phone_number, t.account_number,
               t.recipient_name, t.payout_id, t.payout_error, t.created_at, u.email, p.first_name || ' ' || p.last_name as sender
        from transfers t left join "user" u on u.id = t.user_id left join user_profiles p on p.user_id = t.user_id
-       where ($1 = '' and t.status not in ('CREATED', 'EXPIRED') or t.status = $1)
-         and ($2 = '%%' or concat_ws(' ', t.id::text, t.phone_number, t.account_number, t.recipient_name, u.email, p.first_name, p.last_name) ilike $2
-              or '2R-' || upper(left(t.id::text, 8)) ilike $2)
+       where ($2 = '' and t.status not in ('CREATED', 'EXPIRED') or t.status = $2)
+         and ($1 = '%%' or ${RECIPIENT} ilike $1 or t.id between $5::uuid and $6::uuid or t.user_id = any($4)
+              or ${people.length < MANY ? "false" : `t.user_id in (${PEOPLE})`})
        order by t.created_at desc limit ${PAGE} offset $3`,
-      [status, like(req.query.q), offset(req.query.page)],
+      [pattern, status, offset(req.query.page), people, ...idRange(text)],
     );
     res.json(rows);
   });
@@ -125,7 +149,6 @@ export function dashboardRoutes(deps: Deps) {
     const { userId, decision } = req.params;
     if (decision !== "approve" && decision !== "reject") return void res.status(404).json({ error: "Not found." });
     const reason = decision === "reject" ? parseBody(reasonInput, req.body ?? {}).reason : null;
-    // An approval can be withdrawn later; a rejected one must be sent again by the customer.
     const { rowCount } = await pool.query(
       "update kyc_submissions set status = $2, reason = $3, reviewed_at = now(), reviewed_by = $4 where user_id = $1 and status <> 'rejected'",
       [userId, decision === "approve" ? "approved" : "rejected", reason, res.locals.admin],
@@ -144,7 +167,7 @@ export function dashboardRoutes(deps: Deps) {
   router.get("/admin/api/customers", async (req, res) => {
     const only = Object.hasOwn(ONLY, String(req.query.only)) ? ONLY[String(req.query.only)] : "true";
     const { rows } = await pool.query(
-      // The page of people first, then the sums for those people only.
+      // First the page of people, then the sums for only them.
       `select c.*, k.status as kyc, b.user_id is not null as blocked, t.*, l.max_usd, l.daily_usd, l.monthly_usd
        from (select u.id, u.email, p.first_name || ' ' || p.last_name as name
              from "user" u left join user_profiles p on p.user_id = u.id
@@ -168,16 +191,20 @@ export function dashboardRoutes(deps: Deps) {
     if ([own.maxUsd, own.dailyUsd, own.monthlyUsd].some((v) => v !== null && v < minUsd)) throw new BadRequest(`The smallest send is $${minUsd}, so a limit cannot be lower. To stop someone, block them.`);
     if (!(await setCustomerLimits(pool, req.params.userId, own, res.locals.admin))) return void res.status(404).json({ error: "Not found." });
     await audit(res, "limits", req.params.userId, JSON.stringify(own));
+    const limit = (usd: number | null) => (usd === null ? "same as everyone" : `$${usd}`);
+    tell(`One customer's limits were changed by ${res.locals.admin}\nEach send: ${limit(own.maxUsd)}\n24 hours: ${limit(own.dailyUsd)}\n30 days: ${limit(own.monthlyUsd)}`);
     res.json({ ok: true });
   });
 
   router.post("/admin/api/customers/:userId/:action", async (req, res) => {
     const { userId, action } = req.params;
     const reason = action === "block" && req.body?.reason ? parseBody(reasonInput, req.body).reason : null;
+    if (!(await pool.query('select 1 from "user" where id = $1', [userId])).rowCount) return void res.status(404).json({ error: "Not found." });
     if (action === "block") await pool.query("insert into blocked_users (user_id, blocked_by, reason) values ($1, $2, $3) on conflict do nothing", [userId, res.locals.admin, reason]);
     else if (action === "unblock") await pool.query("delete from blocked_users where user_id = $1", [userId]);
     else return void res.status(404).json({ error: "Not found." });
     await audit(res, action, userId, reason ?? "");
+    tell(`A customer ${action === "block" ? "was stopped from sending" : "may send again"}, changed by ${res.locals.admin}`);
     res.json({ ok: true });
   });
 
@@ -185,15 +212,20 @@ export function dashboardRoutes(deps: Deps) {
   router.get("/admin/api/pricing", async (_req, res) => void res.json(await settings()));
   router.put("/admin/api/pricing", async (req, res) => {
     const b = parseBody(pricingInput, req.body ?? {});
-    // Percents are typed as percent and kept as fractions, as the Telegram commands do.
     const values = {
       rate: b.rate, feePercent: b.feePercent / 100, payoutPercent: b.payoutPercent / 100, stripePercent: b.stripePercent / 100,
       stripeFlat: b.stripeFlat, minUsd: b.minUsd, maxUsd: b.maxUsd,
       dailyUsd: b.dailyUsd, monthlyUsd: b.monthlyUsd, maxPayoutGmd: b.maxPayoutGmd, blockOnDispute: b.blockOnDispute,
     };
+    const before = await settings();
     await setPricing(pool, values, `admin:${res.locals.admin}`.slice(0, 100));
-    await audit(res, "rates", "pricing", JSON.stringify(b));
-    res.json(await settings());
+    const after = await settings();
+    const changes = changesOf(before, after);
+    if (changes) {
+      await audit(res, "rates", "pricing", changes);
+      tell(`Settings changed by ${res.locals.admin}\n${changes.replaceAll(", ", "\n")}`);
+    }
+    res.json(after);
   });
 
   router.get("/admin/api/payouts", async (_req, res) => {
@@ -201,7 +233,7 @@ export function dashboardRoutes(deps: Deps) {
     res.json(rows);
   });
 
-  // A hand-made payout. The dashboard makes the id once, so pressing twice or retrying pays once.
+  // The dashboard makes the id once, so pressing twice pays once.
   router.post("/admin/api/payouts", async (req, res) => {
     const b = parseBody(payoutInput, req.body ?? {});
     checkRecipient(b);
@@ -227,6 +259,8 @@ export function dashboardRoutes(deps: Deps) {
     // A failed one gave its confirmation number back, so another payout may be using it by now.
     if (p.status === "failed" || p.status === "reversed") throw new BadRequest("This payout failed. Start a new one.");
     await audit(res, "payout", b.id, `D ${b.amountGmd} ${b.channel} ...${b.phoneNumber.slice(-3)}${b.paidBy ? `, ${b.paidBy} $${b.receivedUsd}` : ""}`);
+    // Stamped, so the retry job leaves it alone while it is being sent.
+    await pool.query("update admin_payouts set updated_at = now() where id = $1", [b.id]);
     let status: string, payoutId: string | null = null, error: string | null = null;
     try {
       const made = await waychit.send({ id: b.id, channel: p.channel, phoneNumber: p.phone_number, recipientName: p.recipient_name, receiveGmd: Number(p.amount_gmd), accountNumber: null, bankName: null } as Transfer);
@@ -241,11 +275,17 @@ export function dashboardRoutes(deps: Deps) {
       "update admin_payouts set status = $2, payout_id = coalesce($3, payout_id), error = $4, updated_at = now() where id = $1 returning *",
       [b.id, status.slice(0, 20), payoutId, error],
     );
+    tell(`Payout by hand from ${res.locals.admin}\nD ${b.amountGmd} to ${b.channel} ...${b.phoneNumber.slice(-3)}\nWaychit says: ${status}`);
     res.json(saved.rows[0]);
   });
 
   router.get("/admin/api/audit", async (req, res) => {
-    const { rows } = await pool.query(`select admin_email, action, target, detail, created_at from admin_audit order by id desc limit ${PAGE} offset $1`, [offset(req.query.page)]);
+    const { rows } = await pool.query(
+      `select a.admin_email, a.action, a.target, a.detail, a.created_at, coalesce(p.first_name || ' ' || p.last_name, u.email) as name
+       from admin_audit a left join "user" u on u.id = a.target left join user_profiles p on p.user_id = u.id
+       order by a.id desc limit ${PAGE} offset $1`,
+      [offset(req.query.page)],
+    );
     res.json(rows);
   });
 

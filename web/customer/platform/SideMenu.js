@@ -1,5 +1,4 @@
-// The laptop side menu, in the Anditu style: solid icons in three shades, a highlight that slides to the
-// picked item, and one moving part per icon. Every string here is fixed; nothing typed by people is added.
+// The drawings are fixed text. Nothing people type is added.
 import React from 'react';
 import { colors } from '../../../src/theme';
 import RemitLogo from '../../../src/components/brand/RemitLogo';
@@ -22,9 +21,9 @@ const ICONS = {
 
 const MENU = [
   { to: 'Main', label: 'Home', icon: 'home', on: ['Main'] },
-  { to: 'SendMoney', label: 'Send money', icon: 'send', on: ['SendMoney', 'Wallets', 'Amount', 'ConfirmSend', 'Bank'] },
+  { to: 'SendMoney', label: 'Send money', icon: 'send', on: ['SendMoney', 'Wallets', 'Amount', 'ConfirmSend'] },
   { to: 'History', label: 'History', icon: 'history', on: ['History', 'TransactionDetail'] },
-  { to: 'Settings', label: 'Settings', icon: 'settings', on: ['Settings', 'Devices', 'ResetPin'] },
+  { to: 'Settings', label: 'Settings', icon: 'settings', on: ['Settings', 'Devices', 'ResetPin', 'VerifyIdentity'] },
 ];
 
 const CSS = `

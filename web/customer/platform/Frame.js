@@ -6,8 +6,8 @@ import { useRouteName } from '../../../src/platform/route';
 import SideMenu from './SideMenu';
 import { useAppWindow, PHONE, LAPTOP, MENU_SCREENS, SOLO_SCREENS } from '../../../src/platform/window';
 
-// screens with a grey background fill the whole page with it, so no grey strip shows
-const GREY = ['Settings', 'Devices', 'History', 'TransactionDetail'];
+// These have a grey background, so the whole page gets it.
+const GREY = ['Settings', 'Devices', 'History', 'TransactionDetail', 'VerifyIdentity'];
 
 // The app sits in the same place at every size, so resizing the window never restarts it.
 export default function Frame({ children }) {
@@ -17,7 +17,7 @@ export default function Frame({ children }) {
   const wide = window.width > PHONE;
   const laptop = window.width >= LAPTOP;
   const menu = laptop && MENU_SCREENS.includes(route);
-  // on a laptop these are a plain page, not a phone-shaped box
+  // On a laptop these are a plain page, not a phone-shaped box.
   const plain = menu || (laptop && route === 'Sending');
   return (
     <View style={[{ flex: 1 }, wide && styles.page, plain && (GREY.includes(route) ? styles.grey : styles.white)]}>
@@ -38,7 +38,6 @@ const styles = StyleSheet.create({
   page: { flexDirection: 'row', backgroundColor: colors.bg },
   stage: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   card: { overflow: 'hidden', borderRadius: 28, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.white },
-  // signed in on a laptop: a plain page, not a phone-shaped box
   plain: { borderWidth: 0, borderRadius: 0 },
   white: { backgroundColor: colors.white },
   grey: { backgroundColor: colors.bg },

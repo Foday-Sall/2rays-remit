@@ -16,7 +16,7 @@ import { colors, fonts } from '../../theme';
 import { fmtGmd, fmtUsd, fmtGmPhone } from '../../utils/format';
 import { getsLabel, hasRealName } from '../../utils/recipients';
 import { BANK_LOGOS } from '../../utils/providers';
-import { paymentsAreLive, payWithStripe, warmUpPayments } from '../../services/payments';
+import { payWithStripe, warmUpPayments } from '../../services/payments';
 import useOnline from '../../hooks/useOnline';
 import { kycStatus } from '../../services/kyc';
 
@@ -35,7 +35,7 @@ export default function ConfirmSend() {
   const sent = useRef(false); // a fast double-tap must never charge twice
   const total = quote?.totalUsd;
   useEffect(() => (total ? warmUpPayments(total, fmtUsd(total)) : undefined), [total]);
-  // The smallest or largest amount changed while this was open: back to choosing an amount, not a blank page.
+  // The limits changed while this was open: back to choosing an amount, not a blank page.
   const noLongerAllowed = !quote && !busy;
   useEffect(() => {
     if (!noLongerAllowed) return;
@@ -49,7 +49,7 @@ export default function ConfirmSend() {
     if (sent.current) return;
     sent.current = true;
     const createdAt = new Date();
-    const reference = paid.transferId ? `2R-${paid.transferId.slice(0, 8).toUpperCase()}` : `2R-${createdAt.getTime().toString(36).toUpperCase()}`;
+    const reference = `2R-${paid.transferId.slice(0, 8).toUpperCase()}`;
     const tx = {
       id: `tx${createdAt.getTime()}`,
       reference,
@@ -67,10 +67,10 @@ export default function ConfirmSend() {
       paidUsd: quote.totalUsd,
       paidWith: paid.method || 'Card',
       transferId: paid.transferId,
-      status: paid.demo ? 'Completed' : 'On its way',
+      status: 'On its way',
       date: createdAt.toISOString(),
     };
-    dispatch({ type: 'ADD_TX', tx, delta: 0 });
+    dispatch({ type: 'ADD_TX', tx });
     nav.replace('Sending', { contact, wallet, bank, quote, payoutName, reference, transferId: paid.transferId });
   };
 
@@ -79,7 +79,7 @@ export default function ConfirmSend() {
     setBusy(true);
     setError('');
     // A first send needs an approved ID. If the question cannot be asked, the server still decides.
-    const id = paymentsAreLive ? await kycStatus().catch(() => null) : null;
+    const id = await kycStatus().catch(() => null);
     if (id && !['approved', 'off'].includes(id.status)) {
       setBusy(false);
       return nav.navigate('VerifyIdentity');
@@ -130,7 +130,6 @@ export default function ConfirmSend() {
           </BrandCard>
         </FadeIn>
 
-        {/* the torn edge that makes the two halves one ticket */}
         <View style={styles.tear}>
           <View style={[styles.notch, styles.notchLeft]} />
           <View style={styles.dashes} />
@@ -150,7 +149,7 @@ export default function ConfirmSend() {
             <RollingNumber text={fmtUsd(quote.totalUsd)} size={26 * k} />
           </FadeIn>
         </View>
-        <Text style={[styles.note, { fontSize: 13 * k }]}>{paymentsAreLive ? 'Card payments are processed securely by Stripe.' : 'Test mode: pay with card 4242 4242 4242 4242, any future date, any CVC. Nothing is charged.'}</Text>
+        <Text style={[styles.note, { fontSize: 13 * k }]}>Card payments are processed securely by Stripe.</Text>
       </ScrollView>
 
       <View style={styles.footer}>

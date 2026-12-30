@@ -57,7 +57,6 @@ export function PinEntry({ title, hint, value, setValue, error, leftAux, leftAux
   );
 }
 
-// Last step of signing in: offer fingerprint, save the account on this phone, open the app.
 export async function finishSignIn({ dispatch, nav, profile, auth }) {
   const finish = (on) => {
     dispatch({ type: 'REGISTER', profile, auth });
@@ -96,15 +95,13 @@ export function ConfirmPin() {
   const { profile, pin, auth } = route.params || {};
   const [confirm, setConfirm] = useState('');
   const [error, setError] = useState(false);
-  const { state, dispatch } = useStore();
-  const userId = auth?.userId || state.auth?.userId;
+  const { dispatch } = useStore();
   useEffect(() => {
     if (confirm.length !== 4) return;
     if (confirm === pin) {
       (async () => {
         try {
-          // Demo sign-ins have no server account.
-          if (!String(userId).startsWith('demo-')) await saveServerPin(confirm);
+          await saveServerPin(confirm);
           await savePin(confirm);
         } catch (e) {
           Alert.alert('Could not save your PIN', e.message || 'Please try again.', [{ text: 'OK', onPress: () => setConfirm('') }], { cancelable: false });
@@ -117,7 +114,7 @@ export function ConfirmPin() {
       hapticFailure();
       Alert.alert('PINs do not match', 'Both entries must be the same 4 digits.', [{ text: 'Try again', onPress: () => { setConfirm(''); setError(false); } }], { cancelable: false });
     }
-  }, [confirm, pin, profile, auth, userId, dispatch, nav]);
+  }, [confirm, pin, profile, auth, dispatch, nav]);
   return (
     <PinLayout showBack>
       <PinLogo />

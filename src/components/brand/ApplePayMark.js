@@ -1,4 +1,3 @@
-// Apple Pay mark supplied by the product owner.
 import React from 'react';
 import { SvgXml } from 'react-native-svg';
 
@@ -8,7 +7,7 @@ export default function ApplePayMark({ width = 40, color = '#FFFFFF' }) {
   return <SvgXml xml={xml(color)} width={width} height={width * 0.4375} />;
 }
 
-// Just the apple from the same artwork, for the sign-in button.
+// Only the apple, for the sign-in button.
 export function AppleIcon({ size = 20, color = '#FFFFFF' }) {
   const apple = xml(color).replace('viewBox="0 120 640 280"', 'viewBox="0 124 172 213"').replace(/m100\.4-36\.2[^"]*/, '');
   return <SvgXml xml={apple} width={size * 0.81} height={size} />;

@@ -1,6 +1,5 @@
 import type { Pool } from "pg";
 
-// The settings that can be changed from the dashboard and Telegram, and the column each one lives in.
 const columns = {
   rate: "rate", feePercent: "profit_pct", payoutPercent: "payout_pct",
   stripePercent: "stripe_pct", stripeFlat: "stripe_flat_usd", minUsd: "min_usd", maxUsd: "max_usd",

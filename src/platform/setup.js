@@ -1,1 +1,1 @@
-// Phones need no extra setup. The web version is setup.web.js.
+// Phones need no extra setup. The web version is in web/customer.

@@ -1,5 +1,4 @@
-// Top of every send step: title, and the money's route from the US to The Gambia.
-// It sits in the same place on each step, so the plane seems to fly on as the page changes.
+// In the same place on every step, so the plane seems to fly on.
 import React, { useEffect, useRef, useState } from 'react';
 import { View, Animated, Easing, StyleSheet } from 'react-native';
 import ScreenHeader from '../ui/ScreenHeader';

@@ -1,4 +1,3 @@
-// The ID check: pick the kind of ID, add a photo of it and one of your face, and a person reviews it.
 import React, { useCallback, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, Image, ActivityIndicator } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';

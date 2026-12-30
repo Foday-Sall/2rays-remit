@@ -1,4 +1,3 @@
-// A month card: the selected day is one red square that glides from date to date.
 import React, { useEffect, useRef, useState } from 'react';
 import { View, Text, StyleSheet, Pressable, Animated, Platform, AccessibilityInfo } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
@@ -15,7 +14,7 @@ const leadOf = (y, m) => (new Date(y, m, 1).getDay() + 6) % 7; // Monday first
 const toYmd = (d) => ({ y: d.getFullYear(), m: d.getMonth(), d: d.getDate() });
 const stamp = ({ y, m, d }) => y * 10000 + m * 100 + d;
 
-// The visitor's own date, moving on by itself after midnight.
+// Moves on by itself after midnight.
 function useToday() {
   const [today, setToday] = useState(() => toYmd(new Date()));
   useEffect(() => {
@@ -28,7 +27,7 @@ function useToday() {
   return today;
 }
 
-// 0 → 1 each time `key` changes. Only transform and opacity are animated from it.
+// Goes from 0 to 1 each time `key` changes.
 function useEnter(key, still) {
   const value = useRef(new Animated.Value(1)).current;
   useEffect(() => {
@@ -90,7 +89,7 @@ export default function CalendarCard({ defaultDate, startWithPicker, max, onChan
   const tear = (by) => { setTears((n) => n + 1); setPicking(null); moveMonth(date.y, date.m + by); };
   const openPicker = () => { setYear(date.y); setPicking((now) => (now ? null : 'months')); };
 
-  // Keyboard, on the web: arrows move a day or a week, Page Up and Down a month or a year.
+  // On the web: arrows move a day or a week, Page Up and Down a month or a year.
   const onKey = useRef(null);
   onKey.current = (e) => {
     if (picking) {
@@ -121,7 +120,6 @@ export default function CalendarCard({ defaultDate, startWithPicker, max, onChan
   const cell = width / 7;
   const spot = (d) => ({ x: ((lead + d - 1) % 7) * cell, y: Math.floor((lead + d - 1) / 7) * ROW });
 
-  // The red square glides to the chosen day on a spring.
   const glide = useRef(new Animated.ValueXY()).current;
   const placed = useRef(false);
   const target = spot(date.d);
@@ -130,7 +128,7 @@ export default function CalendarCard({ defaultDate, startWithPicker, max, onChan
     if (!placed.current || still) glide.setValue(target);
     else Animated.spring(glide, { toValue: target, speed: 16, bounciness: 6, useNativeDriver: native }).start();
     placed.current = true;
-  }, [target.x, target.y, cell, still]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [target.x, target.y, cell, still]);
 
   const page = useEnter(`${date.y}-${date.m}`, still);
   const panel = useEnter(picking, still);

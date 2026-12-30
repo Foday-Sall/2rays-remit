@@ -1,10 +1,6 @@
-import { GMD_PER_USD } from '../theme';
-
-// Demo prices. The backend will serve these so the client can change them without a new app.
-export const PRICING = { rate: GMD_PER_USD, profitPct: 0.01, payoutPct: 0.016, stripePct: 0.029, stripeFlatUsd: 0.3, minUsd: 5, maxUsd: 1000 };
-
-// The fee is grossed up so card and payout costs are covered and the customer sees one total.
-export function makeQuote(sendUsd, pricing = PRICING) {
+// The server does the same sum, in backend/src/services/quote.ts.
+export function makeQuote(sendUsd, pricing) {
+  if (!pricing) return null;
   const send = Math.round(Number(sendUsd) * 100) / 100;
   if (!(send >= pricing.minUsd && send <= pricing.maxUsd)) return null;
   const raw = (send * (1 + pricing.payoutPct + pricing.profitPct) + pricing.stripeFlatUsd) / (1 - pricing.stripePct);

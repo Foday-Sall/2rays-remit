@@ -1,4 +1,3 @@
-// Google "G" logo (official four-color mark) as a self-contained SVG.
 import React from 'react';
 import { SvgXml } from 'react-native-svg';
 

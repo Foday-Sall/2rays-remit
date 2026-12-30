@@ -23,7 +23,7 @@ import { useLivePricing, timeLabel } from '../../services/pricing';
 
 const CHIPS = [25, 50, 100, 200];
 
-// What the amount becomes after a key, or null when that key makes no sense (a second dot, a third cent).
+// What the amount becomes after a key, or null when that key makes no sense, like a second dot.
 export function nextAmount(amount, key) {
   if (key === '.') return amount.includes('.') ? null : `${amount || '0'}.`;
   if (/\.\d\d$/.test(amount)) return null;
@@ -47,16 +47,16 @@ export default function Amount() {
   const rateNote = status === 'loading' ? (slow ? 'Slow connection. Getting the latest rate...' : 'Getting the latest rate...')
     : status === 'cached' ? `Couldn't update. Rate from ${timeLabel(updatedAt)}, may change.`
       : status === 'failed' ? "Couldn't load rates. Check your connection." : `$1 = D ${pricing.rate.toFixed(2)} · updated ${timeLabel(updatedAt)}`;
-  const tooLow = numeric > 0 && numeric < pricing.minUsd;
-  const most = pricing.maxUsd.toLocaleString('en-US', { minimumFractionDigits: pricing.maxUsd % 1 ? 2 : 0 });
-  const hint = pricing.reached ? 'You reached your sending limit for now. Try again later.' : tooLow ? `Minimum is ${fmtUsd(pricing.minUsd)}` : quote ? `Fee ${fmtUsd(quote.feeUsd)} · You pay ${fmtUsd(quote.totalUsd)}` : `Send $${pricing.minUsd} to $${most}`;
+  const tooLow = !!pricing && numeric > 0 && numeric < pricing.minUsd;
+  const most = pricing?.maxUsd.toLocaleString('en-US', { minimumFractionDigits: pricing.maxUsd % 1 ? 2 : 0 });
+  const hint = !pricing ? ' ' : pricing.reached ? 'You reached your sending limit for now. Try again later.' : tooLow ? `Minimum is ${fmtUsd(pricing.minUsd)}` : quote ? `Fee ${fmtUsd(quote.feeUsd)} · You pay ${fmtUsd(quote.totalUsd)}` : `Send $${pricing.minUsd} to $${most}`;
   const k = isTablet ? ui : 1;
   const logo = (isShort ? 34 : 42) * k;
   const sub = wallet ? (hasRealName(contact.name) ? `${fmtGmPhone(contact.phone)} · ${wallet.name}` : wallet.name) : bank ? `${contact.phone} · ${bank.name}` : contact.phone;
 
   const press = (key) => {
     const next = nextAmount(amount, key);
-    if (next !== null && Number(next) <= pricing.maxUsd) return setAmount(next);
+    if (next !== null && !(Number(next) > pricing?.maxUsd)) return setAmount(next);
     setShakes((n) => n + 1);
     failure();
   };
@@ -79,11 +79,11 @@ export default function Amount() {
 
         <View>
           <AmountDisplay value={amount} size={(tight ? 42 : isShort ? 50 : 68) * k} maxWidth={Math.min(width, 600) - 60} shakes={shakes} />
-          <Text style={[styles.hint, { fontSize: 14 * k }, (tooLow || pricing.reached) && styles.warn]}>{hint}</Text>
+          <Text style={[styles.hint, { fontSize: 14 * k }, (tooLow || pricing?.reached) && styles.warn]}>{hint}</Text>
         </View>
 
         {tight ? null : <View style={styles.chips}>
-          {CHIPS.filter((value) => value >= pricing.minUsd && value <= pricing.maxUsd).map((value, i) => {
+          {CHIPS.filter((value) => !pricing || (value >= pricing.minUsd && value <= pricing.maxUsd)).map((value, i) => {
             const on = amount === String(value);
             return (
               <FadeIn key={value} delay={80 + i * 45}>

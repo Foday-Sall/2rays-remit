@@ -8,8 +8,7 @@ import type { Notify } from "./notify.ts";
 import { addTelegramAdmin, listTelegramAdmins, removeTelegramAdmin } from "../repositories/telegramAdmins.ts";
 
 type Setting = { field: PricingField; min: number; max: number; percent?: boolean };
-// Ranges stop a typo like "/rate 720" or "/fee 15" from going live. A fee of 0 is allowed.
-// Percents are typed as percent and stored as a fraction.
+// The ranges stop a typo like /rate 720 from going live.
 const commands: Record<string, { label: string; example: string; settings: Setting[] }> = {
   "/rate": { label: "Exchange rate", example: "/rate 72", settings: [{ field: "rate", min: 1, max: 500 }] },
   "/fee": { label: "Our fee", example: "/fee 1", settings: [{ field: "feePercent", min: 0, max: 10, percent: true }] },

@@ -1,14 +1,21 @@
 import type { RequestHandler } from "express";
 
-// The session is a cookie, and every 2raysremit.com subdomain counts as the same site to a browser.
-// So a change sent by a web page is accepted only from our own addresses. The phone app sends no Origin.
+// Every 2raysremit.com subdomain can send our session cookie, so changes are accepted only from our own addresses.
+// The phone app sends no Origin.
 export const checkOrigin = (allowed: string[]): RequestHandler => (req, res, next) => {
   const origin = req.header("origin");
   if (!origin || req.method === "GET" || req.method === "HEAD" || allowed.includes(origin)) return next();
   res.status(403).json({ error: "Not allowed from this site." });
 };
 
-// Lets our own web app read the answers. No other site is named, so browsers keep them out.
+// Only the dashboard's own page may use /admin/api, even in a signed-in admin's browser.
+export const onlyFrom = (own: string): RequestHandler => (req, res, next) => {
+  const origin = req.header("origin");
+  if (!origin || origin === own) return next();
+  res.status(403).json({ error: "Not allowed from this site." });
+};
+
+// Only our web app may read the answers.
 export const cors = (allowed: string[]): RequestHandler => (req, res, next) => {
   const origin = req.header("origin");
   res.vary("Origin");

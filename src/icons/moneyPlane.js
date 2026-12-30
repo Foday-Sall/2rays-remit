@@ -1,4 +1,3 @@
-// Our own Send money icon: a paper plane carrying a coin, with two rays behind it (one red, one blue, like the logo).
 // a is the deep shade, b the main one, c the pale one, r the red ray.
 export const moneyPlaneParts = (a, b, c, r) => '<g class="rays">'
   + `<path d="M1 21.500C4.500 21.300 7 20.200 9.300 18.200L11 20.600C8.300 22.600 5 23 1 21.500Z" fill="${r}"/>`

@@ -1,4 +1,4 @@
-// The sender's own bank card, drawn still and plain. It is not a card from us, so it carries no name.
+// The sender's own card, not one of ours, so it carries no name.
 import React from 'react';
 import { View } from 'react-native';
 import Svg, { Circle, Path, Rect, Text } from 'react-native-svg';

@@ -1,4 +1,4 @@
-// Lets a laptop keyboard drive the on-screen keypad: digits, dot, Backspace and Enter.
+// A laptop keyboard works the on-screen keypad.
 import { useEffect, useRef } from 'react';
 import { useIsFocused } from '@react-navigation/native';
 import { sheetOpen } from './dom';

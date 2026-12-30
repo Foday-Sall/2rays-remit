@@ -8,16 +8,14 @@ import { shareText } from '../../platform/share';
 import RemitLogo from '../../components/brand/RemitLogo';
 import ProviderLogo from '../../components/brand/ProviderLogo';
 import { useStore } from '../../store';
-import { colors, fonts, FEE_GMD, GMD_PER_USD } from '../../theme';
+import { colors, fonts } from '../../theme';
 import { fmtGmd, fmtGmPhone, fmtUsd } from '../../utils/format';
-import { WALLETS, BANK_LOGOS, ANY_BANK } from '../../utils/providers';
-import { BANKS } from '../../utils/contacts';
+import { WALLETS, BANKS, BANK_LOGOS, ANY_BANK } from '../../utils/providers';
 import { txIconXml, isSquareIcon, isTransfer } from '../../utils/txIcons';
 import { canReceiveMoney } from '../../utils/phone';
 import { hasRealName } from '../../utils/recipients';
 import { transferStatus } from '../../services/payments';
 import StatusBadge from '../../components/transactions/StatusBadge';
-
 
 const TEXT = colors.ink;
 
@@ -93,10 +91,9 @@ export default function TransactionDetail() {
 
   const outgoing = Number(tx.amount) < 0;
   const sign = outgoing ? '-' : '+';
-  const rate = Number(tx.exchangeRate || tx.rate) || GMD_PER_USD;
+  const rate = Number(tx.exchangeRate);
   const amountGmd = Math.abs(Number(tx.amount) || 0);
-  const amountUsd = tx.amountUsd != null ? Math.abs(Number(tx.amountUsd)) : amountGmd / rate;
-  const feeGmd = tx.feeGmd != null ? Math.max(0, Number(tx.feeGmd) || 0) : (outgoing ? FEE_GMD : 0);
+  const amountUsd = Math.abs(Number(tx.amountUsd) || 0);
   const recipient = tx.contactName || String(tx.title || '2Rays wallet').replace(/^(sent to|transfer to)\s*/i, '');
   const rawPhone = String(tx.contactPhone || '');
   const phone = fmtGmPhone(rawPhone);
@@ -110,8 +107,6 @@ export default function TransactionDetail() {
   const payout = outgoing && isTransfer(tx.type) ? findPayout(tx.provider) : null;
   const iconXml = txIconXml(tx.type);
   const title = outgoing ? `Sent to ${recipient}` : tx.title || 'Wallet activity';
-
-  const usd = (gmd) => fmtUsd(gmd / rate);
 
   const sendAgain = () => {
     const contact = {
@@ -163,7 +158,7 @@ export default function TransactionDetail() {
             <Row label="Status">
               <StatusBadge status={status} />
             </Row>
-            <Row label="Fee" value={tx.feeUsd != null ? fmtUsd(Number(tx.feeUsd)) : usd(feeGmd)} sub={fmtGmd(feeGmd)} />
+            <Row label="Fee" value={fmtUsd(Number(tx.feeUsd) || 0)} sub={fmtGmd(Number(tx.feeGmd) || 0)} />
             <Row label="Exchange rate" value={`$1 = D ${rate.toFixed(2)}`} />
             <Row label="Date & time" value={dateText} />
             <Row label="Transaction ID" value={reference} />

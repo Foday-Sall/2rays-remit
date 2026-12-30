@@ -1,5 +1,9 @@
 import { z } from "zod";
 
+// No line breaks or hidden characters, or a name could write fake lines into the admins' Telegram.
+const typed = (error?: string) => z.string(error ? { error } : undefined)
+  .overwrite((s) => s.replace(/[\p{Cf}\p{Co}\p{Cs}]/gu, "").replace(/[\p{Cc}\p{Z}]+/gu, " ").trim());
+
 // Shape only: checkRecipient and makeQuote still decide what is allowed.
 export const transferInput = z.object({
   sendUsd: z.coerce.number({ error: "Enter an amount to send." }),
@@ -7,11 +11,11 @@ export const transferInput = z.object({
   phoneNumber: z.string().optional(),
   accountNumber: z.string().optional(),
   bankName: z.string().optional(),
-  recipientName: z.string().optional(),
+  recipientName: typed().optional(),
 });
 
 export const paymentMethodInput = z.object({
-  paymentMethodId: z.string({ error: "Payment method missing." }).min(1, "Payment method missing."),
+  paymentMethodId: z.string({ error: "Payment method missing." }).min(1, "Payment method missing.").max(200, "Payment method missing."),
 });
 
 const adultBy = () => {
@@ -19,7 +23,7 @@ const adultBy = () => {
   d.setUTCFullYear(d.getUTCFullYear() - 18);
   return d.toISOString().slice(0, 10);
 };
-const legalName = z.string({ error: "Enter your legal name." }).trim().min(1, "Enter your legal name.").max(60, "That name is too long.");
+const legalName = typed("Enter your legal name.").min(1, "Enter your legal name.").max(60, "That name is too long.");
 
 export const pinInput = z.object({ pin: z.string().regex(/^\d{4}$/, "Enter your 4-digit PIN.") });
 
@@ -44,22 +48,22 @@ export const payoutInput = z.object({
   id: z.uuid("Start the payout again."),
   channel: z.enum(["wave", "afrimoney", "qmoney", "yonna", "aps"], { error: "Choose a wallet." }),
   phoneNumber: z.string({ error: "Enter the phone number." }),
-  recipientName: z.string().trim().max(100).optional(),
+  recipientName: typed().max(100).optional(),
   amountGmd: z.coerce.number({ error: "Enter the amount." }).int("Whole dalasi only.").min(1, "Enter the amount."),
-  note: z.string().trim().max(200).optional(),
+  note: typed().max(200).optional(),
   // Only when a customer paid the admin directly.
   paidBy: z.enum(["zelle", "cash", "other"], { error: "Choose how they paid." }).optional(),
   receivedUsd: z.coerce.number({ error: "Enter the dollars you received." }).min(1, "Enter the dollars you received.").max(100000, "Check the dollars you received.").optional(),
-  senderName: z.string().trim().max(100).optional(),
-  paymentRef: z.string().trim().max(80).optional(),
+  senderName: typed().max(100).optional(),
+  paymentRef: typed().max(80).optional(),
 }).refine((v) => !v.paidBy || v.receivedUsd !== undefined, "Enter the dollars you received.")
   .refine((v) => !v.paidBy || !!v.senderName, "Enter the name of the person who paid you.")
   .refine((v) => v.paidBy !== "zelle" || (v.paymentRef ?? "").length >= 4, "Enter the Zelle confirmation number.");
 
-export const referenceInput = z.object({ reference: z.string({ error: "Enter the receipt number." }).trim().min(4, "Enter the receipt number.").max(80) });
-export const reasonInput = z.object({ reason: z.string({ error: "Say why." }).trim().min(3, "Say why.").max(200) });
+export const referenceInput = z.object({ reference: typed("Enter the receipt number.").min(4, "Enter the receipt number.").max(80) });
+export const reasonInput = z.object({ reason: typed("Say why.").min(3, "Say why.").max(200) });
 
-// The same ranges as the Telegram commands, so a typo like a rate of 720 cannot go live.
+// Same ranges as the Telegram commands.
 const within = (name: string, min: number, max: number) => z.coerce.number({ error: `Enter ${name}.` }).min(min, `${name} must be ${min} to ${max}.`).max(max, `${name} must be ${min} to ${max}.`);
 export const pricingInput = z.object({
   rate: within("Rate", 1, 500), feePercent: within("Our fee", 0, 10), stripePercent: within("Stripe percent", 0, 10),
@@ -71,7 +75,7 @@ export const pricingInput = z.object({
   .refine((v) => v.dailyUsd <= v.monthlyUsd, "The daily limit cannot be above the monthly limit.")
   .refine((v) => v.dailyUsd >= v.minUsd, "The daily limit cannot be below the smallest amount.");
 
-// Left empty: the same as everyone.
+// Empty means the same as everyone.
 const own = (name: string, max: number) => z.preprocess((v) => (v === "" || v === undefined ? null : v), within(name, 1, max).nullable());
 export const customerLimitsInput = z.object({ maxUsd: own("Each send", 10000), dailyUsd: own("Daily limit", 100000), monthlyUsd: own("Monthly limit", 1000000) })
   .refine((v) => v.dailyUsd === null || v.monthlyUsd === null || v.dailyUsd <= v.monthlyUsd, "The daily limit cannot be above the monthly limit.");

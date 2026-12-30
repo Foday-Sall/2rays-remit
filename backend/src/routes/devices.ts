@@ -1,13 +1,15 @@
 import { Router } from "express";
 import type { Deps } from "../deps.ts";
 import { deviceOf } from "../middleware/deviceGate.ts";
+import { makeUserLimiter } from "../middleware/rateLimit.ts";
 import { requireSignIn } from "../middleware/requireSignIn.ts";
 import { securityMessages } from "../services/emails.ts";
 import { approveDevice, listDevices, lockHolder, lockTo, seeDevice, unlock } from "../repositories/devices.ts";
 
 const NOT_HERE = "Only the phone this account is locked to can do that.";
 
-export const deviceRoutes = ({ pool, getUser, notify = () => {} }: Deps) => {
+export const deviceRoutes = ({ pool, getUser, notify = () => {}, limiter: makeLimiter = makeUserLimiter }: Deps) => {
+  const limiter = makeLimiter(); // each change sends an email
   const view = async (userId: string, deviceId: string) => {
     const holder = await lockHolder(pool, userId);
     const all = await listDevices(pool, userId);
@@ -32,7 +34,7 @@ export const deviceRoutes = ({ pool, getUser, notify = () => {} }: Deps) => {
       }
       res.json(await view(res.locals.userId, id));
     })
-    .put("/devices/lock", async (req, res) => {
+    .put("/devices/lock", limiter, async (req, res) => {
       const { id, name } = deviceOf(req);
       if (!id) return void res.status(400).json({ error: "Update the app to use this." });
       const userId = res.locals.userId;
@@ -48,7 +50,7 @@ export const deviceRoutes = ({ pool, getUser, notify = () => {} }: Deps) => {
       } else return void res.status(400).json({ error: "Say whether to lock or unlock." });
       res.json(await view(userId, id));
     })
-    .post("/devices/:ref/approve", async (req, res) => {
+    .post("/devices/:ref/approve", limiter, async (req, res) => {
       const { id } = deviceOf(req);
       const userId = res.locals.userId;
       if (!id || (await lockHolder(pool, userId)) !== id) return void res.status(403).json({ error: NOT_HERE });

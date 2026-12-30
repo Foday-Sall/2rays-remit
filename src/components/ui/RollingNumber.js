@@ -1,4 +1,3 @@
-// Money that rolls like a counter: each digit slides to its new value instead of blinking.
 import React, { useEffect, useRef } from 'react';
 import { View, Text, Animated, Easing } from 'react-native';
 import { useReduceMotion } from './Motion';

@@ -9,7 +9,7 @@ const fromStripe = <T>(work: Promise<T>) => work.catch((e) => {
   throw new BadRequest("Stripe could not be asked right now. Try again shortly.");
 });
 
-// What Stripe knows, read with the server's own key. Mounted behind requireAdmin.
+// Mounted under /admin/api, so only admins reach it.
 export const dashboardPayments = ({ pool, payments }: Deps) =>
   Router()
     .get("/", async (req, res) => {

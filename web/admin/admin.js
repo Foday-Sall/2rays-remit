@@ -1,5 +1,4 @@
-// The admin dashboard. Everything from the server is put on the page as text, never as HTML,
-// because customers choose their own names.
+// Everything from the server is added as text, never as HTML, because customers choose their own names.
 import { bars, spark } from './charts.js';
 
 const $ = (id) => document.getElementById(id);
@@ -33,8 +32,8 @@ function toast(text, bad) {
   toastTimer = setTimeout(() => { t.hidden = true; }, 4500);
 }
 
-// Asks before anything that moves money or changes an account. Resolves to the typed text, true, or null.
-// With fields ([key, label, value, hint, picks]) it resolves to what was typed in each; those may be left empty.
+// Asks before anything that moves money or changes an account. Gives back the typed text, true, or null.
+// With fields ([key, label, value, hint, picks]) it gives back what was typed in each.
 function ask(title, message, { yes, danger, input, fields = [] } = {}) {
   const dialog = $('dialog');
   return new Promise((done) => {
@@ -82,8 +81,7 @@ const act = (label, run, extra = '') => {
   return button;
 };
 
-// Solid icons in three shades of one colour, as in Anditu: a is the deep shade, b the main one, c the
-// pale one (set in admin.css). The "go" part moves when its section is picked. Every string is fixed.
+// a is the deep shade, b the main one, c the pale one. The "go" part moves when its section is picked.
 const [A, B, C] = ['a', 'b', 'c'].map((s) => `var(--${s})`);
 const rect = (x, y, w, h, r, fill, more = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}" ${more}/>`;
 const disc = (x, y, r, fill) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}"/>`;
@@ -109,7 +107,6 @@ const icon = (name) => {
   return span;
 };
 
-// ---- sections ----
 const state = { view: 'overview', page: 1, q: '', status: '', kyc: 'pending', only: '', id: '', part: '', graph: 'cents', summary: {} };
 let myName = '';
 
@@ -117,7 +114,7 @@ const pager = (count) => (state.page > 1 || count === 50) && el('div', { classNa
   el('button', { className: 'btn', disabled: state.page === 1, onclick: () => { state.page -= 1; render(); } }, 'Previous'),
   el('button', { className: 'btn', disabled: count < 50, onclick: () => { state.page += 1; render(); } }, 'Next'));
 
-// Buttons that choose what a list or graph shows. choices: [value, label, count].
+// choices: [value, label, count]
 const chips = (label, choices, now, pick) => el('div', { className: 'chips', role: 'group', 'aria-label': label }, choices.map(([value, text, count]) =>
   el('button', { type: 'button', className: 'chip', 'aria-pressed': String(value === now), onclick: () => pick(value) }, text, count === undefined ? null : el('em', {}, String(count)))));
 const filterBy = (key) => (value) => { state[key] = value; state.page = 1; render(); };
@@ -130,7 +127,7 @@ const minutesBehind = () => new Date().getTimezoneOffset();
 const dayName = (d, options) => new Date(`${d}T12:00:00Z`).toLocaleDateString(undefined, { timeZone: 'UTC', ...options });
 const place = (t) => t.bank_name || WALLETS[t.channel] || t.channel;
 
-// What happened to a transfer, in the same words and marks as the customer's app.
+// The same words and marks as in the customer's app.
 const OUTCOME = { DELIVERED: ['Completed', 'ok'], PAID: ['Pending', 'wait'], PAYOUT_PENDING: ['Pending', 'wait'], PAYOUT_FAILED: ['Failed', 'bad'], REFUNDED: ['Refunded', 'back'], CREATED: ['Not paid', 'back'], EXPIRED: ['Not paid', 'back'] };
 const MARKS = { ok: 'm4.5 8.200 2.400 2.400 4.600-5', wait: 'M8 4.500V8l2.300 1.500', bad: 'm5.500 5.500 5 5m0-5-5 5', back: 'M5 6.500h4.500a2.200 2.200 0 0 1 0 4.500H6M6.800 4.500 4.800 6.500l2 2' };
 const outcome = (status) => {
@@ -184,7 +181,6 @@ async function overview() {
         : el('div', { className: 'none' }, 'Nothing here yet'))),
   ];
 }
-// How full a bar is, from 0 to 1.
 const meter = (part, hot) => { const fill = el('i', { className: hot ? 'hot' : '' }); fill.style.width = `${Math.min(100, Math.max(0, part * 100))}%`; return el('span', { className: 'meter' }, fill); };
 
 async function transfers() {
@@ -228,7 +224,6 @@ async function ids() {
     const src = (which) => `/admin/api/kyc/${encodeURIComponent(k.user_id)}/${which}`;
     const decide = async (decision, body) => { await api(`/admin/api/kyc/${encodeURIComponent(k.user_id)}/${decision}`, 'POST', body); toast(decision === 'approve' ? `${name} is verified` : `${name} was asked to try again`); await render(); };
     const photos = el('div', { className: 'photos' });
-    // The photos are only fetched when opened, and each look is written to the activity list.
     const open = el('button', { className: 'btn', type: 'button', onclick: () => {
       photos.replaceChildren(...[['id', 'ID document'], ['selfie', 'Selfie']].map(([which, alt]) => el('img', { src: src(which), alt, onclick: () => zoom(src(which), alt) })));
       open.hidden = true;
@@ -251,7 +246,7 @@ async function ids() {
 }
 
 let payoutId = crypto.randomUUID();
-// Zelle has no way to tell our server that money arrived, so the admin looks in their bank app and types it in.
+// Zelle cannot tell our server that money arrived, so the admin looks in their bank app and types it in.
 const PAID_BY = { zelle: 'Zelle', cash: 'Cash', other: 'Other' };
 async function send() {
   const [rows, price] = await Promise.all([api('/admin/api/payouts'), api('/admin/api/pricing')]);
@@ -277,7 +272,7 @@ async function send() {
     hint.textContent = paidBy.value === 'zelle' ? 'Check your bank app first: send only after the money is really in your account. An email or screenshot can be fake.' : '';
   };
   paidBy.addEventListener('change', showDirect);
-  // The live rate, less our fee and Waychit's cost. No card was used, so no Stripe cost. The admin can still change it.
+  // The live rate, less our fee and Waychit's cost. No card was used, so no Stripe cost.
   dollars.addEventListener('input', () => {
     const cents = Math.round(Number(dollars.value) * 100);
     if (!(cents > 0)) return;
@@ -317,7 +312,6 @@ async function send() {
   return [form, rows.map(past)];
 }
 
-// Straight from Stripe, read by our server. Nothing here is typed in by hand.
 const CARDS = { visa: 'Visa', mastercard: 'Mastercard', amex: 'Amex', discover: 'Discover', unionpay: 'UnionPay', jcb: 'JCB', diners: 'Diners' };
 const cardName = (c) => { if (!c) return 'Card'; const [brand, last4] = c.split(' '); return `${CARDS[brand] || 'Card'}${last4 ? ` ending ${last4}` : ''}`; };
 const WALLET_PAY = { apple_pay: 'Apple Pay', google_pay: 'Google Pay' };
@@ -396,7 +390,6 @@ async function rates() {
   return form;
 }
 
-// One word for where a customer stands, the most important first.
 function standing(c, monthly) {
   const [label, tone] = c.blocked ? ['Stopped', 'red'] : c.kyc === 'pending' ? ['ID to review', 'amber'] : c.kyc === 'rejected' ? ['ID rejected', 'red'] : c.idNeeded && c.kyc !== 'approved' ? ['No ID yet', '']
     : c.month_cents / 100 >= monthly * 0.9 ? ['Close to limit', 'amber'] : c.max_usd || c.daily_usd || c.monthly_usd ? ['Own limits', 'blue'] : ['Can send', 'green'];
@@ -456,14 +449,10 @@ async function customer() {
 
   const limit = (label, used, most) => el('div', { className: 'limit' }, el('div', { className: 'between' }, el('span', {}, label), el('span', {}, el('b', {}, whole(used / 100)), el('span', { className: 'muted' }, ` of ${whole(most / 100)}`))), meter(used / most, used >= most * 0.9));
   const line = (at, name_, text, note, end) => ({ at, node: () => el('div', {}, lineIcon(name_), el('span', { className: 'grow' }, el('b', {}, text), el('span', { className: 'muted' }, [when(at), note].filter(Boolean).join(', '))), end || null) });
-  const CHANGES = {
-    limits: ['limit', () => 'Limits changed', (a) => { try { const v = JSON.parse(a.detail); return [v.maxUsd && `${whole(v.maxUsd)} a send`, v.dailyUsd && `${whole(v.dailyUsd)} in 24 hours`, v.monthlyUsd && `${whole(v.monthlyUsd)} in 30 days`].filter(Boolean).join(', ') || 'same as everyone'; } catch { return ''; } }],
-    block: ['stop', () => 'Stopped from sending', (a) => a.detail], unblock: ['check', () => 'Allowed to send again', () => ''], 'id-approve': ['check', () => 'ID approved', () => ''], 'id-reject': ['stop', () => 'ID rejected', (a) => a.detail],
-  };
   const sent = c.history.transfers.map((t) => ['CREATED', 'EXPIRED'].includes(t.status)
     ? line(t.created_at, 'plane', `Started ${whole(t.send_cents / 100)} to ${t.recipient}`, 'did not pay', outcome(t.status)) : line(t.created_at, 'plane', `Sent ${whole(t.send_cents / 100)} to ${t.recipient}`, place(t), outcome(t.status)));
   const changed = [
-    ...c.history.changes.map((a) => { const [mark, text, note] = CHANGES[a.action] || ['limit', () => a.action, () => a.detail]; return line(a.created_at, mark, text(), [note(a), `by ${a.admin_email}`].filter(Boolean).join(', ')); }),
+    ...c.history.changes.map((a) => { const [text, mark] = DONE[a.action] || [a.action, 'limit']; return line(a.created_at, mark, text, [noteOf(a), `by ${a.admin_email}`].filter(Boolean).join(', ')); }),
     ...c.history.disputes.map((d) => line(d.created_at, 'stop', `Disputed ${usd(d.amount_cents)}`, REASONS[d.reason] || d.reason, badge(d.status))),
     c.submitted_at && line(c.submitted_at, 'id', 'Sent their ID', ''), c.joined && line(c.joined, 'join', 'Joined', ''),
   ].filter(Boolean);
@@ -492,9 +481,23 @@ async function customer() {
   ];
 }
 
+const DONE = {
+  limits: ['Limits changed', 'limit'], block: ['Stopped from sending', 'stop'], unblock: ['Allowed to send again', 'check'],
+  'id-approve': ['ID approved', 'check'], 'id-reject': ['ID rejected', 'stop'], 'view-id': ['ID photo opened'], rates: ['Rates or limits changed'],
+  send: ['Transfer sent again'], 'sent-by-hand': ['Transfer marked as sent by hand'], refund: ['Transfer refunded'], payout: ['Money sent by hand'],
+};
+const ON_TRANSFER = ['send', 'sent-by-hand', 'refund'];
+function noteOf({ action, detail }) {
+  if (action === 'view-id') return detail === 'selfie' ? 'the selfie' : 'the document';
+  if (action !== 'limits') return detail;
+  let v;
+  try { v = JSON.parse(detail); } catch { return detail; }
+  return [v.maxUsd && `${whole(v.maxUsd)} a send`, v.dailyUsd && `${whole(v.dailyUsd)} in 24 hours`, v.monthlyUsd && `${whole(v.monthlyUsd)} in 30 days`].filter(Boolean).join(', ') || 'same as everyone';
+}
+
 async function activity() {
   const rows = await api(`/admin/api/audit?page=${state.page}`);
-  return [rows.length ? rows.map((a) => el('div', { className: 'card' }, el('b', {}, a.action), el('div', { className: 'muted' }, [a.target, a.detail].filter(Boolean).join(' · ')), el('div', { className: 'muted' }, `${a.admin_email} · ${when(a.created_at)}`))) : empty('Nothing yet.'), pager(rows.length)];
+  return [rows.length ? rows.map((a) => el('div', { className: 'card' }, el('b', {}, DONE[a.action]?.[0] || a.action), el('div', { className: 'muted' }, [a.name || (ON_TRANSFER.includes(a.action) && ref(a.target)), noteOf(a)].filter(Boolean).join(' · ')), el('div', { className: 'muted' }, `${a.admin_email} · ${when(a.created_at)}`))) : empty('Nothing yet.'), pager(rows.length)];
 }
 
 const VIEWS = {
@@ -513,7 +516,7 @@ function drawNav() {
     el('button', { type: 'button', 'aria-current': at === key ? 'page' : 'false', onclick: () => show(key) }, icon(key), VIEWS[key][0], counts[key] ? el('span', { className: 'count' }, counts[key].toLocaleString('en-US')) : null))]).filter(Boolean));
 }
 
-// The drawer on phones. While it is open the page behind it cannot be tapped or tabbed to.
+// While the phone menu is open, the page behind it cannot be used.
 function drawer(open) {
   $('app').classList.toggle('open', open);
   $('scrim').hidden = !open;
@@ -548,7 +551,7 @@ function show(view, set = {}) {
   scrollTo(0, 0);
   render();
 }
-// Reads the address, so a link, a reload and the browser's back button all open the right page.
+// From the address, so a link, a reload and the back button all open the right page.
 function fromAddress() {
   const [view, id] = location.hash.slice(1).split('/');
   if (!Object.hasOwn(VIEWS, view) || (view === 'customer' && !id)) return null;
@@ -556,7 +559,6 @@ function fromAddress() {
 }
 addEventListener('hashchange', () => { const to = fromAddress(); if (to && !$('app').hidden && location.hash.slice(1) !== address()) show(...to); });
 $('back').addEventListener('click', () => show('customers'));
-// One search box: people while looking at people, transfers everywhere else.
 $('find').addEventListener('submit', (e) => { e.preventDefault(); show(['customers', 'customer'].includes(state.view) ? 'customers' : 'transfers', { q: $('q').value.trim() }); });
 
 function showSignIn(note) {

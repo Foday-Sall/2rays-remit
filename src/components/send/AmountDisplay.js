@@ -1,4 +1,3 @@
-// The big dollar amount: every typed digit springs in, and the whole amount shakes when it is over the limit.
 import React, { useEffect, useRef } from 'react';
 import { Animated, View, StyleSheet } from 'react-native';
 import { useReduceMotion } from '../ui/Motion';

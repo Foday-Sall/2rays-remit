@@ -3,6 +3,7 @@ import { auth } from "./auth/auth.ts";
 import { env } from "./config/env.ts";
 import { migrate } from "./db/migrate.ts";
 import { pool } from "./db/pool.ts";
+import { makeAddressLimiter } from "./middleware/rateLimit.ts";
 import { logger } from "./services/logger.ts";
 import { clearOld } from "./services/clearOld.ts";
 import { startRetryJob } from "./services/retryJob.ts";
@@ -10,7 +11,7 @@ import { wire } from "./wire.ts";
 
 await migrate(pool);
 
-const { app, payouts, disputes } = wire(pool, auth, { adminDir: fileURLToPath(new URL("../../web/admin", import.meta.url)) });
+const { app, payouts, disputes } = wire(pool, auth, { perAddress: makeAddressLimiter(), adminDir: fileURLToPath(new URL("../../web/admin", import.meta.url)) });
 
 startRetryJob(payouts);
 const hourly = () => {
@@ -20,10 +21,10 @@ const hourly = () => {
 setTimeout(hourly, 60_000).unref();
 setInterval(hourly, 3600_000).unref();
 const port = Number(env("PORT", "3000"));
-// Only Caddy on this machine may connect: a direct visitor could fake the IP address the rate limits trust.
+// Only Caddy on this machine may connect. A direct visitor could fake the address the limits count.
 const server = app.listen(port, env("HOST", "127.0.0.1"), () => logger.info({ port }, "2Rays backend listening"));
 
-// A restart lets requests that are already running finish, so nobody's payment is cut off half way.
+// On a restart, running requests finish first, so no payment is cut off.
 process.on("SIGTERM", () => {
   server.close(() => process.exit(0));
   setTimeout(() => process.exit(0), 20_000).unref();

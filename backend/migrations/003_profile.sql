@@ -1,4 +1,3 @@
--- Legal name and birth date, asked once after sign-in.
 create table user_profiles (
   user_id text primary key,
   first_name varchar(60) not null,

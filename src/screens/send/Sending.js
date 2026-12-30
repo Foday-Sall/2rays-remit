@@ -1,4 +1,3 @@
-// Sending: a circle that turns into a tick, where the money is (Paid, Sending, Arrived), then the receipt.
 import React, { useCallback, useEffect, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, BackHandler } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
@@ -9,7 +8,6 @@ import ProviderLogo from '../../components/brand/ProviderLogo';
 import WIcon from '../../components/ui/Icon';
 import PrimaryButton from '../../components/ui/PrimaryButton';
 import { FadeIn, useReduceMotion } from '../../components/ui/Motion';
-import { paymentsAreLive } from '../../services/payments';
 import { transferStatus } from '../../services/transfers';
 import { colors, fonts } from '../../theme';
 import { success as hapticSuccess } from '../../utils/haptics';
@@ -62,11 +60,11 @@ export default function Sending() {
     if (lost) { goHome(); return undefined; }
     const timer = setTimeout(() => { setSent(true); hapticSuccess(); }, still ? 0 : SENDING_MS);
     return () => clearTimeout(timer);
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []);
 
   // "Arrived" is only ever shown when our server says the money was delivered.
   useEffect(() => {
-    if (!paymentsAreLive || !transferId || status !== 'On its way') return undefined;
+    if (!transferId || status !== 'On its way') return undefined;
     let timer;
     let open = true;
     const check = (wait) => {
@@ -83,7 +81,7 @@ export default function Sending() {
   if (lost) return null;
 
   const failed = status === 'Refund on the way' || status === 'Refunded';
-  const arrived = sent && (paymentsAreLive ? status === 'Completed' : true);
+  const arrived = sent && status === 'Completed';
   // a phone number stays on one line
   const who = hasRealName(contact.name) ? contact.name.split(' ')[0] : contact.name.replace(/ /g, '\u00a0');
   const xml = wallet?.svg || (bank && BANK_LOGOS[bank.svg]);

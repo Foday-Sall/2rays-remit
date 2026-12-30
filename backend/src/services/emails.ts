@@ -1,7 +1,6 @@
-// Every email 2Rays sends, in one look: white, the logo, a few plain words and one button.
 import type { Transfer } from "../repositories/transfers.ts";
 
-// The test site for now: move both to 2raysremit.com when the web app lives there.
+// The test site for now. Move both to 2raysremit.com when the web app lives there.
 const LOGO = "https://api.2raysremit.com/login/email-logo.png";
 const APP = "https://api.2raysremit.com/app";
 const HELP = "info@2raysremit.com";
@@ -12,7 +11,7 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 const FONT = "font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
 const p = (body: string, style = "font-size:16px;color:#4a5070") => `<p style="margin:0 0 20px;line-height:1.6;${style}">${body}</p>`;
 
-// code: shown large in place of the button, for a message the reader copies from.
+// code is shown large in place of the button.
 function layout(subject: string, heading: string, lines: string[], button: string, footer: string, code = ""): Message {
   const html = `<!doctype html><html lang="en"><body style="margin:0;padding:0;background:#ffffff;${FONT}">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:40px 24px">
@@ -51,8 +50,10 @@ export const securityMessages = {
   accountUnlocked: () => security("Your account was unlocked", "It can be opened on other phones again."),
 };
 
-export const pinCodeMessage = (code: string) => layout("Your 2Rays code", "Choose a new secret code",
-  ["Type this code in 2Rays. It works for 10 minutes."], "", `If you did not ask for it, ignore this email and tell no one the code. 2Rays will never ask you for it. Questions? Write to ${HELP}.`, code);
+const codeMessage = (heading: string, minutes: number, code: string) => layout("Your 2Rays code", heading,
+  [`Type this code in 2Rays. It works for ${minutes} minutes.`], "", `If you did not ask for it, ignore this email and tell no one the code. 2Rays will never ask you for it. Questions? Write to ${HELP}.`, code);
+export const pinCodeMessage = (code: string) => codeMessage("Choose a new secret code", 10, code);
+export const signInCodeMessage = (code: string) => codeMessage("Sign in to 2Rays", 5, code);
 
 export const kycMessages = {
   approved: () => layout("Your identity is verified", "You are verified", ["Your ID was checked and approved. You can send money now."], "Send money", `Questions? Write to ${HELP}.`),

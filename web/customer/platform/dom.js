@@ -1,4 +1,3 @@
-// Tiny helpers for the two things the web needs that React Native Web lacks: a bottom sheet and pop-ups.
 // Text is only ever set with textContent, so names and messages can never run as HTML.
 export function el(tag, style, text) {
   const node = document.createElement(tag);
@@ -10,7 +9,7 @@ export function el(tag, style, text) {
 let open = 0;
 export const sheetOpen = () => open > 0;
 
-// With `hidden` it is built out of sight; the returned close function then has show() and hide().
+// With `hidden` it is built out of sight. The returned close function then has show() and hide().
 export function sheet(children, onDismiss, { center = false, width = center ? 340 : 480, padding = '22px 20px', left = 0, hidden = false } = {}) {
   const back = el('div', `visibility:hidden;position:fixed;inset:0;z-index:1000;background:rgba(16,25,56,.45);display:flex;justify-content:center;align-items:${center ? 'center' : 'flex-end'};padding:${center ? '24px' : '0'};padding-left:${left + (center ? 24 : 0)}px`);
   const panel = el('div', `font-family:GTWalsheimRegular,sans-serif;width:100%;max-width:${width}px;max-height:92vh;overflow:auto;box-sizing:border-box;padding:${padding};background:#fff;color:#101938;border-radius:${center ? '22px' : '24px 24px 0 0'}`);

@@ -1,10 +1,10 @@
--- The history of every transfer. A trigger writes it, so no code path can change a transfer without leaving a row.
+/* Written by a trigger, so every change to a transfer is recorded. */
 alter table transfers add column payout_error varchar(300);
 
 create table transfer_events (
     id          bigint generated always as identity primary key,
     transfer_id uuid not null references transfers (id) on delete cascade,
-    source      varchar(10) not null, -- app, stripe or waychit
+    source      varchar(10) not null, /* app, stripe or waychit */
     event       varchar(20) not null,
     detail      varchar(300),
     created_at  timestamptz not null default clock_timestamp()

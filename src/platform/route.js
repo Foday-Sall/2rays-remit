@@ -1,4 +1,4 @@
-// The screen on show, readable from outside the navigator (the laptop side menu needs it).
+// The screen on show, for code outside the navigator.
 import { useSyncExternalStore } from 'react';
 import { createNavigationContainerRef } from '@react-navigation/native';
 

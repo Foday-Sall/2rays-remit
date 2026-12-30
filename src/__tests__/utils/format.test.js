@@ -1,16 +1,11 @@
-import { fmtGmd, fmtUsd, gmdToUsd, fmtNational, maskPhone, fmtGmPhone, dayLabel } from '../../utils/format';
+import { fmtGmd, fmtUsd, fmtNational, maskPhone, fmtGmPhone, dayLabel } from '../../utils/format';
 import { canReceiveMoney, numberProblem, phoneDigits, isGambianPhone, isValidGambianLocal, normalizeRecipientPhone, displayPhone } from '../../utils/phone';
-import { GMD_PER_USD, FEE_GMD } from '../../theme';
 
 describe('format helpers', () => {
   test('fmtUsd and fmtGmd return strings with currency values', () => {
     expect(typeof fmtUsd(1250)).toBe('string');
     expect(fmtUsd(1250)).toMatch(/1,?250/);
     expect(fmtGmd(5000)).toMatch(/5,?000/);
-  });
-  test('gmdToUsd converts using the reference rate', () => {
-    const usd = gmdToUsd(GMD_PER_USD * 10);
-    expect(usd).toBeCloseTo(10, 5);
   });
   test('maskPhone and fmtNational produce strings for digits', () => {
     expect(typeof maskPhone('2025550123')).toBe('string');
@@ -19,9 +14,6 @@ describe('format helpers', () => {
   });
   test('dayLabel labels today for a current timestamp', () => {
     expect(dayLabel(new Date().toISOString())).toMatch(/today/i);
-  });
-  test('fee constant is a positive number', () => {
-    expect(FEE_GMD).toBeGreaterThan(0);
   });
 });
 

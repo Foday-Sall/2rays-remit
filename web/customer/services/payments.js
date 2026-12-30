@@ -1,27 +1,22 @@
-// Web payments: Stripe's Payment Element in a sheet, with the same steps as the phone's PaymentSheet.
-// Card (and the Apple Pay / Google Pay cards a browser offers). Card numbers go straight to Stripe.
-// The form is built out of sight while the person reviews the transfer, so it is there when they tap Pay.
+// The form is built out of sight while the person reviews, so it is there when they tap Pay.
 import { loadStripe } from '@stripe/stripe-js/pure';
 import { colors } from '../../../src/theme';
 import { LAPTOP, SIDE } from '../../../src/platform/window';
-import { API_URL, STRIPE_KEY } from '../../../src/services/config';
+import { STRIPE_KEY } from '../../../src/services/config';
 import { createIntent, prepareTransfer, wasPaidAnyway } from '../../../src/services/transfers';
 import { el, sheet } from '../platform/dom';
 
-export { API_URL, STRIPE_KEY };
 export { transferStatus } from '../../../src/services/transfers';
-export const paymentsAreLive = Boolean(API_URL && STRIPE_KEY);
 
 const LOAD_FAILED = 'Could not load the secure payment form. Check your connection.';
 
 let stripeLoading = null;
 const getStripe = () => {
   // A failed load (offline, blocked) is forgotten, so the next tap tries again.
-  stripeLoading = stripeLoading || loadStripe(STRIPE_KEY).catch(() => { stripeLoading = null; return null; });
+  stripeLoading = stripeLoading || loadStripe(STRIPE_KEY, { developerTools: { assistant: { enabled: false } } }).catch(() => { stripeLoading = null; return null; });
   return stripeLoading;
 };
 
-// Grey bars in the shape of the card form, shown until Stripe has drawn it.
 function placeholder() {
   const bar = (style) => el('div', `height:46px;border-radius:14px;background:#EDF1F8;${style}`);
   const pair = el('div', 'display:flex;gap:12px');
@@ -35,13 +30,12 @@ function placeholder() {
 function buildForm(amountCents, label) {
   let stripe = null;
   let elements = null;
-  let ready = false; // Stripe has drawn the card form
+  let ready = false;
   let busy = false;
   let loadError = null;
   let transfer = null; // what our server made for this tap
   let finish = null; // set while the sheet is open
 
-  // Laptops and tablets have room for a larger form that reads from an arm's length.
   const big = window.innerWidth >= 700 && window.innerHeight >= 600;
   const card = el('div', '');
   const waiting = placeholder();
@@ -98,7 +92,6 @@ function buildForm(amountCents, label) {
       if (submitted.error) return fail(submitted.error.message);
       const made = await stripe.createPaymentMethod({ elements });
       if (made.error) return fail(made.error.message);
-      if (!API_URL) return done({ ok: true, demo: true, method: 'Card' });
       let clientSecret = null;
       let refused = null;
       await createIntent(transferId, made.paymentMethod.id, (r) => { clientSecret = r.clientSecret; refused = r.error; });
@@ -110,7 +103,7 @@ function buildForm(amountCents, label) {
       return done({ ok: true, method: 'Card', transferId });
     } catch (e) {
       // The connection can drop after Stripe took the money, so ask our server before saying it failed.
-      if (API_URL && (await wasPaidAnyway(transferId).catch(() => false))) return done({ ok: true, method: 'Card', transferId });
+      if (await wasPaidAnyway(transferId).catch(() => false)) return done({ ok: true, method: 'Card', transferId });
       return fail('Something went wrong. Check your connection and try again.');
     }
   };
@@ -127,7 +120,7 @@ function buildForm(amountCents, label) {
         refresh();
         close.show();
         preparing.then((made) => {
-          if (finish !== resolve) return; // cancelled meanwhile
+          if (finish !== resolve) return;
           if (!made.ok) { done(made); return; }
           transfer = made;
           elements?.update({ amount: made.amountCents }); // the server's total can differ by a cent of rounding
@@ -148,8 +141,7 @@ function formFor(totalUsd, label) {
 
 let sending = null;
 
-// Called before the person taps Pay: without a total it only fetches Stripe, with one it builds the form.
-// Returns the clean-up for the screen that asked.
+// Without a total it only loads Stripe; with one it builds the form.
 export function warmUpPayments(totalUsd, label) {
   if (!STRIPE_KEY || sending) return undefined;
   if (!totalUsd) { getStripe(); return undefined; }

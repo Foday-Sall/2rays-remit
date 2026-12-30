@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# Installs or updates the 2Rays backend on a fresh Ubuntu server. Safe to run again.
+# Installs or updates the backend on an Ubuntu server. Safe to run again.
 set -euo pipefail
 [ "$(id -u)" = 0 ] || { echo "Run with sudo."; exit 1; }
 
 APP=/opt/2rays
 ENV_FILE=/etc/2rays.env
 REPO=https://github.com/Foday-Sall/2rays-remit.git
-# sslip.io turns the server's IP into a name, so HTTPS works before you buy a domain.
+# sslip.io gives the server's IP a name, so HTTPS works without a domain.
 IP=$(curl -4 -fsS https://checkip.amazonaws.com)
-# A server that is already set up keeps the domain it uses.
+# A server that is already set up keeps its domain.
 SAVED=$(sed -n 's|^BETTER_AUTH_URL=https://||p' $ENV_FILE 2>/dev/null || true)
 DOMAIN=${DOMAIN:-${SAVED:-${IP//./-}.sslip.io}}
 secret() { openssl rand -hex 32; }
@@ -27,7 +27,7 @@ id rays >/dev/null 2>&1 || useradd --system --create-home --shell /usr/sbin/nolo
 [ -d $APP/.git ] || git clone -q $REPO $APP
 git config --global --add safe.directory $APP
 git -C $APP pull -q --ff-only
-(cd $APP/backend && npm install --omit=dev --no-audit --no-fund --silent)
+(cd $APP/backend && npm ci --omit=dev --no-audit --no-fund --silent)
 
 echo "== Database and settings"
 systemctl enable -q --now postgresql
@@ -36,7 +36,7 @@ if [ ! -f $ENV_FILE ]; then
   sudo -u postgres psql -qc "create role tworays login password '$DB_PASSWORD'" 2>/dev/null ||
     sudo -u postgres psql -qc "alter role tworays password '$DB_PASSWORD'"
   sudo -u postgres createdb -O tworays tworays 2>/dev/null || true
-  # Payment keys start as random text: the server needs a value, and nobody can guess it to forge a webhook.
+  # Random until the real keys are set, so nobody can guess them.
   umask 077
   cat > $ENV_FILE <<EOF
 PORT=3000
@@ -64,6 +64,25 @@ WorkingDirectory=$APP/backend
 EnvironmentFile=$ENV_FILE
 ExecStart=$(command -v node) src/server.ts
 Restart=always
+# Someone who breaks into the API still cannot change the server's files.
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+RestrictNamespaces=true
+RestrictSUIDSGID=true
+RestrictRealtime=true
+LockPersonality=true
+CapabilityBoundingSet=
+MemoryMax=900M
 [Install]
 WantedBy=multi-user.target
 EOF
@@ -72,7 +91,7 @@ systemctl daemon-reload
 systemctl enable -q 2rays caddy
 systemctl restart 2rays caddy
 
-# The token is passed to curl on stdin so it never shows in the process list.
+# On stdin, so the token does not show in the process list.
 telegram() { printf 'url = "https://api.telegram.org/bot%s/%s"\n' "$TOKEN" "$1" | curl -fsS -K - "${@:2}"; }
 TOKEN=$(sed -n 's/^TELEGRAM_BOT_TOKEN=//p' $ENV_FILE)
 if [ -z "$TOKEN" ] && ! { : </dev/tty; } 2>/dev/null; then

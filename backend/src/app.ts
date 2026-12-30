@@ -1,10 +1,10 @@
-import express from "express";
+import express, { type RequestHandler } from "express";
 import helmet from "helmet";
 import { toNodeHandler } from "better-auth/node";
 import type { Deps } from "./deps.ts";
-import { checkOrigin, cors } from "./middleware/checkOrigin.ts";
+import { checkOrigin, cors, onlyFrom } from "./middleware/checkOrigin.ts";
 import { errorHandler } from "./middleware/errorHandler.ts";
-import { adminRoutes } from "./routes/admin.ts";
+import { logRefusals } from "./middleware/logRefusals.ts";
 import { healthRoutes } from "./routes/health.ts";
 import { pricingRoutes } from "./routes/pricing.ts";
 import { pinRoutes } from "./routes/pin.ts";
@@ -19,21 +19,32 @@ import { telegramRoutes } from "./routes/telegram.ts";
 
 type AuthHandler = Parameters<typeof toNodeHandler>[0];
 
-// Order matters: Better Auth and the webhooks read the raw request, so they come before express.json().
+// Only the sign-in calls our apps use are open. Add one here when an app needs it.
+const SIGN_IN_CALLS = /^\/api\/auth\/(?:get-session|sign-out|revoke-other-sessions|error|expo-authorization-proxy|callback\/[\w-]+|sign-in\/(?:social|email-otp)|email-otp\/send-verification-otp|phone-number\/(?:send-otp|verify))$/;
+// Better Auth would read a body of any size, so it is read here first, with a limit.
+const smallBody: RequestHandler[] = [express.text({ type: () => true, limit: "64kb" }), (req, _res, next) => { req.body ||= undefined; next(); }];
+
+// No browser or proxy may keep a copy of these answers.
+const neverStored: RequestHandler = (_req, res, next) => { res.set("Cache-Control", "no-store"); next(); };
+
+// Before express.json(): sign-in and the webhooks read the raw request.
 export function createApp(deps: Deps, auth?: AuthHandler) {
   const app = express();
   app.set("trust proxy", 1);
-  app.use(helmet());
+  app.use(helmet(), neverStored);
+  if (deps.perAddress) app.use(deps.perAddress);
+  app.use(logRefusals);
+  if (deps.adminOrigin) app.use("/admin/api", onlyFrom(deps.adminOrigin));
   if (deps.allowedOrigins) app.use(cors(deps.allowedOrigins));
-  if (auth) app.all("/api/auth/*splat", toNodeHandler(auth));
+  if (auth) app.all(SIGN_IN_CALLS, smallBody, toNodeHandler(auth));
   app.use(healthRoutes(), pricingRoutes(deps), webhookRoutes(deps));
-  if (deps.adminDir) app.use("/admin", express.static(deps.adminDir));
+  if (deps.adminDir) app.use("/admin", express.static(deps.adminDir, { setHeaders: (res) => void res.setHeader("Cache-Control", "no-cache") }));
   if (deps.allowedOrigins) app.use(checkOrigin(deps.allowedOrigins));
   app.use(["/profile", "/pin", "/transfers", "/kyc"], deviceGate(deps));
-  app.use(kycRoutes(deps)); // before express.json: ID photos are bigger than its limit
+  app.use(kycRoutes(deps)); // before express.json(): ID photos are bigger than its limit
   app.use(express.json());
   if (deps.telegram) app.use(telegramRoutes(deps.pool, deps.telegram, deps.background, deps.notify));
-  app.use(deviceRoutes(deps), profileRoutes(deps), pinRoutes(deps), transferRoutes(deps), adminRoutes(deps), dashboardRoutes(deps));
+  app.use(deviceRoutes(deps), profileRoutes(deps), pinRoutes(deps), transferRoutes(deps), dashboardRoutes(deps));
   app.use((_req, res) => void res.status(404).json({ error: "Not found." }));
   app.use(errorHandler);
   return app;

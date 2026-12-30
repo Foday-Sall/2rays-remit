@@ -7,7 +7,7 @@ import { imageType } from "../services/vault.ts";
 import { parseBody } from "../validation/parseBody.ts";
 import { kycInput } from "../validation/schemas.ts";
 
-const MAX_BYTES = 4 * 1024 * 1024; // each photo
+const MAX_BYTES = 4 * 1024 * 1024; // per photo
 
 function photo(base64: string, what: string) {
   const bytes = Buffer.from(base64, "base64");
@@ -16,7 +16,6 @@ function photo(base64: string, what: string) {
   return bytes;
 }
 
-// The customer's side of the ID check. Mounted before the app-wide body reader, because photos are big.
 export function kycRoutes(deps: Deps) {
   const { pool, vault, tell = () => {} } = deps;
   const limiter = (deps.limiter ?? makeUserLimiter)();
@@ -27,14 +26,22 @@ export function kycRoutes(deps: Deps) {
       const { rows } = await pool.query("select status, reason from kyc_submissions where user_id = $1", [res.locals.userId]);
       res.json(rows[0] ? { status: rows[0].status, reason: rows[0].reason } : { status: "none" });
     })
-    .post("/kyc", limiter, express.json({ limit: "12mb" }), async (req, res) => {
+    // Checked before the photos are read, so a refused upload costs nothing.
+    .post("/kyc", limiter, async (_req, res, next) => {
       if (!vault) return void res.status(404).json({ error: "Not found." });
+      const { rows: [who] } = await pool.query(
+        "select p.first_name, p.last_name, k.status from user_profiles p left join kyc_submissions k on k.user_id = p.user_id where p.user_id = $1",
+        [res.locals.userId],
+      );
+      if (!who) return void res.status(403).json({ error: "Add your legal name and date of birth first." });
+      if (who.status && who.status !== "rejected") throw new BadRequest("Your ID was already sent.");
+      res.locals.who = `${who.first_name} ${who.last_name}`;
+      next();
+    }, express.json({ limit: "12mb" }), async (req, res) => {
       const userId = res.locals.userId as string;
-      const { rows: who } = await pool.query("select first_name, last_name from user_profiles where user_id = $1", [userId]);
-      if (!who[0]) return void res.status(403).json({ error: "Add your legal name and date of birth first." });
       const b = parseBody(kycInput, req.body ?? {});
-      const id = vault.seal(photo(b.idImage, "ID photo"), `${userId}:id`);
-      const selfie = vault.seal(photo(b.selfie, "selfie"), `${userId}:selfie`);
+      const id = vault!.seal(photo(b.idImage, "ID photo"), `${userId}:id`);
+      const selfie = vault!.seal(photo(b.selfie, "selfie"), `${userId}:selfie`);
       // Only a rejected check may be sent again, so an approved ID cannot be swapped for another.
       const { rowCount } = await pool.query(
         `insert into kyc_submissions (user_id, doc_type, id_image, selfie) values ($1, $2, $3, $4)
@@ -44,7 +51,7 @@ export function kycRoutes(deps: Deps) {
         [userId, b.docType, id, selfie],
       );
       if (!rowCount) throw new BadRequest("Your ID was already sent.");
-      tell(`ID to review from ${who[0].first_name} ${who[0].last_name}. Open the admin dashboard.`);
+      tell(`ID to review from ${res.locals.who}. Open the admin dashboard.`);
       res.status(201).json({ status: "pending" });
     });
 }

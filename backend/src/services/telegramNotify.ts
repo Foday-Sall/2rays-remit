@@ -19,7 +19,6 @@ export async function sendTelegram(token: string, chatId: string, text: string) 
   }
 }
 
-// The owner and every added admin hear about money moving.
 export async function notifyAdmins(pool: Pool, bot: Bot, text: string) {
   const chats = new Set([bot.chatId, ...(await listTelegramAdmins(pool))]);
   await Promise.all([...chats].map((id) => sendTelegram(bot.token, id, text)));
@@ -27,7 +26,7 @@ export async function notifyAdmins(pool: Pool, bot: Bot, text: string) {
 
 export const usd = (cents: number) => `$${(cents / 100).toFixed(2)}`;
 
-// Enough to find the transfer. Full phone and account numbers stay out of the chat.
+// Full phone and account numbers stay out of the chat.
 export function describe(t: Transfer) {
   const to = t.accountNumber ?? t.phoneNumber ?? "";
   return `${usd(t.totalCents)} paid, D ${t.receiveGmd} to ${t.bankName ?? t.channel} ...${to.slice(-3)}\nRef: 2R-${t.id.slice(0, 8).toUpperCase()}`;

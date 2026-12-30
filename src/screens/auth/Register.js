@@ -1,4 +1,3 @@
-// One sign-in for new and returning people: Apple or Google, legal details once, then the 4-digit PIN.
 import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, Pressable, Alert, ActivityIndicator, Platform } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
@@ -14,11 +13,9 @@ import BrandScene, { useScene } from '../../components/brand/BrandScene';
 import TransferIllustration from '../../components/brand/TransferIllustration';
 import { colors, fonts } from '../../theme';
 import { useStore } from '../../store';
-import { authFromUser } from '../../services/authUser';
-import { signInWithGoogle, signInWithApple, googleIsLive, resumeSignIn } from '../../services/socialSignIn';
+import { signInWithGoogle, signInWithApple, resumeSignIn } from '../../services/socialSignIn';
 import { savedProfileName } from '../../services/legalProfile';
 import { hasServerPin } from '../../services/serverPin';
-import { API_URL } from '../../services/config';
 
 export default function Register() {
   const nav = useNavigation();
@@ -28,15 +25,14 @@ export default function Register() {
   const insets = useSafeAreaInsets();
   const focused = useIsFocused();
   const { openSheet, logoTop, unit } = useScene();
-  
+
   const artWidth = Math.min(width - 48, 360);
   const type = (n) => ({ fontSize: n * ui });
   const round = { height: 58 * ui, borderRadius: 29 * ui };
 
   const finish = async (result) => {
     const name = result.name || state.profile?.name || '';
-    const auth = authFromUser(result.method, null, { name, email: result.email });
-    if (result.userId) auth.userId = result.userId;
+    const auth = { method: result.method, userId: result.userId, name, email: result.email, at: new Date().toISOString() };
     if (state.pinSet || state.pin) {
       dispatch({ type: 'AUTH_USER', auth });
       nav.reset({ index: 0, routes: [{ name: 'Main' }] });
@@ -46,7 +42,7 @@ export default function Register() {
     let savedName = null;
     let hasPin = false;
     try {
-      if (!result.demo) savedName = await savedProfileName();
+      savedName = await savedProfileName();
       if (savedName) hasPin = await hasServerPin();
     } catch (e) {
       return Alert.alert('Sign-in failed', e.message);
@@ -54,7 +50,7 @@ export default function Register() {
     if (savedName) {
       return nav.navigate(hasPin ? 'EnterPin' : 'CreatePin', { profile: { name: savedName }, auth });
     }
-    nav.navigate('LegalDetails', { name, auth, demo: !!result.demo });
+    nav.navigate('LegalDetails', { name, auth });
   };
 
   const run = async (method, signIn) => {
@@ -69,11 +65,9 @@ export default function Register() {
   useEffect(() => {
     if (state.hydrated) run('google', async () => (await resumeSignIn()) || { ok: false, canceled: true });
     // once, after the saved state is back
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.hydrated]);
 
   const apple = () => run('apple', signInWithApple);
-  const isDemo = !googleIsLive || !API_URL;
 
   return (
     <View style={styles.screen}>
@@ -118,7 +112,7 @@ export default function Register() {
             )}
           </PressScale>
           <Text style={[styles.note, type(13)]}>
-            {isDemo ? 'Demo sign-in: no real account is used yet.' : 'We only get your name and email.'}
+            We only get your name and email.
           </Text>
         </FadeIn>
       </View>

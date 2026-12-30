@@ -1,4 +1,4 @@
-// Web only: load the app's fonts, and make Alert.alert work (React Native Web ignores it).
+// React Native Web ignores Alert.alert, so it is made here.
 import { Alert } from 'react-native';
 import * as Font from 'expo-font';
 import { colors } from '../../../src/theme';
@@ -13,7 +13,7 @@ Font.loadAsync({
 Alert.alert = (title, message, buttons, options) => {
   const list = buttons?.length ? buttons : [{ text: 'OK' }];
   const nodes = [el('h2', 'margin:0 0 8px;font:700 19px GTWalsheimBold,sans-serif;text-align:center', title)];
-  if (message) nodes.push(el('p', 'margin:0 0 14px;color:#6B7280;font:15px/1.45 GTWalsheimRegular,sans-serif;text-align:center', message));
+  if (message) nodes.push(el('p', 'margin:0 0 14px;color:#6B7280;font:15px/1.45 GTWalsheimRegular,sans-serif;text-align:center;white-space:pre-line', message));
   let close = () => {};
   const pick = (button) => { close(); button?.onPress?.(); };
   for (const button of list) {

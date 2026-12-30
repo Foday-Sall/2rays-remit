@@ -1,8 +1,7 @@
 import type { RequestHandler } from "express";
 import type { Deps } from "../deps.ts";
 
-// Stops a send from a blocked account, or from one whose ID has not been approved.
-// The ID check is on only when there is a key to protect the photos with.
+// The ID check is on only when there is a key to protect the photos.
 export const requireVerified = ({ pool, vault }: Pick<Deps, "pool" | "vault">): RequestHandler => async (_req, res, next) => {
   const { rows } = await pool.query(
     "select exists (select 1 from blocked_users where user_id = $1) as blocked, (select status from kyc_submissions where user_id = $1) as kyc",

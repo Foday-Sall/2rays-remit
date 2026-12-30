@@ -4,7 +4,7 @@ import { API_URL } from './config';
 import { deviceHeaders } from './device';
 import { signedOut } from './session';
 
-// 'omit' because the docs warn 'include' fights the Cookie header we set by hand.
+// 'include' would fight the Cookie header set by hand.
 export async function api(path, { method = 'GET', body, headers = {}, timeoutMs } = {}) {
   const cookie = await authClient.getCookie();
   const res = await fetchJson(

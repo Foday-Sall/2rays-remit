@@ -12,7 +12,7 @@ export default function Fit({ width, children }) {
   const scale = room && need ? Math.min(largest, room / need) : 1;
   return (
     <View style={styles.zone} onLayout={(e) => setRoom(e.nativeEvent.layout.height)}>
-      {/* absolute so the child is measured at its natural height, not squeezed by the zone */}
+      {/* absolute, so the child is measured at its natural height */}
       <View style={[styles.content, { width, opacity: need ? 1 : 0, transform: [{ scale }] }]} onLayout={(e) => setNeed(e.nativeEvent.layout.height)}>
         {children}
       </View>

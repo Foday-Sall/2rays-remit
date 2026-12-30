@@ -1,12 +1,7 @@
-// Web sign-in: the browser goes to Google or Apple and comes back with a session cookie.
-// Without a server (EXPO_PUBLIC_API_URL) or the Google key, it returns a demo account, like the phone.
+// The browser goes to Google or Apple and comes back with a session cookie.
 import { authClient } from '../../../src/services/authClient';
-import { API_URL } from '../../../src/services/config';
 
 const PENDING = 'tworays_signin';
-export const googleIsLive = Boolean(process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID);
-
-const demo = (method) => ({ ok: true, demo: true, method, name: 'Demo User', email: `demo.${method}@example.com` });
 
 async function leaveFor(provider) {
   const here = `${window.location.origin}${window.location.pathname}`;
@@ -17,8 +12,8 @@ async function leaveFor(provider) {
   return { ok: false, message: error.message || 'Sign-in failed.' };
 }
 
-export const signInWithGoogle = async () => (googleIsLive && API_URL ? leaveFor('google') : demo('google'));
-export const signInWithApple = async () => (API_URL ? leaveFor('apple') : demo('apple'));
+export const signInWithGoogle = () => leaveFor('google');
+export const signInWithApple = () => leaveFor('apple');
 export const forgetGoogleAccount = async () => {};
 
 export const signInPending = () => !!window.sessionStorage.getItem(PENDING);

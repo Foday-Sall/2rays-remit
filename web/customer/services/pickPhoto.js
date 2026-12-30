@@ -1,5 +1,4 @@
-// The browser's own picker: on a phone it offers the camera or the gallery, on a laptop a file.
-// The photo is shrunk here, so a large one uploads quickly and hidden details such as location are dropped.
+// The photo is made smaller here, so it uploads quickly and hidden details such as location are dropped.
 const LONGEST = 1600;
 
 export function pickPhoto() {

@@ -51,5 +51,5 @@ jobs:
           cache: npm
 
       - name: npm audit
-        continue-on-error: true # findings are flagged in the log without failing the pipeline
+        continue-on-error: true # shown in the log, but does not fail the job
         run: npm audit --audit-level=high

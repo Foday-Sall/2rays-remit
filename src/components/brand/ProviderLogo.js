@@ -1,6 +1,4 @@
-// Brand logo as an app-icon tile: the artwork fills the rounded square edge to edge, with a
-// hairline ring so light logos (and Wave's cyan) stay distinct from the UI around them.
-// `fit` keeps the old padded white tile for wide bank wordmarks.
+// `fit` shows a wide logo whole inside the tile.
 import React from 'react';
 import { View, StyleSheet } from 'react-native';
 import { SvgXml } from 'react-native-svg';

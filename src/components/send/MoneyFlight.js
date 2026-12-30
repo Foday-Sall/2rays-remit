@@ -1,4 +1,3 @@
-// The transfer as a flight: a dollar coin leaves the US, turns into dalasi half way and lands in The Gambia.
 import React, { useEffect, useRef } from 'react';
 import { View, Text, Animated, Easing, StyleSheet } from 'react-native';
 import Svg, { Path } from 'react-native-svg';

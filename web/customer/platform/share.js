@@ -1,4 +1,4 @@
-// Phone browsers have a share sheet; many computer browsers do not, so the text is copied there.
+// Many computer browsers have no share sheet, so the text is copied there.
 import { Alert } from 'react-native';
 
 export async function shareText(message) {

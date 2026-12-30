@@ -1,7 +1,5 @@
-// The calls to our server around a payment. The phone and web payment screens both use these.
 import * as Crypto from 'expo-crypto';
 import { api } from './api';
-import { API_URL } from './config';
 import { WALLETS } from '../utils/providers';
 import { displayPhone } from '../utils/phone';
 
@@ -24,12 +22,10 @@ export async function createIntent(transferId, paymentMethodId, done) {
   done({ error: { code: 'Failed', message: res.body.error || 'Could not reach the payment server.' } });
 }
 
-// What a transfer's server status means to the person who sent it.
 const STATUS_LABELS = { DELIVERED: 'Completed', PAYOUT_FAILED: 'Refund on the way', REFUNDED: 'Refunded' };
 
 const labelOf = (status) => STATUS_LABELS[status] || 'On its way';
 
-// One transfer from the server, in the shape the history screens show.
 function toTx(t) {
   const contactPhone = t.accountNumber || t.phoneNumber || '';
   const contactName = t.recipientName || (t.accountNumber ? `Account ${t.accountNumber}` : displayPhone(contactPhone));
@@ -44,9 +40,8 @@ function toTx(t) {
   };
 }
 
-// The real history, so it is the same on every phone and browser. Null when the server cannot be reached.
+// Null when the server cannot be reached.
 export async function fetchHistory() {
-  if (!API_URL) return null;
   const res = await api('/transfers');
   return res.ok && Array.isArray(res.body) ? res.body.map(toTx) : null;
 }
@@ -68,10 +63,9 @@ export async function wasPaidAnyway(transferId) {
 // Makes the transfer before any card is charged, and stops if the price moved since the screen was shown.
 export async function prepareTransfer(recipient, totalUsd) {
   const shownCents = Math.round(totalUsd * 100);
-  if (!API_URL) return { ok: true, transferId: null, amountCents: shownCents };
   const made = await startTransfer(recipient, Crypto.randomUUID());
   if (!made.ok) return { ok: false, message: made.body.error || 'Could not start the transfer.' };
-  // one cent of slack: the app and server round the same sum with different float maths
+  // one cent of slack: the app and the server round differently
   if (made.body.totalCents > shownCents + 1) return { ok: false, message: 'The rate or fee just changed. Check the new total and try again.' };
   // The total can stay the same while the rate drops, so what they receive is compared too.
   if (made.body.receiveGmd < recipient.receiveGmd) return { ok: false, message: 'The rate just changed. Check what they receive and try again.' };

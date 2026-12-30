@@ -6,8 +6,7 @@ type Conn = pg.Client & { broken: boolean; close(): Promise<void>; release(): vo
 type Scope = { idle: Conn[]; open: boolean };
 const scopes = new AsyncLocalStorage<Scope>();
 
-// A Worker may not keep a connection between requests, but inside one request the same connection is used
-// again and again. Opening one costs several trips, and a single request asks the database many things.
+// One connection per request: a Worker may not keep one between requests, and one for every query is slow.
 export async function withConnections<T>(work: () => Promise<T>): Promise<T> {
   const scope: Scope = { idle: [], open: true };
   try {
@@ -18,14 +17,14 @@ export async function withConnections<T>(work: () => Promise<T>): Promise<T> {
   }
 }
 
-// Hyperdrive holds the real pool next to the database. Work that outlives its request opens its own connection.
+// Work that outlives its request opens its own connection.
 export function requestPool(connectionString: () => string): pg.Pool {
   async function connect(): Promise<Conn> {
     const scope = scopes.getStore();
     const waiting = scope?.open ? scope.idle.pop() : undefined;
     if (waiting) return waiting;
     const client = new pg.Client({ connectionString: connectionString() });
-    // The Workers socket also reports an "error" when we close it ourselves; that one is not worth logging.
+    // Closing it ourselves also reports an error, which is not worth logging.
     let closing = false;
     const conn: Conn = Object.assign(client, {
       broken: false,

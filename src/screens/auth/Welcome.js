@@ -1,4 +1,3 @@
-// Intro: story-style slides that play by themselves (timed progress bars), tap sides to skip, swipe works too.
 import React, { useEffect, useRef, useState } from 'react';
 import { View, Text, StyleSheet, Pressable, Animated, Easing, FlatList, Platform } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
@@ -11,6 +10,7 @@ import { FadeIn, PressScale, useResponsive } from '../../components/ui/Motion';
 import BrandScene, { useScene } from '../../components/brand/BrandScene';
 import Fit from '../../components/ui/Fit';
 import { tap } from '../../utils/haptics';
+import { useLivePricing } from '../../services/pricing';
 import { colors, fonts } from '../../theme';
 
 const SLIDE_MS = 4200;
@@ -44,6 +44,7 @@ export default function Welcome() {
   const [round, setRound] = useState(0);
   // a browser does not stretch list items to the list's height, which the art is sized from
   const [listHeight, setListHeight] = useState(0);
+  useLivePricing(); // the first slide shows today's rate
 
   // coming back from sign-in, the scene folds up from where that screen left it
   useEffect(() => {
@@ -68,7 +69,6 @@ export default function Welcome() {
     const run = Animated.timing(progress, { toValue: 1, duration: SLIDE_MS, easing: Easing.linear, useNativeDriver: true });
     run.start(({ finished }) => finished && goTo(index + 1));
     return () => run.stop();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [index, round, focused]);
 
   const onSwipeEnd = (e) => {

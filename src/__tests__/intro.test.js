@@ -1,4 +1,3 @@
-// Guards the logo intro Lottie played on the splash screen.
 const intro = require('../../assets/lottie/logo_intro.json');
 
 const shapesOf = (node, out = []) => {

@@ -13,7 +13,7 @@ const url = process.env.TEST_DATABASE_URL;
 const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4]).toString("base64");
 
 describe.skipIf(!url)("ID checks and the admin dashboard", () => {
-  // Its own schema, so it can run at the same time as the other files that use this database.
+  // Its own schema, so test files can run side by side.
   const pool = new pg.Pool({ connectionString: url, options: "-c search_path=dashboard_test" });
   const quiet = { warn() {}, error() {} } as unknown as Console;
   const refunds: string[] = [];
@@ -59,7 +59,7 @@ describe.skipIf(!url)("ID checks and the admin dashboard", () => {
     payout = { send: vi.fn(async () => ({ id: "po_9", status: "succeeded" })), get: vi.fn(), findByTransfer: vi.fn(async () => null) } as unknown as PayoutClient;
     const notify = (user: string, m: { subject: string }) => void mails.push(`${user}: ${m.subject}`);
     api = createApp({
-      pool, payments, payouts: payoutService(pool, payments, payout, quiet, undefined, notify), waychit: payout, notify, disputes,
+      pool, payments, payouts: payoutService(pool, payments, payout, quiet, undefined, notify), waychit: payout, notify, disputes, tell: (text) => void told.push(text),
       vault: vault("11".repeat(32)), adminEmails: ["boss@example.com"],
       getUser: async (h) => (h["x-user"] ? {
         id: String(h["x-user"]), phoneVerified: true, emailVerified: h["x-unproven"] !== "yes",
@@ -148,6 +148,7 @@ describe.skipIf(!url)("ID checks and the admin dashboard", () => {
     expect((await post(body).expect(200)).body.status).toBe("succeeded");
     await post(body).expect(200);
     expect(payout.send).toHaveBeenCalledTimes(1);
+    expect(told).toEqual(["Payout by hand from boss@example.com\nD 500 to afrimoney ...234\nWaychit says: succeeded"]);
     await post({ ...body, amountGmd: 600 }).expect(400);
     await post({ ...body, id: crypto.randomUUID(), amountGmd: 20000 }).expect(400);
     await request(api).post("/admin/api/payouts").set(as("u1")).send(body).expect(403);
@@ -192,6 +193,9 @@ describe.skipIf(!url)("ID checks and the admin dashboard", () => {
     const rates = { rate: 73, feePercent: 1, stripePercent: 2.9, stripeFlat: 0.3, payoutPercent: 1.6, minUsd: 5, maxUsd: 1000, dailyUsd: 900, monthlyUsd: 2000, maxPayoutGmd: 10000, blockOnDispute: false };
     await request(api).put("/admin/api/pricing").set(boss).send({ ...rates, rate: 730 }).expect(400);
     await request(api).put("/admin/api/pricing").set(boss).send(rates).expect(200);
+    expect(told[0]).toMatch(/^Settings changed by boss@example.com\nRate 72 to 73\n/);
+    await request(api).put("/admin/api/pricing").set(boss).send(rates).expect(200);
+    expect(told).toHaveLength(1);
     await request(api).put("/admin/api/pricing").set(boss).send({ ...rates, dailyUsd: 3000 }).expect(400);
     expect((await request(api).get("/admin/api/pricing").set(boss)).body).toMatchObject({ dailyUsd: 900, monthlyUsd: 2000, maxPayoutGmd: 10000, blockOnDispute: false });
     const { body } = await request(api).get("/pricing").expect(200);
@@ -242,7 +246,7 @@ describe.skipIf(!url)("ID checks and the admin dashboard", () => {
     const awa = async () => (await request(api).get("/admin/api/customers?q=awa").set(boss)).body[0];
     expect([Number((await awa()).max_usd), (await awa()).daily_usd, Number((await awa()).monthly_usd)]).toEqual([200, null, 500]);
     expect((await request(api).get("/transfers/limits").set(as("u1"))).body.maxUsd).toBe(200);
-    expect((await request(api).get("/admin/api/audit").set(boss)).body[0]).toMatchObject({ action: "limits", target: "u1" });
+    expect((await request(api).get("/admin/api/audit").set(boss)).body[0]).toMatchObject({ action: "limits", target: "u1", name: "Awa Jallow" });
     await setLimits("u1", { maxUsd: 1 }).expect(400);
     await setLimits("u1", { dailyUsd: 300, monthlyUsd: 200 }).expect(400);
     await setLimits("nobody", { maxUsd: 200 }).expect(404);
@@ -270,14 +274,39 @@ describe.skipIf(!url)("ID checks and the admin dashboard", () => {
     await pool.query("update transfers set updated_at = now() - interval '5 minutes'");
     await payoutService(pool, payments, payout, quiet).retryStuck();
     expect(payout.send).not.toHaveBeenCalled();
-    // An unblock by an admin is not undone by a later notice, and a won dispute lets the money go.
     await request(api).post("/admin/api/customers/u1/unblock").set(boss).expect(200);
     bank = { status: "won" };
     await notice().expect(200);
     expect(await isBlocked()).toBe(false);
-    expect(told[1]).toMatch(/won/);
+    expect(told.slice(1)).toEqual([expect.stringMatching(/may send again/), expect.stringMatching(/won/)]);
     await request(api).post(`/admin/api/transfers/${id}/send`).set(boss).expect(200);
     expect(payout.send).toHaveBeenCalledTimes(1);
+  });
+
+  test("a lost dispute closes a transfer that never went out", async () => {
+    const id = await disputed();
+    await notice().expect(200);
+    bank = { status: "lost" };
+    await notice().expect(200);
+    expect((await statusOf(id)).status).toBe("REFUNDED");
+    expect(payout.send).not.toHaveBeenCalled();
+  });
+
+  test("transfers are found by receipt, phone, recipient and customer", async () => {
+    const id = await paidTransfer();
+    await pool.query("update transfers set recipient_name = 'Fatou Camara' where id = $1", [id]);
+    await paidTransfer();
+    const found = async (q: string) => (await request(api).get("/admin/api/transfers").query({ q }).set(boss).expect(200)).body.map((t: { id: string }) => t.id);
+    const receipt = `2R-${id.slice(0, 8).toUpperCase()}`;
+    expect([await found(receipt), await found(receipt.slice(0, 9)), await found(id), await found("camara")]).toEqual([[id], [id], [id], [id]]);
+    expect([(await found("877001234")).length, (await found("awa jal")).length, (await found("awa@example")).length, (await found("")).length]).toEqual([2, 2, 2, 2]);
+    expect([await found("nobody"), await found("2R-"), await found("%")]).toEqual([[], [], []]);
+    await request(api).get("/admin/api/transfers?q=%00").set(boss).expect(400);
+  });
+
+  test("someone who does not exist cannot be stopped", async () => {
+    await request(api).post("/admin/api/customers/nobody/block").set(boss).expect(404);
+    expect((await pool.query("select 1 from blocked_users")).rowCount).toBe(0);
   });
 
   test("blocking on a dispute can be switched off", async () => {

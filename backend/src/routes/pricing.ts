@@ -3,8 +3,8 @@ import type { Deps } from "../deps.ts";
 import { currentPricing } from "../repositories/pricing.ts";
 import { makeQuote } from "../services/quote.ts";
 
-// Public: the app shows the rate, limits and a quote before anyone signs in.
-// Anyone can call these as often as they like, so the database is asked once every few seconds. A real transfer always reads the live price.
+// Public: shown before anyone signs in.
+// Kept for a few seconds to spare the database. A real transfer always reads the live price.
 const KEEP_MS = 5000;
 
 export const pricingRoutes = ({ pool }: Deps) => {
@@ -14,6 +14,7 @@ export const pricingRoutes = ({ pool }: Deps) => {
     return kept.pricing;
   };
   return Router()
-    .get("/pricing", async (_req, res) => void res.json(await live()))
+    // The landing page reads this too.
+    .get("/pricing", async (_req, res) => void res.set("Access-Control-Allow-Origin", "*").json(await live()))
     .get("/quote", async (req, res) => void res.json(makeQuote(Number(req.query.sendUsd), await live())));
 };

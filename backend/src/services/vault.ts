@@ -1,6 +1,6 @@
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 
-// ID photos at rest: AES-256-GCM. A copy of the database alone shows nothing.
+// Encrypted, so a copy of the database alone shows no ID photos.
 export function vault(keyHex: string) {
   if (!/^[0-9a-f]{64}$/i.test(keyHex)) throw new Error("KYC_KEY must be 64 hex characters (openssl rand -hex 32)");
   const key = Buffer.from(keyHex, "hex");

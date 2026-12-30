@@ -12,7 +12,6 @@ const prettyTitle = (title = '') => title.replace(RAW_PHONE, (n) => displayPhone
 
 const TEXT = colors.ink;
 
-
 function amountLabel(tx) {
   const sign = tx.amount > 0 ? '+' : '-';
   if (tx.currency === 'USD') return `${sign}$${Math.abs(tx.amount).toFixed(2)}`;
@@ -34,7 +33,7 @@ export default function TransactionRow({ tx, compact = false, onPress }) {
         <Text style={styles.title} numberOfLines={1}>{prettyTitle(tx.title)}</Text>
         <Text style={styles.date}>{fmtTxDate(tx.date)}</Text>
       </View>
-      {/* no status here: the receipt shows it when a transfer is opened */}
+      {/* No status here: only the receipt shows it. */}
       <Text style={[styles.amount, credit && styles.credit]}>{label}</Text>
     </View>
   );

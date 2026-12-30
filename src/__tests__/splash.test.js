@@ -1,4 +1,3 @@
-// Splash plays the intro, then moves on.
 import React from 'react';
 import { render, act } from '@testing-library/react-native';
 import Splash from '../screens/auth/Splash';
@@ -15,7 +14,6 @@ beforeEach(() => {
   mockRegistered = false;
 });
 
-// render, then let the reduce-motion check settle
 async function show() {
   const view = render(<Splash />);
   await act(async () => {});

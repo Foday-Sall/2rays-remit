@@ -1,4 +1,4 @@
-// Fingerprint (or Face ID) is a shortcut for the PIN, never a replacement: the PIN always works.
+// A shortcut for the PIN, never a replacement.
 import * as LocalAuthentication from 'expo-local-authentication';
 
 export async function canUseFingerprint() {

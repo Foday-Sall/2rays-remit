@@ -1,6 +1,5 @@
 import { requireEnv } from "../config/env.ts";
 
-// Twilio Verify makes and checks the code itself and handles US sender registration for us.
 const call = (path: string, form: Record<string, string>) => {
   const sid = requireEnv("TWILIO_ACCOUNT_SID");
   const login = Buffer.from(`${sid}:${requireEnv("TWILIO_AUTH_TOKEN")}`).toString("base64");
@@ -13,7 +12,7 @@ const call = (path: string, form: Record<string, string>) => {
   });
 };
 
-// Never throws: sendCode runs without being awaited, so an error here would crash the server.
+// Never throws: nobody waits for it, so an error would stop the server.
 export async function sendCode(phoneNumber: string) {
   try {
     const res = await call("Verifications", { To: phoneNumber, Channel: "sms" });

@@ -7,8 +7,6 @@ import { GambiaFlag } from '../brand/Flags';
 import { hasRealName, initialsOf, pastelFor } from '../../utils/recipients';
 import { colors, fonts } from '../../theme';
 
-// Coloured initials for people with a name, a grey person for bare numbers.
-// Gambian numbers carry the flag badge.
 export default function ContactAvatar({ name, gambian = false, size = 48, style }) {
   if (!hasRealName(name)) {
     return <SvgXml xml={gambian ? contactAvatarGambiaXml : contactAvatarXml} width={size} height={size} style={style} />;

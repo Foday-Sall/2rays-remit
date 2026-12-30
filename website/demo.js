@@ -13,7 +13,6 @@ import remitLogo from '../src/icons/remitLogo';
 import { fmtGmd, fmtUsd } from '../src/utils/format';
 import { fonts, colors } from '../src/theme';
 
-// Replays an animation each time it scrolls into view.
 function WhenSeen({ children, every }) {
   const box = useRef(null);
   const [run, setRun] = useState(0);
@@ -68,7 +67,7 @@ if (video) {
     near.disconnect();
   });
   near.observe(video);
-  // phone browsers put their skip buttons over the middle of the last frame, right on its text
+  // Phone browsers put skip buttons over the middle of the last frame, right on its text.
   const again = document.getElementById('again');
   const showEnd = (ended) => { video.controls = !ended; again.hidden = !ended; };
   video.addEventListener('ended', () => {
@@ -79,7 +78,7 @@ if (video) {
   again.addEventListener('click', () => video.play());
 }
 
-// the artwork's own lettering is unreadable at header size, so show the mark only; page.html writes the name
+// The artwork's lettering is unreadable at header size, so only the mark is shown.
 const mark = remitLogo.replace(/<path id="word-[^>]*\/>/g, '').replace(/viewBox="[^"]*" width="800" height="889"/, 'viewBox="60 0 640 760"');
 mount('logo', <SvgXml xml={mark} width={34} height={40} />);
 mount('hero-art', <View style={{ width: '100%' }}><TransferIllustration s={(n) => n * (Math.min(window.innerWidth - 40, 520) / 480)} /></View>);

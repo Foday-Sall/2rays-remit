@@ -1,4 +1,4 @@
-// Where every part of the brand scene sits on each screen, so one screen can start exactly where the last one ended.
+// Where each part of the scene sits on each screen.
 const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
 
 export function scenePoses({ width, height, top }) {

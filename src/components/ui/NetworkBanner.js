@@ -9,8 +9,7 @@ import { colors, fonts } from '../../theme';
 const SHOW_MS = 4000;
 const BACKGROUNDS = { offline: colors.ink, slow: colors.grayBlue, back: '#1E8E5A' };
 
-// Announces a change in the connection for a few seconds, then slides away. It never stays on screen:
-// what stays is the quiet note next to the rate and the disabled Pay button.
+// Shows for a few seconds when the connection changes, then slides away.
 export default function NetworkBanner() {
   const online = useOnline();
   const { state } = useStore();
@@ -43,7 +42,7 @@ export default function NetworkBanner() {
     timer.current = setTimeout(() => {
       Animated.timing(slide, { toValue: 0, duration: 260, useNativeDriver: true }).start(() => setNote(null));
     }, SHOW_MS);
-  }, [online, slow, signedIn]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [online, slow, signedIn]);
 
   useEffect(() => () => clearTimeout(timer.current), []);
 

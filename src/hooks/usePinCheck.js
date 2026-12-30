@@ -1,4 +1,3 @@
-// The unlock check: PIN with its lockout, and fingerprint as a shortcut.
 import { useEffect, useRef, useState } from 'react';
 import { useStore } from '../store';
 import { verifyPin } from '../services/pinVault';
@@ -9,7 +8,7 @@ export default function usePinCheck({ prompt, onPass }) {
   const { state, dispatch } = useStore();
   const [pin, setPin] = useState('');
   const [error, setError] = useState(false);
-  const [note, setNote] = useState(''); // why the PIN could not be checked
+  const [note, setNote] = useState('');
   const [now, setNow] = useState(Date.now());
   const [hasFingerprint, setHasFingerprint] = useState(false);
   const alive = useRef(true); // a late answer must not pay after the person cancelled
@@ -50,8 +49,7 @@ export default function usePinCheck({ prompt, onPass }) {
       if (!state.fingerprintOff) useFingerprint();
     });
     return () => { current = false; };
-    // ask once on open or when a lockout ends; the keypad key asks again
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // ask once on open or when a lockout ends
   }, [locked]);
 
   useEffect(() => {
@@ -77,7 +75,6 @@ export default function usePinCheck({ prompt, onPass }) {
       setTimeout(() => { setPin(''); setError(false); }, 650);
     })();
     return () => { current = false; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pin, locked]);
 
   const wait = lockedFor >= 60 ? `${Math.ceil(lockedFor / 60)} min` : `${lockedFor}s`;

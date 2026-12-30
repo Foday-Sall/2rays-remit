@@ -1,4 +1,3 @@
--- Unpaid transfers are closed after an hour (EXPIRED). Stripe closes the payment, so the history names it as the source.
 create or replace function log_transfer_event() returns trigger language plpgsql as $$
 begin
   if tg_op = 'UPDATE' and new.payout_tries > old.payout_tries then

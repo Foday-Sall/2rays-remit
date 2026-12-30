@@ -1,4 +1,3 @@
-// Splash: the logo assembles, then ribbons of light sweep in and carry it up to its place on the intro screen.
 import React, { useEffect, useRef, useState } from 'react';
 import { View, Animated, Easing, StyleSheet } from 'react-native';
 import { StatusBar } from 'expo-status-bar';

@@ -11,12 +11,16 @@ export const deviceOf = (req: Request) => {
 
 export const LOCKED = "This account is locked to another phone. On that phone open 2Rays, go to Settings, then Your connected devices, and approve this one. Then sign in again.";
 
-// A locked account answers only to devices its owner trusts. Requests that are not signed in are left to requireSignIn.
+// A locked account answers only to devices its owner trusts.
 export const deviceGate = ({ pool, getUser, notify = () => {} }: Pick<Deps, "pool" | "getUser" | "notify">): RequestHandler => async (req, res, next) => {
   const user = await getUser(req.headers);
   if (!user) return next();
+  res.locals.userId = user.id; // for the log
   const { id, name } = deviceOf(req);
-  const { trusted, added } = id ? await seeDevice(pool, user.id, id, name) : { trusted: false, added: false };
+  // Our apps always send a device id. A copied session without one counts as its own device, so the owner still
+  // gets the "new device" email. On a locked account it is refused.
+  const device = id || (user.sessionId && !(await lockHolder(pool, user.id)) ? `session-${user.sessionId}` : "");
+  const { trusted, added } = device ? await seeDevice(pool, user.id, device, name) : { trusted: false, added: false };
   if (added) notify(user.id, trusted ? securityMessages.newDevice(name) : securityMessages.deviceWaiting(name));
   if (trusted || !(await lockHolder(pool, user.id))) return next();
   res.status(403).json({ error: LOCKED, code: "DEVICE_LOCKED" });

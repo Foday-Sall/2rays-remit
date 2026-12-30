@@ -1,4 +1,3 @@
-// Home: send-only. One clear Send button, today's rate, where money can land, and recent transfers.
 import React, { useCallback } from 'react';
 import { View, Text, StyleSheet, Pressable, ScrollView, RefreshControl } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
@@ -28,7 +27,7 @@ export default function HomeScreen() {
   const { width } = useResponsive();
   const recent = state.txs.slice(0, HOME_TX_LIMIT);
   const firstName = (state.profile?.name || '').split(' ')[0];
-  // On a laptop it is the same screen, a little wider. The side menu already has the logo and Settings.
+  // On a laptop the side menu already has the logo and Settings.
   const { laptop } = useAppWindow();
   const gutter = { paddingHorizontal: Math.max(24, (width - (laptop ? 640 : MAX_CONTENT_WIDTH)) / 2) };
   const send = () => nav.navigate('SendMoney');
@@ -73,7 +72,7 @@ export default function HomeScreen() {
             <Text style={styles.rateLabel}>Today's rate</Text>
             <View style={styles.rate}>
               <USFlag size={22} />
-              <Text style={styles.rateText}>$1 = D {pricing.rate.toFixed(2)}</Text>
+              <Text style={styles.rateText}>$1 = D {pricing ? pricing.rate.toFixed(2) : '...'}</Text>
               <GambiaFlag size={22} />
             </View>
             {/* only said when the number above may not be today's */}

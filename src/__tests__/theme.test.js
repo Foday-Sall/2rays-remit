@@ -1,4 +1,4 @@
-// Keeps screens on the shared theme: these one-off colors were replaced by tokens from src/theme.js.
+// Screens must use the colours in src/theme.js.
 const fs = require('fs');
 const path = require('path');
 

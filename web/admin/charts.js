@@ -1,5 +1,4 @@
-// Small graphs, drawn at the width they are given so the words stay readable on a phone.
-// Everything is set as an attribute or as text, never as HTML.
+// Drawn at the width they are given, so the words stay readable on a phone.
 const NS = 'http://www.w3.org/2000/svg';
 const svg = (tag, props, ...children) => {
   const node = document.createElementNS(NS, tag);
@@ -20,7 +19,7 @@ function drawn(box, draw) {
   return box;
 }
 
-// data: [{ value, label, tip }]. label goes under the bar where there is room; tip is read out and shown on touch.
+// data: [{ value, label, tip }]. The label shows where there is room; the tip is read out and shown on touch.
 export function bars(data, { format, height = 230, about }) {
   const box = div('chart'), tip = div('tip');
   box.setAttribute('role', 'group');
@@ -52,7 +51,7 @@ export function bars(data, { format, height = 230, about }) {
   });
 }
 
-// A line with no numbers, for the small cards. The card says the number.
+// A line without numbers. The card says the number.
 export function spark(values) {
   const box = div('spark'), h = 52;
   box.setAttribute('aria-hidden', 'true');

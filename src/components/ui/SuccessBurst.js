@@ -1,5 +1,3 @@
-// The "peak" moment after a transfer: the check pops in, a ring spreads and rays of light shoot out.
-// Transform + opacity only; a static check when the OS "reduce motion" setting is on.
 import React, { useEffect, useRef } from 'react';
 import { View, Animated, Easing, StyleSheet } from 'react-native';
 import WIcon from './Icon';

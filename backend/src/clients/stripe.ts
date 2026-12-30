@@ -3,12 +3,11 @@ import { BadRequest } from "../errors.ts";
 import type { Transfer } from "../repositories/transfers.ts";
 import { logger } from "../services/logger.ts";
 
-// What Stripe itself says about a payment. feeCents is null until Stripe has worked it out.
+// feeCents is null until Stripe has worked it out.
 export type PaymentCheck = { status: string; amountCents: number; currency: string; transferId?: string; feeCents: number | null };
 type WebhookEvent = { type: string; paymentIntentId?: string; disputeId?: string };
 export type Dispute = { id: string; paymentIntentId: string | null; amountCents: number; currency: string; reason: string; status: string; dueBy: string | null; createdAt: string };
 
-// The filters of the Payments page, in Stripe's search language.
 export const PAYMENT_FILTERS = { succeeded: 'status:"succeeded"', failed: 'status:"failed"', refunded: 'refunded:"true"', disputed: 'disputed:"true"' };
 export type PaymentFilter = keyof typeof PAYMENT_FILTERS | "";
 export type PaymentRow = {
@@ -20,7 +19,7 @@ export type StripeBalance = { test: boolean; availableCents: number; pendingCent
 export type Payments = {
   createPaymentIntent(t: Transfer, paymentMethodId: string): Promise<{ id: string; clientSecret: string }>;
   check(paymentIntentId: string): Promise<PaymentCheck>;
-  closeUnpaid(paymentIntentId: string): Promise<string>; // the payment's status afterwards: "canceled", or "succeeded" if it was paid after all
+  closeUnpaid(paymentIntentId: string): Promise<string>; // "canceled", or "succeeded" if it was paid after all
   refund(t: Transfer): Promise<void>;
   list(filter: PaymentFilter, after?: string): Promise<{ payments: PaymentRow[]; next: string | null }>;
   balance(): Promise<StripeBalance>;
@@ -52,10 +51,10 @@ const usdOf = (amounts: { currency: string; amount: number }[]) => amounts.filte
 export function stripePayments(secretKey: string, webhookSecret: string): Payments {
   const stripe = new Stripe(secretKey);
   return {
-    // Idempotency keys tied to the transfer: a retried request can never create a second charge.
+    // One key per transfer, so a retry can never charge twice.
     async createPaymentIntent(t, paymentMethodId) {
       try {
-        // Trying another card changes the same payment, so one transfer can never be charged twice.
+        // Another card changes the same payment instead of making a second one.
         const intent = t.stripePaymentIntentId
           ? await stripe.paymentIntents.update(t.stripePaymentIntentId, { payment_method: paymentMethodId })
           : await stripe.paymentIntents.create(
@@ -89,7 +88,7 @@ export function stripePayments(secretKey: string, webhookSecret: string): Paymen
         if (e?.code !== "charge_already_refunded") throw e;
       });
     },
-    // Every try is a charge, so failed ones show too. The plain list is always up to date; Stripe's search can be a minute behind.
+    // The plain list is always up to date; Stripe's search can be a minute behind.
     async list(filter, after) {
       const expand = ["data.balance_transaction"];
       if (filter) {
@@ -108,7 +107,7 @@ export function stripePayments(secretKey: string, webhookSecret: string): Paymen
     },
     dispute: async (id) => toDispute(await stripe.disputes.retrieve(id)),
     recentDisputes: async () => (await stripe.disputes.list({ limit: 100 })).data.map(toDispute),
-    // Async on purpose: the Workers build of Stripe cannot check a signature the synchronous way.
+    // Workers can only check a signature with the async version.
     async verifyWebhook(payload, signature) {
       try {
         const event = await stripe.webhooks.constructEventAsync(payload, signature, webhookSecret);

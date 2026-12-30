@@ -1,10 +1,8 @@
 name: Device tests
 
+# Only when asked: this builds an APK for the emulators.
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths: ['src/**', 'assets/**', 'android/**', '.maestro/**', '.github/workflows/device-tests.yml', '.github/scripts/**']
 
 permissions:
   contents: read

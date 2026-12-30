@@ -1,4 +1,3 @@
--- One row of prices the client edits (admin page or Telegram bot later).
 create table pricing_settings (
     id              integer primary key,
     rate            numeric(12, 4) not null,

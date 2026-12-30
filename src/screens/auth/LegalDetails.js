@@ -1,4 +1,3 @@
-// Asked once after Apple or Google: the name and birth date exactly as on the person's ID.
 import React, { useState } from 'react';
 import { View, Text, TextInput, StyleSheet, ScrollView, KeyboardAvoidingView, Platform, Alert, Pressable, Modal } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
@@ -41,8 +40,8 @@ export default function LegalDetails() {
   const short = height < 700;
   const insets = useSafeAreaInsets();
   const focused = useIsFocused();
-  const { name = '', auth, demo } = useRoute().params || {};
-  const [given = '', ...rest] = name === 'Demo User' ? [] : name.split(' ');
+  const { name = '', auth } = useRoute().params || {};
+  const [given = '', ...rest] = name.split(' ');
   const [first, setFirst] = useState(given);
   const [last, setLast] = useState(rest.join(' '));
   const [picked, setPicked] = useState(null);
@@ -55,7 +54,7 @@ export default function LegalDetails() {
   const tooYoung = !!date && ageOn(date) < 18;
   const ready = !!first.trim() && !!last.trim() && !!date && !tooYoung && agreed;
 
-  // Nobody under 18 can send, so the calendar starts at the latest birth date that is allowed.
+  // Nobody under 18 can send, so the calendar starts at the latest date that is allowed.
   const openCalendar = () => {
     const now = new Date();
     setChosen(!!picked);
@@ -66,7 +65,7 @@ export default function LegalDetails() {
     setBusy(true);
     const details = { firstName: first.trim(), lastName: last.trim(), birthDate: date };
     try {
-      if (!demo) await saveProfile(details);
+      await saveProfile(details);
       nav.navigate('CreatePin', { profile: { name: `${details.firstName} ${details.lastName}` }, auth });
     } catch (e) {
       Alert.alert('Could not save your details', e.message || 'Check your connection and try again.');

@@ -5,15 +5,24 @@ const KEPT = 20; // per account, so made-up ids cannot fill the table
 export const lockHolder = async (pool: Pool, userId: string): Promise<string | null> =>
   (await pool.query("select device_id from device_locks where user_id = $1", [userId])).rows[0]?.device_id ?? null;
 
-// Remembers the device. A new one is trusted only while the account is not locked.
+// A new device is trusted only while the account is not locked.
 // "added" is true the first time a second or later device shows up.
 export async function seeDevice(pool: Pool, userId: string, deviceId: string, name: string) {
-  // Nearly every request comes from a device seen minutes ago, so those only read.
+  // Most requests come from a device seen minutes ago, so those only read.
   const known = await pool.query(
     "select approved from user_devices where user_id = $1 and device_id = $2 and name = $3 and last_seen > now() - interval '10 minutes'",
     [userId, deviceId, name],
   );
   if (known.rows[0]) return { trusted: !!known.rows[0].approved, added: false };
+  const before = Number((await pool.query("select count(*) from user_devices where user_id = $1", [userId])).rows[0].count);
+  if (before >= KEPT) {
+    // When the list is full, old and unapproved devices make room, or a new phone could never be approved.
+    await pool.query(
+      `delete from user_devices d where user_id = $1 and device_id <> $2 and last_seen < now() - case when approved then interval '30 days' else interval '1 day' end
+         and not exists (select 1 from device_locks l where l.user_id = d.user_id and l.device_id = d.device_id)`,
+      [userId, deviceId],
+    );
+  }
   const { rows } = await pool.query(
     `insert into user_devices (user_id, device_id, name, approved)
      select $1, $2, $3, not exists (select 1 from device_locks where user_id = $1)
@@ -23,8 +32,7 @@ export async function seeDevice(pool: Pool, userId: string, deviceId: string, na
      returning approved, (xmax = 0) as inserted`,
     [userId, deviceId, name],
   );
-  const added = !!rows[0]?.inserted && Number((await pool.query("select count(*) from user_devices where user_id = $1", [userId])).rows[0].count) > 1;
-  return { trusted: !!rows[0]?.approved, added };
+  return { trusted: !!rows[0]?.approved, added: !!rows[0]?.inserted && before > 0 };
 }
 
 export async function listDevices(pool: Pool, userId: string) {
@@ -53,7 +61,7 @@ export async function approveDevice(pool: Pool, userId: string, ref: string): Pr
 
 // For support, when the locked phone is lost.
 export async function unlockByEmail(pool: Pool, email: string) {
-  const { rows } = await pool.query('select id from "user" where lower(email) = lower($1)', [email]);
+  const { rows } = await pool.query('select id from "user" where email = lower($1)', [email]); // Better Auth keeps every address in small letters
   if (!rows[0]) return null;
   await unlock(pool, rows[0].id);
   return rows[0].id as string;

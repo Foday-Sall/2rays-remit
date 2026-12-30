@@ -15,7 +15,6 @@ export const toTransfer = (r: any): Transfer => ({
   createdAt: r.created_at.toISOString(), updatedAt: r.updated_at.toISOString(),
 });
 
-// What the app may see: no provider ids, no account details of other people.
 export const publicTransfer = (t: Transfer) => ({
   id: t.id, status: t.status, sendCents: t.sendCents, feeCents: t.feeCents, totalCents: t.totalCents,
   receiveGmd: t.receiveGmd, rate: t.rate, channel: t.channel, recipientName: t.recipientName, createdAt: t.createdAt,
@@ -29,7 +28,7 @@ export async function findTransfer(pool: Pool, id: string) {
   return rows[0] ? toTransfer(rows[0]) : null;
 }
 
-// The sender's own history, with who they sent to. Unpaid attempts are left out.
+// Unpaid tries are left out.
 export async function listTransfers(pool: Pool, userId: string) {
   const { rows } = await pool.query("select * from transfers where user_id = $1 and status not in ('CREATED', 'EXPIRED') order by created_at desc limit 50", [userId]);
   return rows.map(toTransfer).map((t) => ({ ...publicTransfer(t), phoneNumber: t.phoneNumber, accountNumber: t.accountNumber, bankName: t.bankName }));
@@ -45,7 +44,7 @@ export async function findByPayoutId(pool: Pool, payoutId: string) {
   return rows[0] ? toTransfer(rows[0]) : null;
 }
 
-// Which statuses each one may follow. A late or repeated answer can then never undo a finished transfer.
+// Which statuses each one may follow, so a late answer can never undo a finished transfer.
 const allowedFrom: Record<string, string[]> = {
   PAYOUT_PENDING: ["PAID", "PAYOUT_PENDING"],
   DELIVERED: ["PAID", "PAYOUT_PENDING"],
@@ -63,8 +62,8 @@ export async function setStatus(pool: Pool, id: string, status: string, payoutId
   return rowCount === 1;
 }
 
-// One payer at a time. Without this an admin could pay by hand, or refund, while a slow Waychit request is
-// still paying the same transfer. Money a bank may take back is never sent on. A hold ends by itself after a minute, longer than those requests can take.
+// One payer at a time: an admin cannot pay or refund while Waychit is still paying the same transfer.
+// Disputed money is never sent on. The hold ends by itself after a minute.
 export async function holdTransfer(pool: Pool, id: string) {
   const { rowCount } = await pool.query(
     `update transfers set held_until = now() + interval '1 minute' where id = $1 and status = 'PAID' and (held_until is null or held_until < now()) and not ${DISPUTED}`,
@@ -76,7 +75,7 @@ export const DISPUTED = "exists (select 1 from disputes d where d.payment_intent
 export const isDisputed = async (pool: Pool, id: string) => (await pool.query(`select 1 from transfers where id = $1 and ${DISPUTED}`, [id])).rowCount === 1;
 export const releaseTransfer = (pool: Pool, id: string) => pool.query("update transfers set held_until = null where id = $1", [id]);
 
-// Only a paid transfer that never went out. A receipt number can close one transfer, never two.
+// A receipt number can close one transfer, never two.
 export async function markSentByHand(pool: Pool, id: string, reference: string) {
   try {
     const { rowCount } = await pool.query(
@@ -90,7 +89,7 @@ export async function markSentByHand(pool: Pool, id: string, reference: string) 
   }
 }
 
-// Also moves the transfer to the back of the retry queue, so waiting ones never block newer ones.
+// Also moves it to the back of the queue, so a stuck transfer never blocks the others.
 export async function countPayoutTry(pool: Pool, id: string, error: string) {
   await pool.query("update transfers set payout_tries = payout_tries + 1, payout_error = left($2, 300), updated_at = now() where id = $1 and status = 'PAID'", [id, error]);
 }
@@ -113,7 +112,7 @@ export async function findByClientKey(pool: Pool, userId: string, clientKey: str
   return rows[0] ? toTransfer(rows[0]) : null;
 }
 
-// Returns null when this key already made a transfer, so nothing new was created.
+// Returns null when this key already made a transfer.
 export async function createTransfer(pool: Pool, t: Pick<Transfer, "id" | "userId" | "sendCents" | "feeCents" | "totalCents" | "receiveGmd" | "rate" | "channel" | "phoneNumber" | "accountNumber" | "bankName" | "recipientName" | "clientKey">) {
   const { rows } = await pool.query(
     `insert into transfers (id, user_id, status, send_cents, fee_cents, total_cents, receive_gmd, rate, channel, phone_number, account_number, recipient_name, client_key, bank_name)
@@ -128,6 +127,11 @@ export async function createTransfer(pool: Pool, t: Pick<Transfer, "id" | "userI
 export async function attachPaymentIntent(pool: Pool, id: string, paymentIntentId: string) {
   await pool.query("update transfers set stripe_payment_intent_id = $2, updated_at = now() where id = $1", [id, paymentIntentId]);
 }
+
+export const closeLost = (pool: Pool, paymentIntentId: string) => pool.query(
+  "update transfers set status = 'REFUNDED', updated_at = now() where stripe_payment_intent_id = $1 and status in ('PAID', 'PAYOUT_FAILED') and (held_until is null or held_until < now())",
+  [paymentIntentId],
+);
 
 // The only place a transfer becomes PAID. It only matches CREATED, so a repeated webhook gets nothing back.
 export async function markPaid(pool: Pool, paymentIntentId: string) {

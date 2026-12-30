@@ -1,4 +1,4 @@
-// The Terms and Privacy text. Change LEGAL_DATE whenever the wording changes.
+// Change LEGAL_DATE whenever the wording changes.
 export const LEGAL_DATE = '24 December 2026';
 
 export const LEGAL = {

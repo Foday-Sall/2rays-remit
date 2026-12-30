@@ -1,4 +1,3 @@
--- The emailed code that lets someone choose a new PIN. One per account, kept hashed.
 create table pin_codes (
   user_id text primary key,
   code_hash text not null,

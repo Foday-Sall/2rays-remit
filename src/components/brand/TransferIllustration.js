@@ -1,9 +1,4 @@
-// TransferIllustration — the complete intro artwork from the approved
-// reference: the supplied arrows/coins/sparkles SVG merged with the
-// "Send from USA" and "Receive in The Gambia" cards and their circular
-// flags. Design space is 480x260 units of the 864px-wide reference; the
-// caller passes `s()` (design-unit -> dp scale) so the composition stays
-// proportional on every device.
+// Drawn on a 480x260 grid; s() turns grid units into screen units.
 import React, { useEffect, useMemo, useRef } from 'react';
 import { View, Text, StyleSheet, Animated, Easing } from 'react-native';
 import { SvgXml } from 'react-native-svg';
@@ -13,8 +8,6 @@ import usaFlagXml from '../../icons/usa_icon';
 import gambiaFlagXmlRaw from '../../icons/gambia_flag';
 import { fonts } from '../../theme';
 
-// The supplied Gambia flag is rectangular (150x100). Clip it to a circle so
-// it matches the circular flag badges of the reference artwork.
 const gambiaInner = gambiaFlagXmlRaw
   .replace(/^[\s\S]*?<svg[^>]*>/, '')
   .replace(/<\/svg>\s*$/, '');
@@ -25,7 +18,7 @@ const gambiaFlagXml =
   gambiaInner +
   '</g></g></svg>';
 
-// SVG ids are shared across a web page, so each copy of the artwork gets its own or the arrows vanish.
+// SVG ids are shared across a web page, so each copy gets its own or the arrows vanish.
 let copies = 0;
 const ownIds = (xml, n) => xml.replace(/id="([^"]+)"/g, `id="$1-${n}"`).replace(/url\(#([^)]+)\)/g, `url(#$1-${n})`);
 
@@ -37,7 +30,6 @@ function FlagBadge({ xml, size }) {
   );
 }
 
-// One country card: colored pill with flag badge + label + bold title.
 function CountryCard({ xml, label, title, labelColor, gradient, layout, metrics, anim }) {
   return (
     <Animated.View
@@ -107,7 +99,6 @@ export default function TransferIllustration({ s, style }) {
 
   const popScale = pop.interpolate({ inputRange: [0, 1], outputRange: [0.86, 1] });
 
-  // Card metrics (reference 864px space, scaled).
   const metrics = {
     flagSize: s(50),
     labelSize: Math.max(s(19), 10.5),

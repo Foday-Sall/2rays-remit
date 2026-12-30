@@ -1,5 +1,3 @@
-// Settings: account actions, support, security and log out.
-// Layout mirrors the reference Settings screen; all branding is 2Rays Remit.
 import React from 'react';
 import ScreenHeader from '../../components/ui/ScreenHeader';
 import { View, Text, StyleSheet, ScrollView, Alert } from 'react-native';
@@ -9,11 +7,19 @@ import WIcon from '../../components/ui/Icon';
 import { Page, FadeIn, StaggerIn, PressScale } from '../../components/ui/Motion';
 import { useStore } from '../../store';
 import { colors, fonts } from '../../theme';
-import { fmtNational } from '../../utils/format';
+import { fmtNational, fmtUsd } from '../../utils/format';
+import { fetchLimits } from '../../services/limits';
 
 const APP_VERSION = '1.5.0';
 
-const demo = (title, message) => () => Alert.alert(title, message);
+const soon = (title, message) => () => Alert.alert(title, message);
+
+const showLimits = async () => {
+  const now = await fetchLimits().catch(() => null);
+  Alert.alert('Your limits', now
+    ? `Each transfer: up to ${fmtUsd(now.maxUsd)}\nIn 24 hours: up to ${fmtUsd(now.dailyUsd)}\nIn 30 days: up to ${fmtUsd(now.monthlyUsd)}\n\nYou can send ${fmtUsd(now.leftUsd)} right now.`
+    : 'Could not load your limits. Check your connection and try again.');
+};
 
 function Row({ icon, label, onPress }) {
   return (
@@ -30,7 +36,7 @@ export default function Profile() {
   const { profile } = state;
 
   const logout = () => {
-    Alert.alert('Log out?', 'Your demo account and history will be cleared from this device.', [
+    Alert.alert('Log out?', 'Your transfers stay safe in your account. Sign in again to see them.', [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Log out',
@@ -55,19 +61,15 @@ export default function Profile() {
             <Row
               icon="share"
               label="Invite a friend to join 2Rays Remit"
-              onPress={demo('Invite a friend', 'Invitations are coming soon.')}
+              onPress={soon('Invite a friend', 'Invitations are coming soon.')}
             />
-            <Row icon="sparkle" label="Redeem promo code" onPress={demo('Promo codes', 'Promo codes are coming soon.')} />
+            <Row icon="sparkle" label="Redeem promo code" onPress={soon('Promo codes', 'Promo codes are coming soon.')} />
           </View>
 
           <Text style={styles.sectionLabel}>Support</Text>
           <View style={styles.card}>
-            <Row icon="call" label="Contact support" onPress={demo('2Rays support', 'Support chat is coming soon.')} />
-            <Row
-              icon="assignment"
-              label="Check limits"
-              onPress={demo('Limits', 'Your transfer limits are shown on the live app.')}
-            />
+            <Row icon="call" label="Contact support" onPress={soon('2Rays support', 'Support chat is coming soon.')} />
+            <Row icon="assignment" label="Check limits" onPress={showLimits} />
           </View>
 
           <Text style={styles.sectionLabel}>Security</Text>
@@ -93,7 +95,7 @@ export default function Profile() {
               {'   |   '}
               <Text onPress={() => nav.navigate('Legal', { doc: 'privacy' })}>Privacy Policy</Text>
             </Text>
-            <PressableOpacity onPress={demo('Close account', 'Closing your account here is coming soon.')} accessibilityRole="button">
+            <PressableOpacity onPress={soon('Close account', 'Closing your account here is coming soon.')} accessibilityRole="button">
               <Text style={styles.closeLink}>Close my 2Rays Remit account</Text>
             </PressableOpacity>
           </View>

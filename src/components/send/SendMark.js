@@ -1,4 +1,3 @@
-// One calm mark for a transfer: a turning circle while it sends, then a tick that draws itself.
 import React, { useEffect, useRef } from 'react';
 import { View, Animated, Easing, StyleSheet } from 'react-native';
 import Svg, { Path } from 'react-native-svg';

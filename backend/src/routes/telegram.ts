@@ -10,7 +10,7 @@ import { sendTelegram } from "../services/telegramNotify.ts";
 
 export type TelegramConfig = { token: string; secret: string; chatId: string };
 
-// Telegram calls this URL. Only the owner chat and chats it has added can change anything; others get no reply.
+// Only the owner's chat and chats it added can change anything. Others get no reply.
 export const telegramRoutes = (pool: Pool, config: TelegramConfig, background: Background = runAfter, notify?: Notify) =>
   Router().post("/telegram/webhook", async (req, res) => {
     const given = Buffer.from(req.header("x-telegram-bot-api-secret-token") ?? "");
@@ -24,9 +24,10 @@ export const telegramRoutes = (pool: Pool, config: TelegramConfig, background: B
       if (!message?.text || !chatId) return;
       if (chatId !== config.chatId && !(await isTelegramAdmin(pool, chatId))) return;
 
+      const fromName = message.from?.username ?? String(message.from?.id);
       const reply = await handleCommand(pool, {
         text: message.text,
-        fromName: message.from?.username ?? String(message.from?.id),
+        fromName,
         chatId,
         ownerChatId: config.chatId,
       }, notify).catch((e) => {
@@ -34,5 +35,6 @@ export const telegramRoutes = (pool: Pool, config: TelegramConfig, background: B
         return "Something went wrong. Nothing was changed.";
       });
       await sendTelegram(config.token, chatId, reply);
+      if (chatId !== config.chatId && reply.startsWith("Done.")) await sendTelegram(config.token, config.chatId, `${fromName} changed a setting from Telegram\n${reply}`);
     })());
   });

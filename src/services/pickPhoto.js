@@ -1,4 +1,3 @@
-// A photo for the ID check, from the camera or the phone's gallery, as base64 JPEG.
 import { Alert } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 

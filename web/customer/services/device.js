@@ -1,4 +1,4 @@
-// Which browser this is. Clearing the browser's data makes it a new one.
+// Clearing the browser's data makes it a new device.
 const KEY = 'tworays_device_id';
 
 export function deviceName() {

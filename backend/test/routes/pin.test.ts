@@ -7,7 +7,7 @@ import { createApp } from "../../src/app.ts";
 const url = process.env.TEST_DATABASE_URL;
 
 describe.skipIf(!url)("PIN with a real database", () => {
-  // Its own schema, so it can run beside the other test files.
+  // Its own schema, so test files can run side by side.
   const pool = new pg.Pool({ connectionString: url, options: "-c search_path=pin_test" });
   const mails: { user: string; text: string }[] = [];
   const app = createApp({ pool, limiter: () => (_req: unknown, _res: unknown, next: () => void) => next(), notify: (user: string, m: { text: string }) => mails.push({ user, text: m.text }), getUser: async (h: Record<string, unknown>) => (h["x-user"] ? { id: String(h["x-user"]), freshSignIn: !h["x-old"] } : null) } as never);

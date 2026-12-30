@@ -1,2 +1,2 @@
-// A mistake by the caller. The error handler turns it into a 400 with this sentence.
+// The caller's mistake: answered with 400 and this message.
 export class BadRequest extends Error {}

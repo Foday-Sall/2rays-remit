@@ -1,17 +1,14 @@
-// Rate and fee settings, shared by every screen. Comes from the backend (GET /pricing) once it exists;
-// the last good copy is saved so the app still works, clearly labelled, when the network is down.
+// The last answer is saved, so the rate still shows without a connection.
 import { useEffect, useSyncExternalStore } from 'react';
 import { AppState } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { PRICING } from '../utils/quote';
 import { fetchJson } from './fetchJson';
-import { API_URL } from './payments';
+import { API_URL } from './config';
 
-// Set on its own so live prices don't switch payments out of demo mode before sign-in is ready.
-const PRICE_URL = process.env.EXPO_PUBLIC_PRICING_URL || API_URL;
 const CACHE_KEY = 'tworays.pricing.v1';
 const SLOW_MS = 3000;
-let snapshot = { pricing: PRICING, updatedAt: null, status: 'loading', slow: false };
+// No price until the server has answered, so nobody sees a made-up rate.
+let snapshot = { pricing: null, updatedAt: null, status: 'loading', slow: false };
 const listeners = new Set();
 let inFlight = null;
 
@@ -23,16 +20,14 @@ function set(patch) {
 async function load() {
   if (!snapshot.updatedAt) {
     const saved = await AsyncStorage.getItem(CACHE_KEY).then(JSON.parse).catch(() => null);
-    if (saved?.pricing) set({ pricing: { ...PRICING, ...saved.pricing }, updatedAt: saved.updatedAt });
+    if (saved?.pricing) set({ pricing: saved.pricing, updatedAt: saved.updatedAt });
   }
-  if (!PRICE_URL) return set({ pricing: PRICING, updatedAt: Date.now(), status: 'fresh', slow: false }); // demo: built-in prices
-
   set({ status: 'loading', slow: false });
   const slowTimer = setTimeout(() => set({ slow: true }), SLOW_MS);
-  const res = await fetchJson(`${PRICE_URL}/pricing`);
+  const res = await fetchJson(`${API_URL}/pricing`);
   clearTimeout(slowTimer);
-  if (!res.ok) return set({ status: snapshot.updatedAt ? 'cached' : 'failed', slow: false });
-  const fresh = { pricing: { ...PRICING, ...res.body }, updatedAt: Date.now() };
+  if (!res.ok || !(res.body.rate > 0)) return set({ status: snapshot.updatedAt ? 'cached' : 'failed', slow: false });
+  const fresh = { pricing: res.body, updatedAt: Date.now() };
   AsyncStorage.setItem(CACHE_KEY, JSON.stringify(fresh)).catch(() => {});
   set({ ...fresh, status: 'fresh', slow: false });
 }
@@ -48,7 +43,7 @@ export function usePricing() {
 
 const WATCH_MS = 60000;
 
-// Keeps the rate current while a screen is open: on open, every minute, and when the app comes back to the front.
+// Asked on open, every minute, and when the app comes back to the front.
 export function useLivePricing() {
   useEffect(() => {
     refreshPricing();

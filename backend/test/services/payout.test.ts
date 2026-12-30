@@ -8,9 +8,8 @@ import { payoutService } from "../../src/services/payout.ts";
 
 const url = process.env.TEST_DATABASE_URL;
 
-// The real Waychit client against fake HTTP answers, so status codes and bodies are tested too.
 describe.skipIf(!url)("payouts when things go wrong", () => {
-  // Its own schema: test files run side by side on one database.
+  // Its own schema, so test files can run side by side.
   const pool = new pg.Pool({ connectionString: url, options: "-c search_path=payout_test" });
   const quiet = { warn() {}, error() {} } as unknown as Console;
   const refund = vi.fn(async () => {});
@@ -123,6 +122,50 @@ describe.skipIf(!url)("payouts when things go wrong", () => {
     for (let i = 0; i < 60; i++) await add("PAID");
     await service.retryStuck();
     expect((await pool.query("select count(*)::int as n from transfers where status = 'DELIVERED'")).rows[0].n).toBe(60);
+  });
+
+  test("an answer that cannot be read never leads to a refund", async () => {
+    for (const body of [{}, { data: {} }, { data: { payouts: [] } }, { data: { id: "po_1", status: "succeeded", clientReference: "someone-else" } }]) {
+      answer = (method) => (method === "POST" ? [409, { message: "Idempotency key reused" }] : [200, body]);
+      const t = await add("PAID");
+      await service.send(t);
+      expect(await statusOf(t.id)).toBe("PAID");
+    }
+    expect(refund).not.toHaveBeenCalled();
+  });
+
+  describe("payouts an admin made by hand", () => {
+    const byHand = async (status: string, payoutId: string | null, age = "20 minutes") => {
+      const id = randomUUID();
+      await pool.query(
+        `insert into admin_payouts (id, channel, phone_number, amount_gmd, status, payout_id, created_by, created_at, updated_at)
+         values ($1, 'wave', '+220877001234', 500, $2, $3, 'boss', now() - $4::interval, now() - interval '5 minutes')`, [id, status, payoutId, age]);
+      return async () => (await pool.query("select status, payout_id, error from admin_payouts where id = $1", [id])).rows[0];
+    };
+    beforeEach(() => pool.query("delete from admin_payouts"));
+
+    test("one that timed out is followed to its end and told once", async () => {
+      const look = await byHand("unknown", null);
+      answer = () => [200, { data: { id: "po_7", status: "succeeded" } }];
+      await service.retryStuck();
+      await service.checkPayout("po_7");
+      expect(await look()).toMatchObject({ status: "succeeded", payout_id: "po_7" });
+      expect(said).toEqual(["A payout made by hand arrived\nD 500 to wave ...234"]);
+    });
+
+    test("one Waychit never got is closed only after ten minutes, so it cannot be paid twice", async () => {
+      const [fresh, old] = [await byHand("sending", null, "3 minutes"), await byHand("sending", null)];
+      answer = () => notFound;
+      await service.retryStuck();
+      expect([(await fresh()).status, (await old()).status]).toEqual(["sending", "failed"]);
+    });
+
+    test("while Waychit cannot be asked nothing is concluded", async () => {
+      const look = await byHand("unknown", null);
+      answer = () => [503, "down"];
+      await service.retryStuck();
+      expect((await look()).status).toBe("unknown");
+    });
   });
 
   const runPasses = async (n: number) => {

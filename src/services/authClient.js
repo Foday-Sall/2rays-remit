@@ -4,6 +4,6 @@ import * as SecureStore from 'expo-secure-store';
 import { API_URL } from './config';
 
 export const authClient = createAuthClient({
-  baseURL: API_URL || 'http://localhost',
+  baseURL: API_URL,
   plugins: [expoClient({ scheme: 'com.tworays.remit', storagePrefix: 'tworays', storage: SecureStore })],
 });

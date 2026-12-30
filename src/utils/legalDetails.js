@@ -1,4 +1,4 @@
-// Returns the date as YYYY-MM-DD when it is a real day, else null.
+// YYYY-MM-DD when it is a real day, otherwise null.
 export function birthDate(month, day, year) {
   if (year.length !== 4) return null;
   const date = new Date(Date.UTC(+year, +month - 1, +day));

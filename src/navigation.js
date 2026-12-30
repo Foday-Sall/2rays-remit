@@ -15,7 +15,6 @@ import SendMoney from './screens/send/SendMoney';
 import Amount from './screens/send/Amount';
 import ConfirmSend from './screens/send/ConfirmSend';
 import Sending from './screens/send/Sending';
-import Bank from './screens/send/Bank';
 import Wallets from './screens/send/Wallets';
 import History from './screens/home/History';
 import TransactionDetail from './screens/home/TransactionDetail';
@@ -47,7 +46,7 @@ export default function Nav() {
   // Coming back from Google or Apple on the web lands on the sign-in screen to finish.
   const [start] = React.useState(() => (signInPending() ? 'Register' : 'Splash'));
   const { state, dispatch } = useStore();
-  const signedIn = state.registered && !String(state.auth?.userId).startsWith('demo-');
+  const signedIn = state.registered;
   React.useEffect(() => {
     if (!signedIn) return undefined;
     return onSignedOut(() => {
@@ -68,7 +67,6 @@ export default function Nav() {
         <Stack.Screen name="EnterPin" component={EnterPin} />
         <Stack.Screen name="CreatePin" component={CreatePin} />
         <Stack.Screen name="ConfirmPin" component={ConfirmPin} />
-        {/* a new PIN with an emailed code: from "Forgot PIN?", and from Settings */}
         <Stack.Screen name="ForgotPin" component={ForgotPin} />
         <Stack.Screen name="ResetPin" component={ForgotPin} />
         <Stack.Screen name="Unlock" component={Unlock} options={{ gestureEnabled: false, animation: 'fade' }} />
@@ -78,7 +76,6 @@ export default function Nav() {
         <Stack.Screen name="Amount" component={Amount} options={step} />
         <Stack.Screen name="ConfirmSend" component={ConfirmSend} options={step} />
         <Stack.Screen name="Sending" component={Sending} options={{ gestureEnabled: false, animation: 'fade' }} />
-        <Stack.Screen name="Bank" component={Bank} />
         <Stack.Screen name="History" component={History} />
         <Stack.Screen name="TransactionDetail" component={TransactionDetail} />
         <Stack.Screen name="Settings" component={Settings} />

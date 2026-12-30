@@ -1,6 +1,4 @@
-// Renders the monochrome vector icons extracted from the Wave APK.
-// Each .js module under assets/icons exports an SVG string whose fills are
-// "currentColor"; we substitute the requested tint at render time.
+// The drawings use currentColor, replaced here by the asked colour.
 import React from 'react';
 import { SvgXml } from 'react-native-svg';
 import { colors } from '../../theme';

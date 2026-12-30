@@ -15,7 +15,6 @@ import { WALLETS, ANY_BANK } from '../../utils/providers';
 import { tap } from '../../utils/haptics';
 import { maskGmPhone } from '../../utils/format';
 import { gambianLocalNumber, isValidGambianLocal, NUMBER_RULE } from '../../utils/phone';
-import { API_URL } from '../../services/config';
 
 export default function Wallets() {
   const nav = useNavigation();
@@ -141,7 +140,6 @@ export default function Wallets() {
               />
             </View>
           ) : null}
-          {API_URL ? null : <Text style={styles.note}>Transfers are estimates in this demo. No real money moves.</Text>}
         </ScrollView></FadeIn>
         <View style={styles.footer}>
           <PrimaryButton label={wallet && numberOk ? `Continue with ${wallet.name}` : 'Continue to amount'} disabled={!canContinue} onPress={continueToAmount} />

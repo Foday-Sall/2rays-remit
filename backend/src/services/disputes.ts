@@ -1,11 +1,11 @@
 import type { Pool } from "pg";
 import type { Dispute, Payments } from "../clients/stripe.ts";
 import { describe, usd } from "./telegramNotify.ts";
-import { findByPaymentIntent } from "../repositories/transfers.ts";
+import { closeLost, findByPaymentIntent } from "../repositories/transfers.ts";
 
 const ENDED: Record<string, string> = { won: "You won the dispute, the money stays with you", lost: "You lost the dispute, the bank kept the money", warning_closed: "The bank's question was closed, nothing was taken" };
 
-// A customer told their bank they did not make a payment. The bank takes the money back, so an admin must know at once.
+// A dispute is a customer telling their bank they did not make the payment.
 export function disputeService(pool: Pool, payments: Payments, tell: (text: string) => void = () => {}) {
   async function save(d: Dispute) {
     // Saved and blocked together, so a crash in between can never leave the account open.
@@ -21,6 +21,7 @@ export function disputeService(pool: Pool, payments: Payments, tell: (text: stri
        ) select (select count(*) from made)::int as made, (select count(*) from stopped)::int as stopped`,
       [d.id, d.paymentIntentId, d.amountCents, d.currency, d.reason.slice(0, 60), d.status.slice(0, 40), d.dueBy, d.createdAt],
     );
+    if (d.status === "lost" && d.paymentIntentId) await closeLost(pool, d.paymentIntentId);
     const isNew = rows[0].made === 1;
     const changed = !isNew && (await pool.query(
       "update disputes set status = $2, reason = $3, due_by = $4, amount_cents = $5, updated_at = now() where id = $1 and status <> $2",
@@ -33,7 +34,7 @@ export function disputeService(pool: Pool, payments: Payments, tell: (text: stri
   }
 
   return {
-    // The notice is only a hint: Stripe is asked again, so an old notice arriving late cannot undo a newer one.
+    // The notice is only a hint: Stripe is asked again, so an old notice cannot undo a newer one.
     check: async (id: string) => save(await payments.dispute(id)),
     // Once an hour, in case a notice never came.
     async sync() {

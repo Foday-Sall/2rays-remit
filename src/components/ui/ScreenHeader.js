@@ -1,6 +1,3 @@
-// One header for every inner screen: back button + title. Same size, same
-// spacing, same accessibility everywhere, so titles are never cramped against
-// the status bar. Pass `style` to keep a screen's own horizontal padding.
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { useNavigation } from '@react-navigation/native';

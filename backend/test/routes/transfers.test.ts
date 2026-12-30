@@ -40,7 +40,6 @@ describe.skipIf(!url)("transfers with a real database", () => {
     await new Promise((done) => setTimeout(done, 100)); // Stripe is answered before the payout goes out
   }
   const statusOf = async (id: string) => (await pool.query("select status from transfers where id = $1", [id])).rows[0].status;
-  const adminSend = (id: string, key: string) => request(api).post(`/admin/transfers/${id}/send`).set("x-admin-key", key);
 
   beforeAll(async () => {
     await pool.query("drop table if exists transfer_events, transfers, pricing_settings, user_profiles, user_pins, user_devices, device_locks, telegram_admins, kyc_submissions, blocked_users, customer_limits, disputes, admin_payouts, admin_audit, pin_codes, schema_migrations; drop function if exists log_transfer_event");
@@ -55,7 +54,7 @@ describe.skipIf(!url)("transfers with a real database", () => {
     mails.length = 0;
     service = payoutService(pool, payments, payout, quiet, undefined, (user, m) => void mails.push(`${user}: ${m.subject}`));
     api = createApp({
-      pool, payments, payouts: service, requirePhoneVerified: true, adminKey: "admin-test-key",
+      pool, payments, payouts: service, requirePhoneVerified: true,
       getUser: async (h) => (h["x-user"] ? { id: String(h["x-user"]), phoneVerified: h["x-phone"] !== "no" } : null),
     });
   });
@@ -168,6 +167,12 @@ describe.skipIf(!url)("transfers with a real database", () => {
     expect((await create("u1", { ...wallet, recipientName: "x".repeat(200_000) })).status).toBe(413);
   });
 
+  test("a name cannot carry line breaks, hidden letters or bytes the database refuses", async () => {
+    const { body } = await create("u1", { ...wallet, recipientName: "Binta\n\nDelivered:\u202e 2R\u0000FAKE" }).expect(201);
+    expect(body.recipientName).toBe("Binta Delivered: 2R FAKE");
+    expect((await request(api).post("/webhooks/waychit").send({ data: { id: "po\u0000" } })).status).toBe(400);
+  });
+
   test("an unverified phone cannot start a transfer", async () => {
     expect((await create("u1").set("x-phone", "no")).status).toBe(403);
   });
@@ -231,16 +236,6 @@ describe.skipIf(!url)("transfers with a real database", () => {
     await pay(body.id);
     expect(await statusOf(body.id)).toBe("REFUNDED");
     expect(refunds).toEqual([body.id]);
-  });
-
-  test("admin send needs the key and only works on a paid, unsent transfer", async () => {
-    payout.send = vi.fn(async () => { throw new PayoutError(400, "Insufficient balance"); });
-    const { body } = await create();
-    await pay(body.id);
-    expect((await adminSend(body.id, "wrong")).status).toBe(404);
-    payout.send = vi.fn(async () => ({ id: "po_9", status: "succeeded" }));
-    expect((await adminSend(body.id, "admin-test-key")).body.status).toBe("DELIVERED");
-    expect((await adminSend(body.id, "admin-test-key")).status).toBe(400);
   });
 
   const startPaying = (id: string, user = "u1") => request(api).post(`/transfers/${id}/payment-intent`).set("x-user", user).send({ paymentMethodId: "pm_1" });

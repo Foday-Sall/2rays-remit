@@ -1,4 +1,4 @@
--- Identity checks before a first send. The photos are stored encrypted (KYC_KEY), never as plain files.
+/* The photos are encrypted with KYC_KEY. */
 create table kyc_submissions (
   user_id text primary key,
   doc_type varchar(20) not null,
@@ -12,14 +12,12 @@ create table kyc_submissions (
 );
 create index kyc_status on kyc_submissions (status, submitted_at);
 
--- Accounts an admin has stopped from sending.
 create table blocked_users (
   user_id text primary key,
   blocked_by varchar(200) not null,
   blocked_at timestamptz not null default now()
 );
 
--- Payouts an admin makes by hand, not tied to a customer's payment.
 create table admin_payouts (
   id uuid primary key,
   channel varchar(20) not null,
@@ -36,7 +34,6 @@ create table admin_payouts (
   updated_at timestamptz not null default now()
 );
 
--- Everything an admin does, and every time an ID photo is opened.
 create table admin_audit (
   id bigint generated always as identity primary key,
   admin_email varchar(200) not null,

@@ -1,4 +1,4 @@
-// A returning account on a phone that has no copy of its PIN: the server checks it.
+// For a phone that has no copy of the PIN yet: the server checks it.
 import React, { useEffect, useState } from 'react';
 import { Alert, Pressable, Text, StyleSheet } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';

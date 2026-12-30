@@ -1,27 +1,20 @@
-// Google and Apple sign-in, both native: the phone gets its own token and our backend checks it.
-// Without a server (EXPO_PUBLIC_API_URL) or the provider's key, it returns a demo account.
+// The phone gets a token and our server checks it.
 import { Platform } from 'react-native';
 import { GoogleSignin, isSuccessResponse, statusCodes } from '@react-native-google-signin/google-signin';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import { authClient } from './authClient';
-import { API_URL } from './config';
 
 const GOOGLE_WEB_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID || '';
-export const googleIsLive = Boolean(GOOGLE_WEB_CLIENT_ID);
 
-if (googleIsLive) GoogleSignin.configure({ webClientId: GOOGLE_WEB_CLIENT_ID });
+if (GOOGLE_WEB_CLIENT_ID) GoogleSignin.configure({ webClientId: GOOGLE_WEB_CLIENT_ID });
 
-// Hands the phone's own token to our backend, which checks it and starts the session.
 async function startSession(provider, token) {
-  if (!API_URL) return null;
   const { error } = await authClient.signIn.social({ provider, idToken: { token } });
   return error ? { ok: false, message: error.message || 'Sign-in failed.' } : null;
 }
 
-const demo = (method) => ({ ok: true, demo: true, method, name: 'Demo User', email: `demo.${method}@example.com` });
-
 export async function signInWithGoogle() {
-  if (!googleIsLive) return demo('google');
+  if (!GOOGLE_WEB_CLIENT_ID) return { ok: false, message: 'Google sign-in is not set up in this build.' };
   try {
     await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
     const response = await GoogleSignin.signIn();
@@ -37,7 +30,7 @@ export async function signInWithGoogle() {
 }
 
 // Without this Google signs the same person straight back in, so nobody could switch accounts after logging out.
-export const forgetGoogleAccount = async () => { if (googleIsLive) await GoogleSignin.signOut(); };
+export const forgetGoogleAccount = async () => { if (GOOGLE_WEB_CLIENT_ID) await GoogleSignin.signOut(); };
 
 // Android has no Apple sheet, so it signs in on Apple's web page and returns to the app.
 async function appleOnTheWeb() {
@@ -48,7 +41,6 @@ async function appleOnTheWeb() {
 }
 
 export async function signInWithApple() {
-  if (!API_URL) return demo('apple');
   try {
     if (Platform.OS !== 'ios') return await appleOnTheWeb();
     const credential = await AppleAuthentication.signInAsync({

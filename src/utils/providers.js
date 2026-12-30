@@ -1,7 +1,4 @@
-// Payout providers for The Gambia: mobile wallets (Wave, Afrimoney, QMoney,
-// APS Wallet, Yonna — official brand SVGs) and the bank logo set shared with
-// the "Cash out to bank" screen. Single source of truth for brand assets.
-// `fit` = wide wordmark: shown padded inside the tile instead of cropped.
+// `fit`: a wide logo, shown whole inside its tile.
 import wave from '../../assets/icons/wave';
 import qmoney from '../../assets/icons/qmoney';
 import afrimoney from '../../assets/icons/afrimoney';
@@ -21,7 +18,7 @@ export const WALLETS = [
   { id: 'yonna', name: 'Yonna Wallet', svg: yonna, tint: '#6B15A8', note: 'Send to Yonna Wallet accounts', fit: true },
 ];
 
-// The bank logos we have are pale grey, which cannot be read on the web, so they are drawn in ink there.
+// Our bank logos are pale grey, which cannot be read on the web, so they are drawn in ink there.
 const clear = (xml) => xml.replace(/#c1c1c1/gi, '#1E2A5E').replace(/<path[^>]*stroke="@drawable[^>]*>/g, '');
 
 export const BANK_LOGOS = {
@@ -36,5 +33,9 @@ export const BANK_LOGOS = {
 // A bank send where only the account number is asked for.
 export const ANY_BANK = { name: 'Bank account', svg: 'bank' };
 
-// Demo Gambian mobile number used when the user does not type one.
-export const DEMO_GM_NUMBER = '765550130';
+export const BANKS = [
+  { name: 'Ecobank Gambia', svg: 'ecobank' },
+  { name: 'Orabank', svg: 'orabank' },
+  { name: 'Access Bank', svg: 'accessbank' },
+  { name: 'Megabank', svg: 'megabank' },
+];

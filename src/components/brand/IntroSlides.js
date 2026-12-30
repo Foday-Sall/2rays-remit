@@ -1,5 +1,4 @@
-// Intro slide artwork built from real app moments: payout picker, payment methods, safety.
-// Each piece mounts fresh when its slide becomes active, so the entrance replays.
+// Each picture mounts again when its slide opens, so its entrance replays.
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import Svg, { Path, SvgXml } from 'react-native-svg';
@@ -13,28 +12,28 @@ import cashPickup from '../../icons/cashPickup';
 import { WALLETS } from '../../utils/providers';
 import { colors, fonts } from '../../theme';
 import { fmtGmd, fmtUsd } from '../../utils/format';
-import { makeQuote } from '../../utils/quote';
+import { usePricing } from '../../services/pricing';
 
-const SAMPLE = makeQuote(50);
+const SEND = 50;
 
 function Radio({ on }) {
   return <View style={[styles.radio, on && styles.radioOn]}>{on ? <Text style={styles.tick}>✓</Text> : null}</View>;
 }
 
-// A real quote, the same numbers the Amount screen shows for $50.
 export function RatePill() {
+  const { pricing } = usePricing();
   return (
     <FadeIn delay={700} style={styles.quote}>
       <View style={styles.quoteSide}>
         <Text style={styles.quoteLabel}>You send</Text>
-        <Text style={styles.quoteValue}>{fmtUsd(SAMPLE.sendUsd)}</Text>
+        <Text style={styles.quoteValue}>{fmtUsd(SEND)}</Text>
       </View>
       <Svg width={18} height={18} viewBox="0 0 24 24">
         <Path d="M5 12h14M13 6l6 6-6 6" stroke={colors.grayBlue} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" fill="none" />
       </Svg>
       <View style={[styles.quoteSide, styles.quoteRight]}>
         <Text style={styles.quoteLabel}>They get</Text>
-        <Text style={styles.quoteValue}>{fmtGmd(SAMPLE.receiveGmd)}</Text>
+        <Text style={styles.quoteValue}>{pricing ? fmtGmd(Math.floor(SEND * pricing.rate)) : 'D ...'}</Text>
       </View>
     </FadeIn>
   );
@@ -59,7 +58,6 @@ export function WalletArt({ width }) {
   );
 }
 
-// Wide tiles, so each mark is big enough to read.
 function PayBadge({ kind }) {
   return (
     <View style={[styles.badge, kind === 'apple' && styles.badgeDark, kind === 'card' && styles.badgeBare]}>

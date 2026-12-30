@@ -1,4 +1,4 @@
-// fetch with a timeout and one retry, so a dead or slow network fails fast instead of hanging.
+// A timeout and one retry, so a dead network fails fast instead of hanging.
 export async function fetchJson(url, options = {}, { timeoutMs = 10000, retries = 1 } = {}) {
   for (let attempt = 0; ; attempt++) {
     const controller = new AbortController();

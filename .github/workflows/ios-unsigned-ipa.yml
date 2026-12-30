@@ -1,6 +1,6 @@
 name: Build unsigned iOS IPA
 
-# Unsigned on purpose: Sideloadly or AltStore signs it with your own Apple ID when installing.
+# Unsigned: Sideloadly signs it with your Apple ID when you install it.
 on:
   workflow_dispatch:
   push:
@@ -19,9 +19,8 @@ jobs:
     runs-on: macos-latest
     timeout-minutes: 60
     env:
-      # Test values only; they end up inside the app, so never put a secret key here.
-      # Override in repo Settings > Secrets and variables > Actions > Variables.
-      EXPO_PUBLIC_PRICING_URL: ${{ vars.PRICING_URL || 'https://15-237-148-192.sslip.io' }}
+      # These end up inside the app, so never put a secret here.
+      EXPO_PUBLIC_API_URL: ${{ vars.API_URL || 'https://api.2raysremit.com' }}
       EXPO_PUBLIC_STRIPE_KEY: ${{ vars.STRIPE_PUBLISHABLE_KEY || 'pk_test_51Uop3VCYxmHmwnhCx6KwB1QgCGTLLzVxSMYTVTKEn3OLV2xWvdAzyQcEwDBpG7JIi3X7o7IT9jPOBEecJ9CFjHQ200RZnJhjBb' }}
       EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: ${{ vars.GOOGLE_WEB_CLIENT_ID }}
     steps:
@@ -56,7 +55,7 @@ jobs:
       - name: Package the IPA
         run: |
           APP=$(ls -d ios/build/Build/Products/Release-iphoneos/*.app | head -1)
-          # without the JavaScript bundle the app would open to a blank screen
+          # Without this file the app opens to a blank screen.
           test -s "$APP/main.jsbundle"
           mkdir Payload
           cp -R "$APP" Payload/

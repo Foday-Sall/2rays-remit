@@ -1,4 +1,4 @@
-# ---------- Secrets & environment (never commit) ----------
+# Secrets
 .env
 .env.*
 !.env.example
@@ -11,7 +11,7 @@ keystore.properties
 google-services.json
 GoogleService-Info.plist
 
-# ---------- Dependencies / tooling caches ----------
+# Libraries and caches
 node_modules/
 .expo/
 .expo-shared/
@@ -21,7 +21,7 @@ node_modules/
 npm-debug.log*
 yarn-error.log*
 
-# ---------- Android (committed source) build outputs ----------
+# Android
 android/.gradle/
 android/build/
 android/app/build/
@@ -29,10 +29,10 @@ android/app/.cxx/
 android/local.properties
 android/keystores/
 
-# ---------- iOS (not used) ----------
+# iPhone
 ios/build/
 
-# ---------- Build outputs ----------
+# Build output
 *.apk
 *.aab
 *.hprof

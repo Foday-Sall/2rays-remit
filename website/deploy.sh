@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Builds the website on the server and serves it with Caddy, next to the backend. Safe to run again.
+# Builds the website and serves it with Caddy, next to the backend. Safe to run again.
 # backend/deploy/setup.sh rewrites the Caddyfile, so run this again after it.
 set -euo pipefail
 cd /opt/2rays/website
-npm install --no-audit --no-fund --silent
+npm ci --no-audit --no-fund --silent
 npm run -s build
 mkdir -p /var/www/2raysremit
 cp -r dist/. /var/www/2raysremit/

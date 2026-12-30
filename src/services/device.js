@@ -1,4 +1,4 @@
-// Which phone this is: a secret made once and kept here, and the model name its owner will know.
+// A secret made once and kept on this phone.
 import { Platform } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 import * as Crypto from 'expo-crypto';

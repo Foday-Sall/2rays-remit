@@ -1,4 +1,3 @@
-// Turns raw phone contacts into a clean list, and names people the same way on every send screen.
 import { canReceiveMoney, displayPhone, gambianLocalNumber } from './phone';
 
 const NETWORKS = { 83: 'QCell', 87: 'Africell' };
@@ -11,8 +10,8 @@ export function networkName(phone) {
   return local.length === 9 ? NETWORKS[local.slice(0, 2)] || '' : '';
 }
 
-// Lower-case names are compared directly: localeCompare takes seconds on a phone with thousands of contacts.
-// One row per number. Only numbers that can receive money matter, so they come first; then people with names, then bare numbers.
+// localeCompare takes seconds with thousands of contacts, so lower-case names are compared directly.
+// One row per number: those that can receive first, then people with names, then bare numbers.
 export function tidyContacts(contacts) {
   const byPhone = new Map();
   for (const contact of contacts) {
@@ -24,7 +23,7 @@ export function tidyContacts(contacts) {
   return [...byPhone.values()].sort((a, b) => b.canReceive - a.canReceive || b.named - a.named || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
 }
 
-// Latest people this user paid, newest first.
+// Newest first.
 export function recentRecipients(txs, limit = 8) {
   const byPhone = new Map();
   for (const tx of txs) {

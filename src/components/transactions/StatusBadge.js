@@ -1,5 +1,4 @@
-// What happened to a transfer, in the words money apps use, each with its own solid icon:
-// Completed, Pending, Failed or Refunded. "Completed" only once the money has really arrived.
+// "Completed" only once the money has really arrived.
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import Svg, { Circle, Path, Defs, LinearGradient, Stop, Ellipse } from 'react-native-svg';
@@ -18,7 +17,7 @@ const PENDING = ['Pending', '#FFC043', '#C97405', (
 const FAILED = ['Failed', '#FF6B6B', '#B91C1C', stroke('M8.4 8.4l7.2 7.2M15.6 8.4l-7.2 7.2')];
 const REFUNDED = ['Refunded', '#6F8CFF', '#1434CB', stroke('M9.6 6.8L6.8 9.6l2.8 2.8M7.2 9.6h6.2a3.8 3.8 0 010 7.6H10.8', 2.3)];
 
-// The names are the ones services/transfers.js gives. A failed transfer is being refunded.
+// Names as in services/transfers.js.
 const LOOKS = { Completed: DONE, 'On its way': PENDING, 'Refund on the way': FAILED, Refunded: REFUNDED };
 
 export default function StatusBadge({ status, size = 22 }) {

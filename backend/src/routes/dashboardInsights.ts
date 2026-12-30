@@ -6,7 +6,7 @@ import { limitsOf } from "../repositories/limits.ts";
 const SENT = "status in ('PAID', 'PAYOUT_PENDING', 'DELIVERED')";
 const numbers = (rows: any[], ...keys: string[]) => rows.map((r) => ({ ...r, ...Object.fromEntries(keys.map((k) => [k, Number(r[k])])) }));
 
-// The graphs, and everything about one customer. Mounted under /admin/api, so only admins reach it.
+// Mounted under /admin/api, so only admins reach it.
 export function dashboardInsights({ pool, vault }: Deps) {
   const router = Router();
   // Days are the admin's own days: the browser says how many minutes it is behind UTC.

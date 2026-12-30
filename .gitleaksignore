@@ -1,2 +1,5 @@
-# False positive: the name of a secure-storage entry, not a secret (renamed in the next commit).
+# Not secrets: the name of a storage entry, and Stripe's public test key.
 d0c97df7e686a384fa2445f57ed8f87743ef5a05:src/lib/pinVault.js:generic-api-key:7
+bb58002ad02f41c633ca4b68b2ac18f3b9fa14cd:.github/workflows/ios-unsigned-ipa.yml:generic-api-key:25
+bb58002ad02f41c633ca4b68b2ac18f3b9fa14cd:.github/workflows/build-android.yml:generic-api-key:59
+bb58002ad02f41c633ca4b68b2ac18f3b9fa14cd:src/services/pricing.js:generic-api-key:12

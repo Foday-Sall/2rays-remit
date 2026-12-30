@@ -1,6 +1,6 @@
 name: Build Android APK
 
-# Only when someone asks: no push or pull request builds or sends an APK.
+# Only when asked. A push never builds an APK.
 on:
   workflow_dispatch:
 
@@ -42,22 +42,18 @@ jobs:
           restore-keys: gradle-v4-
 
       - name: Install dependencies
-        run: npm install --no-audit --no-fund  # lockfile refresh pending
+        run: npm ci --no-audit --no-fund
 
       - name: Compile release APK (R8 minify + resource shrink, arm64 + armv7)
         working-directory: android
         env:
-          # our API, and the public id of the Google "2Rays web" client
-          EXPO_PUBLIC_PRICING_URL: https://api.2raysremit.com
+          # Public values, not secrets.
           EXPO_PUBLIC_API_URL: https://api.2raysremit.com
           EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: 479800020992-32iag6fgfueifa150bu6l87jjft3ic69.apps.googleusercontent.com
           EXPO_PUBLIC_STRIPE_KEY: pk_test_51Uop3VCYxmHmwnhCx6KwB1QgCGTLLzVxSMYTVTKEn3OLV2xWvdAzyQcEwDBpG7JIi3X7o7IT9jPOBEecJ9CFjHQ200RZnJhjBb
         run: |
           set -o pipefail
-          # Full unfiltered log is kept in android/build-full.log (uploaded
-          # with the artifact). The console hides only the harmless Hermes
-          # "variable was not declared" sourcemap warnings that every RN
-          # release build emits — real errors and failures still show.
+          # Hides only the harmless Hermes warnings. The full log is uploaded with the APK.
           ./gradlew assembleRelease --no-daemon --stacktrace --console=plain 2>&1 \
             | tee build-full.log \
             | awk '

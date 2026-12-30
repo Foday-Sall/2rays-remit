@@ -17,7 +17,6 @@ export default function App() {
       <Frame>
         <Payments>
           <Store>
-            {/* first, so a screen's own status bar wins */}
             <StatusBar style="dark" />
             <ErrorBoundary>
               <Nav />

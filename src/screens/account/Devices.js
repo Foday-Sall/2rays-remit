@@ -1,4 +1,3 @@
-// Your connected devices: lock the account to this phone, and let in a new one when you choose.
 import React, { useCallback, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, Switch, Platform, Alert, Pressable } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
@@ -8,7 +7,6 @@ import { Page, FadeIn } from '../../components/ui/Motion';
 import { colors, fonts } from '../../theme';
 import { api } from '../../services/api';
 import { authClient } from '../../services/authClient';
-import { API_URL } from '../../services/config';
 import { deviceName } from '../../services/device';
 
 const NAME = '2Rays Remit';
@@ -18,12 +16,11 @@ export default function Devices() {
   const [busy, setBusy] = useState(false);
 
   useFocusEffect(useCallback(() => {
-    if (!API_URL) return;
     api('/devices').then((res) => res.ok && setInfo(res.body)).catch(() => {});
   }, []));
 
   // A browser forgets who it is when its data is cleared, so only a phone may hold the lock.
-  const phoneOnly = Platform.OS === 'web' && !!API_URL;
+  const phoneOnly = Platform.OS === 'web';
 
   const send = async (path, options, failed) => {
     setBusy(true);
@@ -35,7 +32,6 @@ export default function Devices() {
   };
 
   const setLock = async (locked) => {
-    if (!API_URL) return setInfo((now) => ({ ...now, locked, lockedHere: locked }));
     const done = await send('/devices/lock', { method: 'PUT', body: { locked } }, locked ? 'Not locked' : 'Not unlocked');
     if (done && locked) await authClient.revokeOtherSessions().catch(() => {});
   };

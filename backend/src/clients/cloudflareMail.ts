@@ -1,4 +1,4 @@
-// Sends through Cloudflare Email Service from the Node server. The Worker uses its binding instead.
+// For the Node server. The Worker sends through its own binding.
 import { env } from "../config/env.ts";
 import type { SendEmail } from "../services/notify.ts";
 
@@ -16,7 +16,6 @@ export const cloudflareSender = (accountId: string, token: string, from: string)
   }
 };
 
-// Off until both are set.
 export function mailFromEnv() {
   const account = env("CLOUDFLARE_ACCOUNT_ID"), token = env("CLOUDFLARE_EMAIL_TOKEN");
   return account && token ? cloudflareSender(account, token, env("MAIL_FROM", "noreply@2raysremit.com")) : undefined;

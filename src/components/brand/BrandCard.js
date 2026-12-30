@@ -1,4 +1,3 @@
-// A card cut from the intro's sky: brand blue with slow waves of light behind the content.
 import React from 'react';
 import { View, Animated, StyleSheet } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';

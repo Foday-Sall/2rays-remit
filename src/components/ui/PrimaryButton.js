@@ -7,7 +7,6 @@ import { colors, fonts } from '../../theme';
 
 const CLEAR = 'rgba(255,255,255,0)';
 
-// A band of light crosses the button every few seconds to point at the one thing to do next.
 function Shine() {
   const at = useRef(new Animated.Value(0)).current;
   useEffect(() => {

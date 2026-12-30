@@ -24,7 +24,7 @@ for step, devs in sorted(steps.items()):
     for dev, im in ims:
         sheet.paste(im, (x, 50)); d.text((x, 18), dev, fill="#111"); x += im.width + 20
     sheet.save(f"{out}/{step}.png")
-missing = [f for f in glob.glob(f"{root}/*") if not glob.glob(f + "/maestro-tests/*/tour/takeScreenshot/out/shots/08-home.png")]
-notes += [f"never reached home: {os.path.basename(m)}" for m in missing]
+missing = [f for f in glob.glob(f"{root}/*") if not glob.glob(f + "/maestro-tests/*/tour/takeScreenshot/out/shots/03-sign-in.png")]
+notes += [f"never reached sign-in: {os.path.basename(m)}" for m in missing]
 open(f"{out}/notes.txt", "w").write("\n".join(notes) or "no automatic problems found")
 print("\n".join(notes) or "no automatic problems found")

@@ -195,17 +195,23 @@ export function dashboardRoutes(deps: Deps) {
     if (!waychit) throw new BadRequest("Waychit is not set up.");
     const name = /\p{L}/u.test(b.recipientName ?? "") ? b.recipientName! : null;
     await pool.query(
-      `insert into admin_payouts (id, channel, phone_number, recipient_name, amount_gmd, note, status, created_by)
-       values ($1, $2, $3, $4, $5, $6, 'sending', $7) on conflict (id) do nothing`,
-      [b.id, b.channel, b.phoneNumber, name, b.amountGmd, b.note || null, res.locals.admin],
-    );
+      `insert into admin_payouts (id, channel, phone_number, recipient_name, amount_gmd, note, status, created_by, paid_by, received_cents, sender_name, payment_ref)
+       values ($1, $2, $3, $4, $5, $6, 'sending', $7, $8, $9, $10, $11) on conflict (id) do nothing`,
+      [b.id, b.channel, b.phoneNumber, name, b.amountGmd, b.note || null, res.locals.admin,
+        ...(b.paidBy ? [b.paidBy, Math.round(b.receivedUsd! * 100), b.senderName, b.paymentRef || null] : [null, null, null, null])],
+    ).catch((e) => {
+      if (e.code === "23505") throw new BadRequest("That confirmation number was already used for another payout.");
+      throw e;
+    });
     const { rows } = await pool.query("select * from admin_payouts where id = $1", [b.id]);
     const p = rows[0];
     if (p.channel !== b.channel || p.phone_number !== b.phoneNumber || Number(p.amount_gmd) !== b.amountGmd) {
       throw new BadRequest("This form was already used for another payout. Start a new one.");
     }
     if (p.status === "succeeded") return void res.json(p);
-    await audit(res, "payout", b.id, `D ${b.amountGmd} ${b.channel} ...${b.phoneNumber.slice(-3)}`);
+    // A failed one gave its confirmation number back, so another payout may be using it by now.
+    if (p.status === "failed" || p.status === "reversed") throw new BadRequest("This payout failed. Start a new one.");
+    await audit(res, "payout", b.id, `D ${b.amountGmd} ${b.channel} ...${b.phoneNumber.slice(-3)}${b.paidBy ? `, ${b.paidBy} $${b.receivedUsd}` : ""}`);
     let status: string, payoutId: string | null = null, error: string | null = null;
     try {
       const made = await waychit.send({ id: b.id, channel: p.channel, phoneNumber: p.phone_number, recipientName: p.recipient_name, receiveGmd: Number(p.amount_gmd), accountNumber: null, bankName: null } as Transfer);

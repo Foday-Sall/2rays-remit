@@ -12,7 +12,7 @@ const MAX_TRIES = 10;
 const MAX_ROUNDS = 10;
 const UNPAID_MINUTES = 60; // longer than the 30 minutes a price is held
 
-export function payoutService(pool: Pool, payments: Payments, payouts: PayoutClient, log = console, tell: (text: string) => void = () => {}, notify: Notify = () => {}) {
+export function payoutService(pool: Pool, payments: Payments, payouts: PayoutClient, log = console, tell: (text: string) => void = () => {}, notify: Notify = () => {}, byAdmin = payouts) {
   const email = (kind: "paid" | "delivered" | "refunded", t: Transfer) => notify(t.userId, transferMessage(kind, t));
   // A notice from Stripe is only a hint. Stripe is asked again with our own key, and the money must match the transfer.
   async function confirmPaid(paymentIntentId: string) {
@@ -155,7 +155,10 @@ export function payoutService(pool: Pool, payments: Payments, payouts: PayoutCli
     // Waychit webhooks are not signed: the body is only a hint, the status is read back with our own key.
     async checkPayout(payoutId: string) {
       const t = await findByPayoutId(pool, payoutId);
-      if (t) await apply(t, (await payouts.get(payoutId)).status);
+      if (t) return apply(t, (await payouts.get(payoutId)).status);
+      // One an admin made by hand.
+      const { rowCount } = await pool.query("select 1 from admin_payouts where payout_id = $1", [payoutId]);
+      if (rowCount) await pool.query("update admin_payouts set status = $2, updated_at = now() where payout_id = $1", [payoutId, (await byAdmin.get(payoutId)).status.slice(0, 20)]);
     },
     // Safety net for missed webhooks, paused payouts and refunds Stripe did not take.
     async retryStuck() {

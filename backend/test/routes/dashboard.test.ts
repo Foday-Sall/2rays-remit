@@ -3,7 +3,7 @@ import request from "supertest";
 import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { createApp } from "../../src/app.ts";
 import type { Payments } from "../../src/clients/stripe.ts";
-import { PayoutError, type PayoutClient } from "../../src/clients/waychit.ts";
+import { heldInTestMode, PayoutError, type PayoutClient } from "../../src/clients/waychit.ts";
 import { migrate } from "../../src/db/migrate.ts";
 import { disputeService } from "../../src/services/disputes.ts";
 import { payoutService } from "../../src/services/payout.ts";
@@ -151,6 +151,41 @@ describe.skipIf(!url)("ID checks and the admin dashboard", () => {
     await post({ ...body, amountGmd: 600 }).expect(400);
     await post({ ...body, id: crypto.randomUUID(), amountGmd: 20000 }).expect(400);
     await request(api).post("/admin/api/payouts").set(as("u1")).send(body).expect(403);
+  });
+
+  test("a Zelle payment is written down and pays out once", async () => {
+    const zelle = { channel: "wave", phoneNumber: "+220877001234", amountGmd: 3400, paidBy: "zelle", receivedUsd: "50", senderName: "Awa Jallow", paymentRef: "BACabc123" };
+    const post = (b: object) => request(api).post("/admin/api/payouts").set(boss).send({ id: crypto.randomUUID(), ...b });
+    expect((await post({ ...zelle, paymentRef: "" })).body.error).toBe("Enter the Zelle confirmation number.");
+    expect((await post({ ...zelle, senderName: "" })).body.error).toMatch(/name of the person/);
+    expect((await post({ ...zelle, receivedUsd: undefined })).body.error).toMatch(/dollars you received/);
+    // Waychit refuses the first try, so the same Zelle payment may be used again.
+    vi.mocked(payout.send).mockRejectedValueOnce(new PayoutError(400, "Insufficient balance"));
+    const id = crypto.randomUUID();
+    expect((await post({ ...zelle, id })).body.status).toBe("failed");
+    expect((await post(zelle)).body).toMatchObject({ status: "succeeded", paid_by: "zelle", received_cents: "5000", sender_name: "Awa Jallow" });
+    expect((await post({ ...zelle, paymentRef: "bacABC123" })).body.error).toMatch(/already used/);
+    expect((await post({ ...zelle, id })).body.error).toMatch(/Start a new one/);
+    expect(payout.send).toHaveBeenCalledTimes(2);
+  });
+
+  test("a hand-made payout that is still going is finished by Waychit's notice", async () => {
+    vi.mocked(payout.send).mockResolvedValueOnce({ id: "po_slow", status: "pending" });
+    await request(api).post("/admin/api/payouts").set(boss).send({ id: crypto.randomUUID(), channel: "wave", phoneNumber: "+220877001234", amountGmd: 100 }).expect(200);
+    vi.mocked(payout.get).mockResolvedValueOnce({ id: "po_slow", status: "succeeded" });
+    await request(api).post("/webhooks/waychit").send({ data: { id: "po_slow" } }).expect(200);
+    expect((await request(api).get("/admin/api/payouts").set(boss)).body[0].status).toBe("succeeded");
+  });
+
+  test("while Stripe is in test mode a customer's transfer never becomes real money", async () => {
+    const id = await paidTransfer();
+    const service = payoutService(pool, payments, heldInTestMode(payout), quiet);
+    for (let i = 0; i < 13; i++) {
+      await pool.query("update transfers set updated_at = now() - interval '5 minutes', held_until = null");
+      await service.retryStuck();
+    }
+    expect(payout.send).not.toHaveBeenCalled();
+    expect([(await statusOf(id)).status, refunds.length]).toEqual(["PAID", 0]);
   });
 
   test("rates are saved as typed, and a typo is refused", async () => {

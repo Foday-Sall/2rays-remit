@@ -4,7 +4,7 @@ import { createApp } from "./app.ts";
 import type { createAuth } from "./auth/createAuth.ts";
 import { makeGetUser } from "./auth/getUser.ts";
 import { stripePayments } from "./clients/stripe.ts";
-import { waychitClient } from "./clients/waychit.ts";
+import { heldInTestMode, waychitClient } from "./clients/waychit.ts";
 import { vault } from "./services/vault.ts";
 import { env, requireEnv } from "./config/env.ts";
 import type { Deps } from "./deps.ts";
@@ -30,7 +30,8 @@ export function wire(pool: Pool, auth: Awaited<ReturnType<typeof createAuth>>, e
   const mail = extra.mail ?? mailFromEnv();
   const notify = mail && makeNotify(pool, mail, background);
   const waychit = waychitClient(env("WAYCHIT_BASE_URL", "https://api.waychit.com"), requireEnv("WAYCHIT_API_KEY"));
-  const payouts = payoutService(pool, payments, waychit, console, tell, notify);
+  const testMode = /^[sr]k_test_/.test(requireEnv("STRIPE_SECRET_KEY"));
+  const payouts = payoutService(pool, payments, testMode ? heldInTestMode(waychit) : waychit, console, tell, notify, waychit);
   const disputes = disputeService(pool, payments, tell);
   const kycKey = env("KYC_KEY");
   const app = createApp(

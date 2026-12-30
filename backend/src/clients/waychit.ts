@@ -19,6 +19,13 @@ export class PayoutError extends Error {
   }
 }
 
+// While Stripe is in test mode customers pay with pretend cards, so their transfers must never become real payouts.
+// They wait, exactly as they do without a working key. Payouts an admin makes by hand still go out.
+export const heldInTestMode = (real: PayoutClient): PayoutClient => {
+  const refuse = async () => { throw new PayoutError(401, "Stripe is in test mode, so no real money is sent for this transfer."); };
+  return { get: real.get, send: refuse, findByTransfer: refuse };
+};
+
 export function waychitClient(baseUrl: string, apiKey: string): PayoutClient {
   async function call(path: string, init: RequestInit = {}): Promise<Payout> {
     let res: Response, text: string;

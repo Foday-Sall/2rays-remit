@@ -44,7 +44,14 @@ export const payoutInput = z.object({
   recipientName: z.string().trim().max(100).optional(),
   amountGmd: z.coerce.number({ error: "Enter the amount." }).int("Whole dalasi only.").min(1, "Enter the amount."),
   note: z.string().trim().max(200).optional(),
-});
+  // Only when a customer paid the admin directly.
+  paidBy: z.enum(["zelle", "cash", "other"], { error: "Choose how they paid." }).optional(),
+  receivedUsd: z.coerce.number({ error: "Enter the dollars you received." }).min(1, "Enter the dollars you received.").max(100000, "Check the dollars you received.").optional(),
+  senderName: z.string().trim().max(100).optional(),
+  paymentRef: z.string().trim().max(80).optional(),
+}).refine((v) => !v.paidBy || v.receivedUsd !== undefined, "Enter the dollars you received.")
+  .refine((v) => !v.paidBy || !!v.senderName, "Enter the name of the person who paid you.")
+  .refine((v) => v.paidBy !== "zelle" || (v.paymentRef ?? "").length >= 4, "Enter the Zelle confirmation number.");
 
 export const referenceInput = z.object({ reference: z.string({ error: "Enter the receipt number." }).trim().min(4, "Enter the receipt number.").max(80) });
 export const reasonInput = z.object({ reason: z.string({ error: "Say why." }).trim().min(3, "Say why.").max(200) });

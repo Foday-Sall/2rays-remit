@@ -5,6 +5,7 @@ import { SvgXml } from 'react-native-svg';
 import { LinearGradient } from 'expo-linear-gradient';
 import transferArt from '../../icons/transfer_arrows_coins_stars';
 import usaFlagXml from '../../icons/usa_icon';
+import { svgName } from './svgName';
 import gambiaFlagXmlRaw from '../../icons/gambia_flag';
 import { fonts } from '../../theme';
 
@@ -25,7 +26,7 @@ const ownIds = (xml, n) => xml.replace(/id="([^"]+)"/g, `id="$1-${n}"`).replace(
 function FlagBadge({ xml, size }) {
   return (
     <View style={[styles.flagRing, { width: size, height: size, borderRadius: size / 2 }]}>
-      <SvgXml xml={xml} width={size * 0.8} height={size * 0.8} />
+      <SvgXml xml={svgName(xml)[0]} width={size * 0.8} height={size * 0.8} />
     </View>
   );
 }
@@ -113,6 +114,7 @@ export default function TransferIllustration({ s, style }) {
     <View
       style={[{ width: '100%', aspectRatio: 480 / 260 }, style]}
       accessibilityLabel="Send money from the USA to The Gambia"
+      accessibilityRole="image"
       accessible
     >
       <Animated.View

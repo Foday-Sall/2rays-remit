@@ -126,8 +126,8 @@ export default function Welcome() {
           onMomentumScrollEnd={onSwipeEnd}
           getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })}
         />
-        <Pressable style={[styles.tapZone, styles.tapLeft]} onPress={() => goTo(index - 1)} accessibilityLabel="Previous slide" />
-        <Pressable style={[styles.tapZone, styles.tapRight]} onPress={() => goTo(index + 1)} accessibilityLabel="Next slide" />
+        <Pressable style={[styles.tapZone, styles.tapLeft]} onPress={() => goTo(index - 1)} accessibilityRole="button" accessibilityLabel="Previous slide" />
+        <Pressable style={[styles.tapZone, styles.tapRight]} onPress={() => goTo(index + 1)} accessibilityRole="button" accessibilityLabel="Next slide" />
       </View>
       <FadeIn delay={260} style={[styles.footer, { maxWidth: 480 * ui, paddingBottom: Math.max(insets.bottom, 12) + 12 }]}>
         <PressScale onPress={start} accessibilityLabel="Get started" style={[styles.button, { height: 58 * ui, borderRadius: 29 * ui }]}>

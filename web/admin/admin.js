@@ -213,6 +213,8 @@ async function transfers() {
 }
 
 const DOCS = { drivers_license: "Driver's license", passport: 'Passport', state_id: 'State ID' };
+// A picture that opens larger, by mouse or keyboard.
+const photo = (src, alt, open) => el('img', { src, alt, tabIndex: 0, role: 'button', onclick: open, onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } } });
 const zoom = (src, alt) => { $('dialog').replaceChildren(el('img', { src, alt }), el('form', { method: 'dialog', className: 'actions' }, el('button', { className: 'btn' }, 'Close'))); $('dialog').showModal(); };
 
 async function ids() {
@@ -225,7 +227,7 @@ async function ids() {
     const decide = async (decision, body) => { await api(`/admin/api/kyc/${encodeURIComponent(k.user_id)}/${decision}`, 'POST', body); toast(decision === 'approve' ? `${name} is verified` : `${name} was asked to try again`); await render(); };
     const photos = el('div', { className: 'photos' });
     const open = el('button', { className: 'btn', type: 'button', onclick: () => {
-      photos.replaceChildren(...[['id', 'ID document'], ['selfie', 'Selfie']].map(([which, alt]) => el('img', { src: src(which), alt, onclick: () => zoom(src(which), alt) })));
+      photos.replaceChildren(...[['id', 'ID document'], ['selfie', 'Selfie']].map(([which, alt]) => photo(src(which), alt, () => zoom(src(which), alt))));
       open.hidden = true;
     } }, 'Show photos');
     return el('div', { className: 'card' },
@@ -442,7 +444,7 @@ async function customer() {
     }, 'danger'), c.blocked ? 'check' : 'stop');
   const idButton = c.kyc && withIcon(act('See ID', async () => {
     const src = (which) => `/admin/api/kyc/${encodeURIComponent(c.id)}/${which}`;
-    $('dialog').replaceChildren(el('h2', {}, `ID of ${name}`), el('div', { className: 'photos' }, [['id', 'ID document'], ['selfie', 'Selfie']].map(([which, alt]) => el('img', { src: src(which), alt, onclick: () => { $('dialog').close(); zoom(src(which), alt); } }))),
+    $('dialog').replaceChildren(el('h2', {}, `ID of ${name}`), el('div', { className: 'photos' }, [['id', 'ID document'], ['selfie', 'Selfie']].map(([which, alt]) => photo(src(which), alt, () => { $('dialog').close(); zoom(src(which), alt); }))),
       el('form', { method: 'dialog', className: 'actions' }, el('button', { className: 'btn' }, 'Close')));
     $('dialog').showModal();
   }), 'id');

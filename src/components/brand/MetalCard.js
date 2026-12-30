@@ -9,7 +9,7 @@ const H = 200;
 
 export default function MetalCard({ width = 300 }) {
   return (
-    <View style={{ width }} accessible accessibilityLabel="A bank card">
+    <View style={{ width }} accessible accessibilityLabel="A bank card" accessibilityRole="image">
       <Svg width={width} height={(width * H) / W} viewBox={`0 0 ${W} ${H}`}>
         <Rect width={W} height={H} rx="18" fill={colors.ink} />
         <Rect x="26" y="58" width="46" height="34" rx="7" fill="#D9B466" />

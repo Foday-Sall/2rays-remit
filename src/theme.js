@@ -9,7 +9,7 @@ export const colors = {
 
   ink: '#1E2A5E',
   inkDark: '#1A1A1A',
-  grayBlue: '#8A93A8',
+  grayBlue: '#646D84',
   gray: '#5A6B85',
 
   navy: '#0A24B8',

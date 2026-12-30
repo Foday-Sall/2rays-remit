@@ -13,7 +13,7 @@ const DOCS = [['drivers_license', "Driver's license"], ['passport', 'Passport'],
 
 function PhotoBox({ label, hint, photo, onPress }) {
   return (
-    <PressScale onPress={onPress} accessibilityLabel={photo ? `${label}, added. Tap to change` : `Add ${label}`} style={[styles.box, photo && styles.filled]}>
+    <PressScale onPress={onPress} accessibilityLabel={photo ? `${label}. Tap to change` : undefined} style={[styles.box, photo && styles.filled]}>
       {photo ? <Image source={{ uri: photo.uri }} style={styles.preview} /> : <WIcon name="security" size={28} color={colors.blue} />}
       <Text style={styles.boxLabel}>{label}</Text>
       <Text style={styles.boxHint}>{photo ? 'Tap to change' : hint}</Text>

@@ -38,7 +38,7 @@ export function wire(pool: Pool, auth: Awaited<ReturnType<typeof createAuth>>, e
   const app = createApp(
     {
       pool, payments, payouts, disputes, getUser: makeGetUser(auth), requirePhoneVerified: !!env("TWILIO_VERIFY_SERVICE_SID"),
-      telegram, notify, tell, waychit,
+      telegram, notify, mail, tell, waychit,
       vault: kycKey ? vault(kycKey) : undefined,
       adminEmails: env("ADMIN_EMAILS").split(",").map((e) => e.trim().toLowerCase()).filter(Boolean),
       adminDir: extra.adminDir,

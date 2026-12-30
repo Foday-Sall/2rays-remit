@@ -9,6 +9,7 @@ import { useStore } from '../../store';
 import { colors, fonts } from '../../theme';
 import { fmtNational, fmtUsd } from '../../utils/format';
 import { fetchLimits } from '../../services/limits';
+import { closeAccount } from '../../services/account';
 
 const APP_VERSION = '1.5.0';
 
@@ -46,6 +47,25 @@ export default function Profile() {
           nav.reset({ index: 0, routes: [{ name: 'Welcome' }] });
         },
       },
+    ]);
+  };
+
+  const close = async () => {
+    try {
+      await closeAccount();
+    } catch (e) {
+      Alert.alert('Not closed', e.message);
+      return;
+    }
+    dispatch({ type: 'LOGOUT' });
+    nav.reset({ index: 0, routes: [{ name: 'Welcome' }] });
+    Alert.alert('Account closed', 'Your account and personal details were deleted.');
+  };
+
+  const askToClose = () => {
+    Alert.alert('Close your account?', 'This cannot be undone. Your sign-in and personal details are deleted. Records of money you sent are kept because the law requires it.', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Delete my account', style: 'destructive', onPress: close },
     ]);
   };
 
@@ -91,11 +111,11 @@ export default function Profile() {
           <View style={styles.footer}>
             <Text style={styles.footerText}>Version {APP_VERSION}</Text>
             <Text style={styles.footerText}>
-              <Text onPress={() => nav.navigate('Legal', { doc: 'terms' })}>Terms & Conditions</Text>
+              <Text accessibilityRole="link" onPress={() => nav.navigate('Legal', { doc: 'terms' })}>Terms & Conditions</Text>
               {'   |   '}
-              <Text onPress={() => nav.navigate('Legal', { doc: 'privacy' })}>Privacy Policy</Text>
+              <Text accessibilityRole="link" onPress={() => nav.navigate('Legal', { doc: 'privacy' })}>Privacy Policy</Text>
             </Text>
-            <PressableOpacity onPress={soon('Close account', 'Closing your account here is coming soon.')} accessibilityRole="button">
+            <PressableOpacity onPress={askToClose} accessibilityRole="button">
               <Text style={styles.closeLink}>Close my 2Rays Remit account</Text>
             </PressableOpacity>
           </View>

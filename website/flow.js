@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { SvgXml } from 'react-native-svg';
+import { svgName } from '../src/components/brand/svgName';
 import { View } from 'react-native';
 import { USFlag, GambiaFlag } from '../src/components/brand/Flags';
 import { WALLETS } from '../src/utils/providers';
@@ -43,7 +44,7 @@ export default function Flow() {
         <small>Fatou gets</small>
         <strong>D {gets}</strong>
         <span className="to">
-          <SvgXml xml={place.svg} width={place.fit ? 62 : 40} height={40} />
+          <SvgXml xml={svgName(place.svg)[0]} width={place.fit ? 62 : 40} height={40} />
           {NAMES[place.name] || `in ${place.name}`}
         </span>
         <u aria-hidden="true">✓</u>

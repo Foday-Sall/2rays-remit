@@ -117,9 +117,9 @@ export default function LegalDetails() {
             <View style={[styles.box, agreed && styles.boxOn]}>{agreed ? <Text style={styles.tick}>✓</Text> : null}</View>
             <Text style={[styles.agreeText, { fontSize: 14 * ui, lineHeight: 20 * ui }]}>
               I agree to the{' '}
-              <Text style={styles.link} onPress={() => nav.navigate('Legal', { doc: 'terms' })}>Terms</Text>
+              <Text style={styles.link} accessibilityRole="link" onPress={() => nav.navigate('Legal', { doc: 'terms' })}>Terms</Text>
               {' '}and{' '}
-              <Text style={styles.link} onPress={() => nav.navigate('Legal', { doc: 'privacy' })}>Privacy Policy</Text>
+              <Text style={styles.link} accessibilityRole="link" onPress={() => nav.navigate('Legal', { doc: 'privacy' })}>Privacy Policy</Text>
             </Text>
           </Pressable>
           <PrimaryButton label={busy ? 'Saving...' : 'Continue'} onPress={submit} disabled={!ready || busy} />
@@ -127,7 +127,7 @@ export default function LegalDetails() {
       </KeyboardAvoidingView>
       <Modal visible={!!calendar} transparent animationType="fade" onRequestClose={() => setCalendar(null)}>
         <View style={styles.dim}>
-          <Pressable style={StyleSheet.absoluteFill} onPress={() => setCalendar(null)} accessibilityLabel="Close calendar" />
+          <Pressable style={StyleSheet.absoluteFill} onPress={() => setCalendar(null)} accessibilityRole="button" accessibilityLabel="Close calendar" />
           {calendar ? (
             <View style={styles.sheet}>
               <CalendarCard defaultDate={calendar} startWithPicker={!picked} max={new Date()} onChange={(d) => { setCalendar(d); setChosen(true); }} />

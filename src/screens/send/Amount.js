@@ -87,7 +87,7 @@ export default function Amount() {
             const on = amount === String(value);
             return (
               <FadeIn key={value} delay={80 + i * 45}>
-                <PressScale style={[styles.chip, { minHeight: (isShort ? 36 : 42) * k, paddingHorizontal: 17 * k }, on && styles.chipOn]} scaleTo={0.9} onPress={() => { tap(); setAmount(String(value)); }} accessibilityLabel={`${value} US dollars`} accessibilityState={{ selected: on }}>
+                <PressScale style={[styles.chip, { minHeight: (isShort ? 36 : 42) * k, paddingHorizontal: 17 * k }, on && styles.chipOn]} scaleTo={0.9} onPress={() => { tap(); setAmount(String(value)); }} accessibilityLabel={`${value} US dollars`} accessibilityRole="radio" accessibilityState={{ checked: on }} aria-checked={on}>
                   <Text style={[styles.chipText, { fontSize: 15 * k }, on && styles.chipTextOn]}>${value}</Text>
                 </PressScale>
               </FadeIn>

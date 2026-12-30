@@ -9,6 +9,7 @@ import { healthRoutes } from "./routes/health.ts";
 import { pricingRoutes } from "./routes/pricing.ts";
 import { pinRoutes } from "./routes/pin.ts";
 import { profileRoutes } from "./routes/profile.ts";
+import { accountRoutes } from "./routes/account.ts";
 import { transferRoutes } from "./routes/transfers.ts";
 import { webhookRoutes } from "./routes/webhooks.ts";
 import { deviceRoutes } from "./routes/devices.ts";
@@ -40,11 +41,11 @@ export function createApp(deps: Deps, auth?: AuthHandler) {
   app.use(healthRoutes(), pricingRoutes(deps), webhookRoutes(deps));
   if (deps.adminDir) app.use("/admin", express.static(deps.adminDir, { setHeaders: (res) => void res.setHeader("Cache-Control", "no-cache") }));
   if (deps.allowedOrigins) app.use(checkOrigin(deps.allowedOrigins));
-  app.use(["/profile", "/pin", "/transfers", "/kyc"], deviceGate(deps));
+  app.use(["/account", "/profile", "/pin", "/transfers", "/kyc"], deviceGate(deps));
   app.use(kycRoutes(deps)); // before express.json(): ID photos are bigger than its limit
   app.use(express.json());
   if (deps.telegram) app.use(telegramRoutes(deps.pool, deps.telegram, deps.background, deps.notify));
-  app.use(deviceRoutes(deps), profileRoutes(deps), pinRoutes(deps), transferRoutes(deps), dashboardRoutes(deps));
+  app.use(deviceRoutes(deps), profileRoutes(deps), accountRoutes(deps), pinRoutes(deps), transferRoutes(deps), dashboardRoutes(deps));
   app.use((_req, res) => void res.status(404).json({ error: "Not found." }));
   app.use(errorHandler);
   return app;

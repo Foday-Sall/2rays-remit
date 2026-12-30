@@ -29,6 +29,9 @@ export function sheet(children, onDismiss, { center = false, width = center ? 34
     open += 1;
     before = document.activeElement;
     back.style.visibility = 'visible';
+    // Keyboard and screen readers stay in the pop-up.
+    panel.setAttribute('aria-label', panel.querySelector('h2')?.textContent || 'Dialog');
+    document.getElementById('root')?.setAttribute('inert', '');
     document.addEventListener('keydown', onKey);
     panel.focus();
   };
@@ -38,6 +41,7 @@ export function sheet(children, onDismiss, { center = false, width = center ? 34
     open -= 1;
     back.style.visibility = 'hidden';
     document.removeEventListener('keydown', onKey);
+    if (!open) document.getElementById('root')?.removeAttribute('inert');
     before?.focus?.();
   };
   const close = () => { hide(); back.remove(); };

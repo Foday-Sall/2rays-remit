@@ -48,6 +48,7 @@ export const securityMessages = {
   deviceApproved: (device: string) => security("You approved a new phone", `${device} can now open your account.`),
   accountLocked: (device: string) => security("Your account is locked to one phone", `Only ${device} can open it, unless you approve another.`),
   accountUnlocked: () => security("Your account was unlocked", "It can be opened on other phones again."),
+  accountClosed: () => security("Your account was closed", "Your sign-in and personal details were deleted. Records of money you sent are kept as the law requires."),
 };
 
 const codeMessage = (heading: string, minutes: number, code: string) => layout("Your 2Rays code", heading,

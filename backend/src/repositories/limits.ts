@@ -1,5 +1,6 @@
 import type { Pool, PoolClient } from "pg";
 import { BadRequest } from "../errors.ts";
+import { samePerson } from "./person.ts";
 import { setStatus, type Transfer } from "./transfers.ts";
 
 // A day is the last 24 hours and a month the last 30 days, so time zones do not matter.
@@ -17,7 +18,7 @@ export async function limitsOf(db: Pool | PoolClient, userId: string, withOpenEx
      from pricing_settings p left join customer_limits c on c.user_id = $1
        cross join lateral (
          select coalesce(sum(send_cents) filter (where created_at > now() - interval '24 hours'), 0) as day, coalesce(sum(send_cents), 0) as month
-         from transfers where user_id = $1 and created_at > now() - interval '30 days'
+         from transfers where user_id = ${samePerson("$1")} and created_at > now() - interval '30 days'
            and (status in ('PAID', 'PAYOUT_PENDING', 'DELIVERED') or $2::uuid is not null and id <> $2::uuid and ${OPEN})) s
      where p.id = 1`,
     [userId, withOpenExcept ?? null],
@@ -44,7 +45,7 @@ async function tryReserve(pool: Pool, t: Transfer): Promise<{ id: string; stripe
   const db = await pool.connect();
   try {
     await db.query("begin");
-    await db.query("select 1 from user_profiles where user_id = $1 for update", [t.userId]);
+    await db.query(`select 1 from user_profiles where user_id = ${samePerson("$1")} order by user_id for update`, [t.userId]);
     const over = overLimit(await limitsOf(db, t.userId), t.sendCents);
     if (over) throw new BadRequest(over);
     let inTheWay = [];

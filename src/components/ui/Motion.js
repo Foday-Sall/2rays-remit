@@ -107,6 +107,7 @@ export function PressScale({
   accessibilityLabel,
   accessibilityRole = 'button',
   accessibilityState,
+  'aria-checked': checked,
 }) {
   const reduce = useReduceMotion();
   const scale = useRef(new Animated.Value(1)).current;
@@ -127,6 +128,7 @@ export function PressScale({
       accessibilityRole={accessibilityRole}
       accessibilityLabel={accessibilityLabel}
       accessibilityState={accessibilityState ?? (disabled ? { disabled: true } : undefined)}
+      aria-checked={checked}
       style={[style, { transform: [{ scale }] }]}
     >
       {children}

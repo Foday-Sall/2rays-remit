@@ -28,7 +28,7 @@ export default function AssemblingLogo({ width = 180, still = false }) {
   }, [values, still]);
 
   return (
-    <View style={{ width, height }} accessible accessibilityLabel="2Rays Remit">
+    <View style={{ width, height }} accessible accessibilityLabel="2Rays Remit" accessibilityRole="image">
       {PARTS.map((p, i) => {
         const at = (from, to) => values[i].interpolate({ inputRange: [0, 1], outputRange: [from, to] });
         const move = still ? null : { opacity: values[i], transform: [{ translateX: at(p.x, 0) }, { translateY: at(p.y, 0) }] };

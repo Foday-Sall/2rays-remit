@@ -74,7 +74,6 @@ export default function Wallets() {
                   style={[styles.methodCard, active ? styles.activeCard : null]}
                   onPress={() => chooseMethod(item.id)}
                   accessibilityRole="button"
-                  accessibilityLabel={`Pay out with ${item.name}`}
                   accessibilityState={{ selected: active }}
                 >
                   <ProviderLogo xml={item.svg} size={48 * k} radius={14 * k} fit={!!item.fit} />
@@ -92,7 +91,6 @@ export default function Wallets() {
               style={[styles.methodCard, method === 'bank' ? styles.activeCard : null]}
               onPress={() => chooseMethod('bank')}
               accessibilityRole="button"
-              accessibilityLabel="Pay out to a bank account"
               accessibilityState={{ selected: method === 'bank' }}
             >
               <SvgXml xml={bankIcon} width={48 * k} height={48 * k} />

@@ -4,12 +4,13 @@ import { SvgXml } from 'react-native-svg';
 import contactAvatarXml from '../../icons/contact_avatar';
 import contactAvatarGambiaXml from '../../icons/contact_avatar_gambia';
 import { GambiaFlag } from '../brand/Flags';
+import { svgName } from '../brand/svgName';
 import { hasRealName, initialsOf, pastelFor } from '../../utils/recipients';
 import { colors, fonts } from '../../theme';
 
 export default function ContactAvatar({ name, gambian = false, size = 48, style }) {
   if (!hasRealName(name)) {
-    return <SvgXml xml={gambian ? contactAvatarGambiaXml : contactAvatarXml} width={size} height={size} style={style} />;
+    return <SvgXml xml={svgName(gambian ? contactAvatarGambiaXml : contactAvatarXml)[0]} width={size} height={size} style={style} />;
   }
   const badge = size * 0.4;
   return (

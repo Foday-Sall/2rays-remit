@@ -91,8 +91,8 @@ export default function HomeScreen() {
             <Text style={styles.label}>They can receive on</Text>
             <View style={styles.wallets}>
               {WALLETS.map((w) => <ProviderLogo key={w.id} xml={w.svg} size={40} radius={12} fit={!!w.fit} />)}
-              <View style={styles.bank} accessible accessibilityLabel="Bank account"><WIcon name="bank" size={20} color={colors.blue} /></View>
-              <View accessible accessibilityLabel="Cash pickup"><ProviderLogo xml={cashPickup} size={40} radius={12} /></View>
+              <View style={styles.bank} accessible accessibilityLabel="Bank account" accessibilityRole="image"><WIcon name="bank" size={20} color={colors.blue} /></View>
+              <View accessible accessibilityLabel="Cash pickup" accessibilityRole="image"><ProviderLogo xml={cashPickup} size={40} radius={12} /></View>
             </View>
           </FadeIn>
 

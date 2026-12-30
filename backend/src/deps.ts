@@ -1,7 +1,7 @@
 import type { RequestHandler } from "express";
 import type { Pool } from "pg";
 import type { Background } from "./services/background.ts";
-import type { Notify } from "./services/notify.ts";
+import type { Notify, SendEmail } from "./services/notify.ts";
 import type { GetUser } from "./auth/getUser.ts";
 import type { Payments } from "./clients/stripe.ts";
 import type { DisputeService } from "./services/disputes.ts";
@@ -28,6 +28,7 @@ export type Deps = {
   adminOrigin?: string; // the only address whose pages may use /admin/api
   background?: Background;
   notify?: Notify; // emails the account owner
+  mail?: SendEmail; // emails an address, for when the account is gone
   limiter?: () => RequestHandler;
   perAddress?: RequestHandler; // only on the Node server; Cloudflare has its own
 };

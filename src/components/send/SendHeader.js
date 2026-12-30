@@ -28,7 +28,7 @@ export default function SendHeader({ title, step }) {
   return (
     <View style={styles.wrap}>
       <ScreenHeader title={title} style={isShort && styles.tight} />
-      <View style={styles.route} accessible accessibilityLabel={`Step ${step} of ${STEPS.length}: ${STEPS[step - 1]}`}>
+      <View style={styles.route} accessible accessibilityRole="image" accessibilityLabel={`Step ${step} of ${STEPS.length}: ${STEPS[step - 1]}`}>
         <USFlag size={flag} />
         <View style={styles.track} onLayout={(e) => setTrack(e.nativeEvent.layout.width)}>
           <View style={styles.line} />

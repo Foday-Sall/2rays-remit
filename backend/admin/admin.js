@@ -32,19 +32,22 @@ function toast(text, bad) {
 }
 
 // Asks before anything that moves money or changes an account. Resolves to the typed text, true, or null.
-function ask(title, message, { yes, danger, input } = {}) {
+// With fields ([key, label, value]) it resolves to what was typed in each; those may be left empty.
+function ask(title, message, { yes, danger, input, fields = [] } = {}) {
   const dialog = $('dialog');
   return new Promise((done) => {
     const field = input ? el('input', { id: 'answer', required: true, maxLength: 200 }) : null;
+    const typed = fields.map(([key, label, value]) => [key, label, el('input', { id: `f-${key}`, type: 'number', step: 'any', min: 0, inputMode: 'decimal', value: value ?? '', placeholder: 'Same as everyone' })]);
     const form = el('form', { method: 'dialog', className: 'form' },
       el('h2', {}, title), el('div', { className: 'muted' }, message),
+      typed.map(([key, label, box]) => el('div', {}, el('label', { htmlFor: `f-${key}` }, label), box)),
       field && el('div', {}, el('label', { htmlFor: 'answer' }, input), field),
       el('div', { className: 'actions' },
         el('button', { className: `btn primary`, value: 'yes' }, yes || 'Confirm'),
         el('button', { className: 'btn', value: 'no', formNoValidate: true }, 'Cancel')));
     dialog.replaceChildren(form);
     dialog.returnValue = '';
-    dialog.addEventListener('close', () => done(dialog.returnValue === 'yes' ? (field ? field.value.trim() : true) : null), { once: true });
+    dialog.addEventListener('close', () => done(dialog.returnValue === 'yes' ? (field ? field.value.trim() : typed.length ? Object.fromEntries(typed.map(([key, , box]) => [key, box.value])) : true) : null), { once: true });
     dialog.showModal();
     if (danger) form.querySelector('.primary').style.background = 'var(--red)';
   });
@@ -59,6 +62,8 @@ const STATUS = {
   CREATED: ['Not paid', ''], EXPIRED: ['Expired', ''], PAID: ['Paid, waiting', 'amber'], PAYOUT_PENDING: ['Sending', 'amber'],
   DELIVERED: ['Completed', 'green'], PAYOUT_FAILED: ['Refunding', 'red'], REFUNDED: ['Refunded', 'red'],
   pending: ['To review', 'amber'], approved: ['Verified', 'green'], rejected: ['Rejected', 'red'],
+  needs_response: ['Reply needed', 'red'], warning_needs_response: ['Reply needed', 'red'], under_review: ['Bank is deciding', 'amber'], warning_under_review: ['Bank is deciding', 'amber'],
+  won: ['Won', 'green'], lost: ['Lost', 'red'], warning_closed: ['Closed', 'green'],
   succeeded: ['Completed', 'green'], failed: ['Failed', 'red'], reversed: ['Reversed', 'red'], unknown: ['Not confirmed', 'amber'], sending: ['Sending', 'amber'],
 };
 const badge = (status) => { const [label, tone] = STATUS[status] || [status, 'amber']; return el('span', { className: `badge ${tone}` }, label); };
@@ -87,6 +92,7 @@ const ICONS = {
   ids: rect(2.5, 6, 27, 20, 4.5, C) + shape('M7 6h18a4.5 4.5 0 0 1 4.5 4.5V12h-27v-1.500A4.500 4.500 0 0 1 7 6Z', B) + disc(10, 17, 3.3, A) + shape('M4.800 24c.5-2.600 2.600-3.800 5.200-3.800s4.700 1.200 5.200 3.800Z', A)
     + rect(18, 15.5, 8.5, 2.4, 1.2, B) + go(disc(22.500, 23, 6, A) + '<path d="m19.800 23 1.900 1.900 3.500-3.600" fill="none" stroke="#fff" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round"/>'),
   send: go(shape('M28.600 3.500 3.900 12.600c-1.300.5-1.300 2.300 0 2.800l9.100 3.600Z', B) + shape('M28.600 3.500 17 28c-.6 1.200-2.300 1.100-2.700-.2L13 19Z', A) + shape('m13 19 15.600-15.500L17 22.500l-3.400 4.500Z', C)),
+  payments: rect(2.5, 6, 27, 20, 4.5, B) + rect(2.5, 10, 27, 4.4, 0, A) + rect(6.5, 18, 8, 3, 1.5, C) + go(disc(21, 20, 3.4, C) + disc(24.6, 20, 3.4, A)),
   rates: disc(16, 16, 13.500, B) + disc(16, 16, 10, C) + go('<path d="M19.800 11.800c-.8-1.100-2.100-1.700-3.700-1.700-2.100 0-3.600 1.100-3.600 2.800 0 3.900 7.500 2.200 7.500 6.200 0 1.800-1.600 3-3.900 3-1.800 0-3.300-.7-4.100-1.900M16 7.800v16.400" fill="none" stroke="var(--a)" stroke-width="2.400" stroke-linecap="round"/>'),
   customers: disc(22.500, 10.500, 4.200, C) + shape('M22.500 16.500c4.800 0 8 3.200 8 8 0 .9-.7 1.500-1.500 1.500H17v-8c1.500-1 3.400-1.500 5.500-1.500Z', C)
     + go(shape('M12 17.500c-6 0-10 3.800-10 9.500 0 1.100.900 2 2 2h16c1.100 0 2-.9 2-2 0-5.700-4-9.500-10-9.500Z', A) + disc(12, 11.500, 6, B)),
@@ -117,6 +123,7 @@ async function overview() {
   return el('div', { className: 'tiles' },
     tile(s.waiting, 'Paid and waiting to be sent', 'transfers', { status: 'PAID' }),
     tile(s.ids, 'IDs to review', 'ids', { kyc: 'pending' }),
+    tile(s.disputes, 'Disputes to reply to', 'payments'),
     tile(s.sending, 'Being sent now', 'transfers', { status: 'PAYOUT_PENDING' }),
     tile(s.delivered, 'Completed, last 30 days', 'transfers', { status: 'DELIVERED' }),
     tile(usd(s.paid_cents), 'Customers paid, last 30 days', 'transfers'),
@@ -226,37 +233,105 @@ async function send() {
   return [form, rows.map(past)];
 }
 
+// Straight from Stripe, read by our server. Nothing here is typed in by hand.
+const CARDS = { visa: 'Visa', mastercard: 'Mastercard', amex: 'Amex', discover: 'Discover', unionpay: 'UnionPay', jcb: 'JCB', diners: 'Diners' };
+const cardName = (c) => { if (!c) return 'Card'; const [brand, last4] = c.split(' '); return `${CARDS[brand] || 'Card'}${last4 ? ` ending ${last4}` : ''}`; };
+const WALLET_PAY = { apple_pay: 'Apple Pay', google_pay: 'Google Pay' };
+const REASONS = { fraudulent: 'They say they did not pay', product_not_received: 'They say it never arrived', duplicate: 'They say they were charged twice', unrecognized: 'They do not recognise it', credit_not_processed: 'They say a refund is missing', general: 'No reason given' };
+const day = (s) => new Date(s).toLocaleDateString(undefined, { dateStyle: 'medium', timeZone: 'UTC' });
+const stripeLink = (path, test, label) => el('a', { className: 'btn', href: `https://dashboard.stripe.com/${test ? 'test/' : ''}${path}`, target: '_blank', rel: 'noopener noreferrer' }, label);
+
+async function payments() {
+  const load = (after = '') => api(`/admin/api/payments?${new URLSearchParams({ filter: state.status, after })}`);
+  const [balance, disputes, first] = await Promise.all([api('/admin/api/payments/balance'), api('/admin/api/payments/disputes'), load()]);
+  const stat = (value, label) => el('div', { className: 'card tile still' }, el('b', {}, value), el('span', {}, label));
+  const next = balance.payouts.find((p) => p.status === 'pending' || p.status === 'in_transit');
+  const last = balance.payouts.find((p) => p.status === 'paid' || p.status === 'failed');
+  const bank = next ? stat(usd(next.amountCents), `Arrives in your bank ${day(next.arrives)}`)
+    : last ? stat(usd(last.amountCents), last.status === 'paid' ? `Last sent to your bank, ${day(last.arrives)}` : `Did not reach your bank: ${last.failure || 'ask Stripe'}`)
+      : stat(usd(0), 'Nothing sent to your bank yet');
+
+  const dispute = (d) => el('div', { className: 'card' },
+    el('div', { className: 'row' },
+      el('div', {}, el('b', {}, d.sender || d.email || 'Unknown customer'), ' ', badge(d.status), d.blocked ? [' ', el('span', { className: 'badge red' }, 'Blocked')] : null,
+        el('div', { className: 'muted' }, REASONS[d.reason] || d.reason.replaceAll('_', ' ')),
+        el('div', { className: 'muted' }, [d.transfer_id && `${ref(d.transfer_id)} (${(STATUS[d.transfer_status] || [d.transfer_status])[0]})`, when(d.created_at)].filter(Boolean).join(' · ')),
+        d.due_by && d.status.endsWith('needs_response') ? el('div', {}, el('b', {}, `Reply before ${when(d.due_by)}`)) : null),
+      el('div', { className: 'amount' }, usd(d.amount_cents))),
+    el('div', { className: 'actions' }, stripeLink(`disputes/${encodeURIComponent(d.id)}`, balance.test, d.status.endsWith('needs_response') ? 'Send proof in Stripe' : 'Open in Stripe')));
+
+  const card = (p) => el('div', { className: 'card' }, el('div', { className: 'row' },
+    el('div', {}, el('b', {}, p.transfer?.sender || p.transfer?.email || 'No transfer found'), ' ',
+      p.status === 'succeeded' ? el('span', { className: 'badge green' }, 'Paid') : badge(p.status),
+      p.refundedCents ? [' ', el('span', { className: 'badge red' }, p.refundedCents === p.amountCents ? 'Refunded' : `${usd(p.refundedCents)} refunded`)] : null,
+      p.disputed ? [' ', el('span', { className: 'badge red' }, 'Disputed')] : null,
+      el('div', { className: 'muted' }, [cardName(p.card), WALLET_PAY[p.wallet]].filter(Boolean).join(' · ')),
+      p.failure ? el('div', { className: 'muted' }, p.failure) : null,
+      el('div', { className: 'muted' }, [p.transfer && `${ref(p.transfer.id)} (${(STATUS[p.transfer.status] || [p.transfer.status])[0]})`, when(p.createdAt)].filter(Boolean).join(' · '))),
+    el('div', { className: 'amount' }, usd(p.amountCents), p.feeCents === null ? null : el('div', { className: 'muted' }, `Stripe took ${usd(p.feeCents)}`))));
+
+  const filter = el('select', { 'aria-label': 'Which payments' }, [['', 'All payments'], ['succeeded', 'Paid'], ['failed', 'Failed'], ['refunded', 'Refunded'], ['disputed', 'Disputed']].map(([value, label]) => el('option', { value }, label)));
+  filter.value = state.status;
+  filter.addEventListener('change', () => { state.status = filter.value; render(); });
+  const list = el('div', {}, first.payments.length ? first.payments.map(card) : empty('No payments here.'));
+  let after = first.next;
+  const more = act('Show more', async () => { const page = await load(after); list.append(...page.payments.map(card)); after = page.next; more.hidden = !after; });
+  more.hidden = !after;
+  return [
+    balance.test ? el('div', { className: 'card notice' }, 'Stripe is in test mode: these are test payments, no real money moved.') : null,
+    el('div', { className: 'tiles' }, stat(usd(balance.availableCents), 'In Stripe, ready for your bank'), stat(usd(balance.pendingCents), 'In Stripe, still clearing'), bank),
+    disputes.length ? [el('h2', { className: 'section' }, 'Disputes'), disputes.map(dispute)] : null,
+    el('div', { className: 'filters section' }, el('h2', {}, 'Payments'), filter), list, el('div', { className: 'pager' }, more),
+  ].flat(3);
+}
+
 async function rates() {
   const p = await api('/admin/api/pricing');
   const percent = (f) => +(f * 100).toFixed(3);
   const fields = [
     ['rate', 'Exchange rate (dalasi for $1)', p.rate], ['feePercent', 'Our fee %', percent(p.profitPct)],
     ['stripePercent', 'Stripe cost %', percent(p.stripePct)], ['stripeFlat', 'Stripe fixed cost $', p.stripeFlatUsd],
-    ['payoutPercent', 'Waychit cost %', percent(p.payoutPct)], ['minUsd', 'Smallest send $', p.minUsd], ['maxUsd', 'Largest send $', p.maxUsd],
+    ['payoutPercent', 'Waychit cost %', percent(p.payoutPct)], ['maxPayoutGmd', 'Largest hand-made payout (dalasi)', p.maxPayoutGmd],
   ];
-  const inputs = Object.fromEntries(fields.map(([key, , value]) => [key, el('input', { id: `r-${key}`, type: 'number', step: 'any', required: true, value })]));
-  const submit = el('button', { className: 'btn primary', type: 'submit' }, 'Save rates');
+  const limits = [['minUsd', 'Smallest send $', p.minUsd], ['maxUsd', 'Largest send $', p.maxUsd], ['dailyUsd', 'Most in 24 hours $', p.dailyUsd], ['monthlyUsd', 'Most in 30 days $', p.monthlyUsd]];
+  const block = el('input', { id: 'r-block', type: 'checkbox', checked: p.blockOnDispute });
+  const inputs = Object.fromEntries([...fields, ...limits].map(([key, , value]) => [key, el('input', { id: `r-${key}`, type: 'number', step: 'any', required: true, value })]));
+  const box = ([key, label]) => el('div', { className: key === 'rate' ? 'wide' : '' }, el('label', { htmlFor: `r-${key}` }, label), inputs[key]);
+  const submit = el('button', { className: 'btn primary', type: 'submit' }, 'Save');
   const form = el('form', { className: 'card form two' },
-    fields.map(([key, label]) => el('div', { className: key === 'rate' ? 'wide' : '' }, el('label', { htmlFor: `r-${key}` }, label), inputs[key])),
+    el('h2', { className: 'wide' }, 'Rate and fees'), fields.map(box),
+    el('h2', { className: 'wide' }, 'Limits for every customer'), limits.map(box),
+    el('div', { className: 'wide muted' }, 'To give one person a different limit, open Customers and press Limits.'),
+    el('label', { className: 'wide check', htmlFor: 'r-block' }, block, 'Stop a customer from sending when they dispute a payment'),
     el('div', { className: 'wide' }, submit), el('div', { className: 'wide muted' }, `Last changed ${when(p.updatedAt)}`));
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
-    if (!(await ask('Change the live rates?', `Customers see them at once. $1 = D ${inputs.rate.value}, our fee ${inputs.feePercent.value}%.`, { yes: 'Save' }))) return;
+    if (!(await ask('Change the live settings?', `Customers get them at once. $1 = D ${inputs.rate.value}, our fee ${inputs.feePercent.value}%, up to $${inputs.maxUsd.value} a send, $${inputs.dailyUsd.value} in 24 hours and $${inputs.monthlyUsd.value} in 30 days.`, { yes: 'Save' }))) return;
     submit.disabled = true;
-    try { await api('/admin/api/pricing', 'PUT', Object.fromEntries(Object.entries(inputs).map(([k, i]) => [k, i.value]))); toast('Rates saved'); await render(); }
+    try { await api('/admin/api/pricing', 'PUT', { ...Object.fromEntries(Object.entries(inputs).map(([k, i]) => [k, i.value])), blockOnDispute: block.checked }); toast('Saved'); await render(); }
     catch (err) { toast(err.message, true); submit.disabled = false; }
   });
   return form;
 }
 
 async function customers() {
-  const rows = await api(`/admin/api/customers?${new URLSearchParams({ q: state.q, page: state.page })}`);
+  const [rows, all] = await Promise.all([api(`/admin/api/customers?${new URLSearchParams({ q: state.q, page: state.page })}`), api('/admin/api/pricing')]);
+  const whole = (n) => `$${Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 })}`;
   const card = (c) => el('div', { className: 'card' },
     el('div', { className: 'row' },
       el('div', {}, el('b', {}, c.name || c.email), ' ', c.kyc ? badge(c.kyc) : el('span', { className: 'badge' }, 'No ID'), c.blocked ? [' ', el('span', { className: 'badge red' }, 'Blocked')] : null,
-        el('div', { className: 'muted' }, c.email)),
+        c.max_usd || c.daily_usd || c.monthly_usd ? [' ', el('span', { className: 'badge blue' }, 'Own limits')] : null,
+        el('div', { className: 'muted' }, c.email),
+        el('div', { className: 'muted' }, `Up to ${whole(c.max_usd ?? all.maxUsd)} a send · ${whole(c.day_cents / 100)} of ${whole(c.daily_usd ?? all.dailyUsd)} in 24 hours · ${whole(c.month_cents / 100)} of ${whole(c.monthly_usd ?? all.monthlyUsd)} in 30 days`)),
       el('div', { className: 'amount' }, usd(c.paid_cents), el('div', { className: 'muted' }, `${c.transfers} ${Number(c.transfers) === 1 ? 'transfer' : 'transfers'}`))),
-    el('div', { className: 'actions' }, act(c.blocked ? 'Unblock' : 'Block sending', async () => {
+    el('div', { className: 'actions' }, act('Limits', async () => {
+      const own = await ask(`Limits for ${c.name || c.email}`, `Only for this person, higher or lower. Leave one empty to use the same as everyone: ${whole(all.maxUsd)} a send, ${whole(all.dailyUsd)} in 24 hours, ${whole(all.monthlyUsd)} in 30 days.`,
+        { yes: 'Save', fields: [['maxUsd', 'Most in one send $', c.max_usd && +c.max_usd], ['dailyUsd', 'Most in 24 hours $', c.daily_usd && +c.daily_usd], ['monthlyUsd', 'Most in 30 days $', c.monthly_usd && +c.monthly_usd]] });
+      if (!own) return;
+      await api(`/admin/api/customers/${encodeURIComponent(c.id)}/limits`, 'PUT', own);
+      toast('Limits saved');
+      await render();
+    }), act(c.blocked ? 'Unblock' : 'Block sending', async () => {
       const action = c.blocked ? 'unblock' : 'block';
       if (!(await ask(`${c.blocked ? 'Unblock' : 'Block'} ${c.name || c.email}?`, c.blocked ? 'They can send again.' : 'They can still sign in and see their history, but cannot send.', { danger: !c.blocked }))) return;
       await api(`/admin/api/customers/${encodeURIComponent(c.id)}/${action}`, 'POST');
@@ -271,18 +346,18 @@ async function activity() {
 }
 
 const VIEWS = {
-  overview: ['Overview', overview], transfers: ['Transfers', transfers], ids: ['ID checks', ids], send: ['Send money', send],
-  rates: ['Rates', rates], customers: ['Customers', customers], activity: ['Activity', activity],
+  overview: ['Overview', overview], transfers: ['Transfers', transfers], payments: ['Payments', payments], ids: ['ID checks', ids], send: ['Send money', send],
+  rates: ['Rates and limits', rates], customers: ['Customers', customers], activity: ['Activity', activity],
 };
 
 let drawnNav = '';
 function drawNav() {
-  const now = `${state.view}:${state.summary.ids}:${state.summary.waiting}`;
+  const now = `${state.view}:${state.summary.ids}:${state.summary.waiting}:${state.summary.disputes}`;
   if (now === drawnNav) return;
   drawnNav = now;
   $('nav').replaceChildren(...Object.entries(VIEWS).flatMap(([key, [label]]) => {
-    const count = key === 'ids' ? state.summary.ids : key === 'transfers' ? state.summary.waiting : 0;
-    const pill = count ? el('span', { className: key === 'ids' ? 'count blue' : 'count' }, String(count), el('span', { className: 'word' }, key === 'ids' ? ' new' : ' waiting')) : null;
+    const count = key === 'ids' ? state.summary.ids : key === 'transfers' ? state.summary.waiting : key === 'payments' ? state.summary.disputes : 0;
+    const pill = count ? el('span', { className: key === 'ids' ? 'count blue' : 'count' }, String(count), el('span', { className: 'word' }, { ids: ' new', transfers: ' waiting', payments: ' disputed' }[key])) : null;
     const item = el('button', { type: 'button', 'aria-current': state.view === key ? 'page' : 'false', onclick: () => show(key) }, icon(key), label, pill);
     return key === 'send' ? [el('div', { className: 'group' }, 'Manage'), item] : [item];
   }));

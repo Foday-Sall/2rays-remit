@@ -1,14 +1,15 @@
 import type { Pool } from "pg";
 
-// The settings that can be changed from Telegram, and the column each one lives in.
+// The settings that can be changed from the dashboard and Telegram, and the column each one lives in.
 const columns = {
   rate: "rate", feePercent: "profit_pct", payoutPercent: "payout_pct",
   stripePercent: "stripe_pct", stripeFlat: "stripe_flat_usd", minUsd: "min_usd", maxUsd: "max_usd",
+  dailyUsd: "daily_usd", monthlyUsd: "monthly_usd", maxPayoutGmd: "max_payout_gmd", blockOnDispute: "block_on_dispute",
 } as const;
 export type PricingField = keyof typeof columns;
 
 // All in one statement, so a customer never sees half of a change.
-export async function setPricing(pool: Pool, values: Partial<Record<PricingField, number>>, updatedBy: string) {
+export async function setPricing(pool: Pool, values: Partial<Record<PricingField, number | boolean>>, updatedBy: string) {
   const fields = Object.keys(values) as PricingField[];
   const sets = fields.map((field, i) => `${columns[field]} = $${i + 1}`).join(", ");
   await pool.query(`update pricing_settings set ${sets}, updated_at = now(), updated_by = $${fields.length + 1} where id = 1`, [...fields.map((f) => values[f]), updatedBy]);

@@ -55,4 +55,13 @@ export const pricingInput = z.object({
   rate: within("Rate", 1, 500), feePercent: within("Our fee", 0, 10), stripePercent: within("Stripe percent", 0, 10),
   stripeFlat: within("Stripe fixed fee", 0, 5), payoutPercent: within("Waychit percent", 0, 10),
   minUsd: within("Smallest amount", 1, 10000), maxUsd: within("Largest amount", 1, 10000),
-}).refine((v) => v.minUsd < v.maxUsd, "The smallest amount must be below the largest.");
+  dailyUsd: within("Daily limit", 1, 100000), monthlyUsd: within("Monthly limit", 1, 1000000),
+  maxPayoutGmd: within("Largest hand-made payout", 1, 1000000).int("Whole dalasi only."), blockOnDispute: z.boolean({ error: "Choose whether a dispute blocks the customer." }),
+}).refine((v) => v.minUsd < v.maxUsd, "The smallest amount must be below the largest.")
+  .refine((v) => v.dailyUsd <= v.monthlyUsd, "The daily limit cannot be above the monthly limit.")
+  .refine((v) => v.dailyUsd >= v.minUsd, "The daily limit cannot be below the smallest amount.");
+
+// Left empty: the same as everyone.
+const own = (name: string, max: number) => z.preprocess((v) => (v === "" || v === undefined ? null : v), within(name, 1, max).nullable());
+export const customerLimitsInput = z.object({ maxUsd: own("Each send", 10000), dailyUsd: own("Daily limit", 100000), monthlyUsd: own("Monthly limit", 1000000) })
+  .refine((v) => v.dailyUsd === null || v.monthlyUsd === null || v.dailyUsd <= v.monthlyUsd, "The daily limit cannot be above the monthly limit.");

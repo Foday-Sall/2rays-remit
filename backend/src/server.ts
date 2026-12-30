@@ -10,10 +10,15 @@ import { wire } from "./wire.ts";
 
 await migrate(pool);
 
-const { app, payouts } = wire(pool, auth, { adminDir: fileURLToPath(new URL("../admin", import.meta.url)) });
+const { app, payouts, disputes } = wire(pool, auth, { adminDir: fileURLToPath(new URL("../admin", import.meta.url)) });
 
 startRetryJob(payouts);
-setInterval(() => void clearOld(pool).catch((e) => logger.error({ err: e }, "Clean-up failed")), 3600_000).unref();
+const hourly = () => {
+  void clearOld(pool).catch((e) => logger.error({ err: e }, "Clean-up failed"));
+  void disputes.sync().catch((e) => logger.error({ err: e }, "Disputes could not be read"));
+};
+setTimeout(hourly, 60_000).unref();
+setInterval(hourly, 3600_000).unref();
 const port = Number(env("PORT", "3000"));
 // Only Caddy on this machine may connect: a direct visitor could fake the IP address the rate limits trust.
 const server = app.listen(port, env("HOST", "127.0.0.1"), () => logger.info({ port }, "2Rays backend listening"));

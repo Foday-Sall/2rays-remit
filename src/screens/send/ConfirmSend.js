@@ -10,6 +10,7 @@ import ProviderLogo from '../../components/brand/ProviderLogo';
 import PrimaryButton from '../../components/ui/PrimaryButton';
 import { useStore } from '../../store';
 import { usePricing } from '../../services/pricing';
+import { useMyPricing } from '../../services/limits';
 import { makeQuote } from '../../utils/quote';
 import { colors, fonts } from '../../theme';
 import { fmtGmd, fmtUsd, fmtGmPhone } from '../../utils/format';
@@ -24,7 +25,7 @@ export default function ConfirmSend() {
   const route = useRoute();
   const { contact, wallet, bank, quote: shown } = route.params || {};
   // Re-price with the live rate and fee, so the total on this screen is what the server charges.
-  const { pricing } = usePricing();
+  const pricing = useMyPricing(usePricing().pricing);
   const quote = shown && makeQuote(shown.sendUsd, pricing);
   const { dispatch } = useStore();
   const online = useOnline();

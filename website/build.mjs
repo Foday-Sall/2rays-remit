@@ -24,7 +24,7 @@ const out = await esbuild.build({
   define: { 'process.env.NODE_ENV': '"production"', 'process.env': '{}', __DEV__: 'false', global: 'window' },
   plugins: [{ name: 'swap', setup(build) {
     build.onResolve({ filter: /.*/ }, (a) => (Object.hasOwn(swap, a.path) ? { path: here(swap[a.path]) } : undefined));
-    build.onResolve({ filter: /services\/pricing$/ }, () => ({ path: here('shim/pricing.js') }));
+    build.onResolve({ filter: /services\/(pricing|limits)$/ }, () => ({ path: here('shim/pricing.js') }));
     // the demo is a phone in a frame, so it must not use the web app's laptop layout
     build.onResolve({ filter: /platform\/window$/ }, () => ({ path: here('../src/platform/window.js') }));
   } }, { name: 'web-folder', setup(build) {

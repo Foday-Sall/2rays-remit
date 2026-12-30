@@ -5,15 +5,49 @@ import { logger } from "../services/logger.ts";
 
 // What Stripe itself says about a payment. feeCents is null until Stripe has worked it out.
 export type PaymentCheck = { status: string; amountCents: number; currency: string; transferId?: string; feeCents: number | null };
-type WebhookEvent = { type: string; paymentIntentId?: string };
+type WebhookEvent = { type: string; paymentIntentId?: string; disputeId?: string };
+export type Dispute = { id: string; paymentIntentId: string | null; amountCents: number; currency: string; reason: string; status: string; dueBy: string | null; createdAt: string };
+
+// The filters of the Payments page, in Stripe's search language.
+export const PAYMENT_FILTERS = { succeeded: 'status:"succeeded"', failed: 'status:"failed"', refunded: 'refunded:"true"', disputed: 'disputed:"true"' };
+export type PaymentFilter = keyof typeof PAYMENT_FILTERS | "";
+export type PaymentRow = {
+  id: string; paymentIntentId: string | null; status: string; amountCents: number; refundedCents: number; feeCents: number | null; currency: string;
+  card: string | null; wallet: string | null; failure: string | null; disputed: boolean; createdAt: string;
+};
+export type StripeBalance = { test: boolean; availableCents: number; pendingCents: number; payouts: { id: string; amountCents: number; status: string; arrives: string; failure: string | null }[] };
 
 export type Payments = {
   createPaymentIntent(t: Transfer, paymentMethodId: string): Promise<{ id: string; clientSecret: string }>;
   check(paymentIntentId: string): Promise<PaymentCheck>;
   closeUnpaid(paymentIntentId: string): Promise<string>; // the payment's status afterwards: "canceled", or "succeeded" if it was paid after all
   refund(t: Transfer): Promise<void>;
+  list(filter: PaymentFilter, after?: string): Promise<{ payments: PaymentRow[]; next: string | null }>;
+  balance(): Promise<StripeBalance>;
+  dispute(id: string): Promise<Dispute>;
+  recentDisputes(): Promise<Dispute[]>;
   verifyWebhook(payload: string, signature: string): WebhookEvent | null | Promise<WebhookEvent | null>;
 };
+
+const PAGE = 50;
+const iso = (seconds: number) => new Date(seconds * 1000).toISOString();
+const idOf = (x: string | { id: string } | null | undefined) => (typeof x === "string" ? x : x?.id ?? null);
+
+function toRow(c: Stripe.Charge): PaymentRow {
+  const card = c.payment_method_details?.card;
+  const settled = c.balance_transaction as Stripe.BalanceTransaction | null;
+  return {
+    id: c.id, paymentIntentId: idOf(c.payment_intent), status: c.status, amountCents: c.amount, refundedCents: c.amount_refunded,
+    feeCents: settled && typeof settled === "object" ? settled.fee : null, currency: c.currency,
+    card: card ? `${card.brand ?? "card"} ${card.last4 ?? ""}`.trim() : null, wallet: card?.wallet?.type ?? null,
+    failure: c.status === "failed" ? c.failure_message ?? c.outcome?.seller_message ?? null : null, disputed: c.disputed, createdAt: iso(c.created),
+  };
+}
+const toDispute = (d: Stripe.Dispute): Dispute => ({
+  id: d.id, paymentIntentId: idOf(d.payment_intent), amountCents: d.amount, currency: d.currency, reason: d.reason, status: d.status,
+  dueBy: d.evidence_details?.due_by ? iso(d.evidence_details.due_by) : null, createdAt: iso(d.created),
+});
+const usdOf = (amounts: { currency: string; amount: number }[]) => amounts.filter((a) => a.currency === "usd").reduce((sum, a) => sum + a.amount, 0);
 
 export function stripePayments(secretKey: string, webhookSecret: string): Payments {
   const stripe = new Stripe(secretKey);
@@ -55,12 +89,31 @@ export function stripePayments(secretKey: string, webhookSecret: string): Paymen
         if (e?.code !== "charge_already_refunded") throw e;
       });
     },
+    // Every try is a charge, so failed ones show too. The plain list is always up to date; Stripe's search can be a minute behind.
+    async list(filter, after) {
+      const expand = ["data.balance_transaction"];
+      if (filter) {
+        const found = await stripe.charges.search({ query: PAYMENT_FILTERS[filter], limit: PAGE, expand, ...(after && { page: after }) });
+        return { payments: found.data.map(toRow), next: found.next_page };
+      }
+      const all = await stripe.charges.list({ limit: PAGE, expand, ...(after && { starting_after: after }) });
+      return { payments: all.data.map(toRow), next: all.has_more ? all.data.at(-1)!.id : null };
+    },
+    async balance() {
+      const [now, payouts] = await Promise.all([stripe.balance.retrieve(), stripe.payouts.list({ limit: 5 })]);
+      return {
+        test: !now.livemode, availableCents: usdOf(now.available), pendingCents: usdOf(now.pending),
+        payouts: payouts.data.map((p) => ({ id: p.id, amountCents: p.amount, status: p.status, arrives: iso(p.arrival_date), failure: p.failure_message ?? null })),
+      };
+    },
+    dispute: async (id) => toDispute(await stripe.disputes.retrieve(id)),
+    recentDisputes: async () => (await stripe.disputes.list({ limit: 100 })).data.map(toDispute),
     // Async on purpose: the Workers build of Stripe cannot check a signature the synchronous way.
     async verifyWebhook(payload, signature) {
       try {
         const event = await stripe.webhooks.constructEventAsync(payload, signature, webhookSecret);
         const object = event.data.object as { id?: string };
-        return { type: event.type, paymentIntentId: object.id };
+        return event.type.startsWith("charge.dispute.") ? { type: event.type, disputeId: object.id } : { type: event.type, paymentIntentId: object.id };
       } catch {
         return null;
       }

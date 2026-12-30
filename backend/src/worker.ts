@@ -75,8 +75,11 @@ export default {
   fetch: httpServerHandler({ port: 3000 }).fetch,
   async scheduled() {
     await withConnections(async () => {
-      await (await start()).payouts.retryStuck();
-      if (new Date().getUTCMinutes() < 2) await clearOld(pool); // once an hour
+      const { payouts, disputes } = await start();
+      await payouts.retryStuck();
+      if (new Date().getUTCMinutes() >= 2) return; // the rest once an hour
+      await disputes.sync().catch(logFailure);
+      await clearOld(pool);
     });
   },
 };

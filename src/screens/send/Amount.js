@@ -18,6 +18,7 @@ import { getsLabel, hasRealName } from '../../utils/recipients';
 import { makeQuote } from '../../utils/quote';
 import { failure, tap } from '../../utils/haptics';
 import { warmUpPayments } from '../../services/payments';
+import { useMyPricing } from '../../services/limits';
 import { useLivePricing, timeLabel } from '../../services/pricing';
 
 const CHIPS = [25, 50, 100, 200];
@@ -37,7 +38,8 @@ export default function Amount() {
   const tight = height - insets.top - insets.bottom < 620; // no room for shortcuts next to the keypad
   const [amount, setAmount] = useState('');
   const [shakes, setShakes] = useState(0);
-  const { pricing, updatedAt, status, slow } = useLivePricing();
+  const { pricing: prices, updatedAt, status, slow } = useLivePricing();
+  const pricing = useMyPricing(prices);
   useEffect(() => { warmUpPayments(); }, []);
   const numeric = Number(amount);
   const quote = makeQuote(numeric, pricing);
@@ -46,7 +48,8 @@ export default function Amount() {
     : status === 'cached' ? `Couldn't update. Rate from ${timeLabel(updatedAt)}, may change.`
       : status === 'failed' ? "Couldn't load rates. Check your connection." : `$1 = D ${pricing.rate.toFixed(2)} · updated ${timeLabel(updatedAt)}`;
   const tooLow = numeric > 0 && numeric < pricing.minUsd;
-  const hint = tooLow ? `Minimum is ${fmtUsd(pricing.minUsd)}` : quote ? `Fee ${fmtUsd(quote.feeUsd)} · You pay ${fmtUsd(quote.totalUsd)}` : `Send $${pricing.minUsd} to $${pricing.maxUsd.toLocaleString('en-US')}`;
+  const most = pricing.maxUsd.toLocaleString('en-US', { minimumFractionDigits: pricing.maxUsd % 1 ? 2 : 0 });
+  const hint = pricing.reached ? 'You reached your sending limit for now. Try again later.' : tooLow ? `Minimum is ${fmtUsd(pricing.minUsd)}` : quote ? `Fee ${fmtUsd(quote.feeUsd)} · You pay ${fmtUsd(quote.totalUsd)}` : `Send $${pricing.minUsd} to $${most}`;
   const k = isTablet ? ui : 1;
   const logo = (isShort ? 34 : 42) * k;
   const sub = wallet ? (hasRealName(contact.name) ? `${fmtGmPhone(contact.phone)} · ${wallet.name}` : wallet.name) : bank ? `${contact.phone} · ${bank.name}` : contact.phone;
@@ -76,11 +79,11 @@ export default function Amount() {
 
         <View>
           <AmountDisplay value={amount} size={(tight ? 42 : isShort ? 50 : 68) * k} maxWidth={Math.min(width, 600) - 60} shakes={shakes} />
-          <Text style={[styles.hint, { fontSize: 14 * k }, tooLow && styles.warn]}>{hint}</Text>
+          <Text style={[styles.hint, { fontSize: 14 * k }, (tooLow || pricing.reached) && styles.warn]}>{hint}</Text>
         </View>
 
         {tight ? null : <View style={styles.chips}>
-          {CHIPS.map((value, i) => {
+          {CHIPS.filter((value) => value >= pricing.minUsd && value <= pricing.maxUsd).map((value, i) => {
             const on = amount === String(value);
             return (
               <FadeIn key={value} delay={80 + i * 45}>

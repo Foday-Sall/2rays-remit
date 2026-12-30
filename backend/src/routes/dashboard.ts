@@ -1,16 +1,18 @@
 import { Router, type Response } from "express";
 import type { Deps } from "../deps.ts";
 import { BadRequest } from "../errors.ts";
+import { dashboardPayments } from "./dashboardPayments.ts";
 import { requireAdmin } from "../middleware/requireAdmin.ts";
 import { PayoutError } from "../clients/waychit.ts";
 import { currentPricing } from "../repositories/pricing.ts";
 import { setPricing } from "../repositories/pricingControl.ts";
-import { findTransfer, type Transfer } from "../repositories/transfers.ts";
+import { currentRules, setCustomerLimits } from "../repositories/limits.ts";
+import { findTransfer, isDisputed, type Transfer } from "../repositories/transfers.ts";
 import { kycMessages } from "../services/emails.ts";
 import { checkRecipient } from "../services/recipient.ts";
 import { imageType } from "../services/vault.ts";
 import { parseBody } from "../validation/parseBody.ts";
-import { payoutInput, pricingInput, reasonInput, referenceInput } from "../validation/schemas.ts";
+import { customerLimitsInput, payoutInput, pricingInput, reasonInput, referenceInput } from "../validation/schemas.ts";
 
 const PAGE = 50;
 const like = (q: unknown) => `%${String(q ?? "").trim().slice(0, 60).replace(/[\\%_]/g, "\\$&")}%`;
@@ -18,9 +20,10 @@ const offset = (page: unknown) => (Math.max(1, Math.floor(Number(page)) || 1) - 
 
 // Everything behind /admin/api. Each route needs an admin, and each change is written to admin_audit.
 export function dashboardRoutes(deps: Deps) {
-  const { pool, payouts, waychit, vault, notify = () => {}, maxPayoutGmd = 50000 } = deps;
+  const { pool, payouts, waychit, vault, notify = () => {} } = deps;
   const router = Router();
   router.use("/admin/api", requireAdmin(deps));
+  router.use("/admin/api/payments", dashboardPayments(deps));
 
   const audit = (res: Response, action: string, target: string, detail = "") =>
     pool.query("insert into admin_audit (admin_email, action, target, detail) values ($1, $2, $3, left($4, 300))", [res.locals.admin, action, target.slice(0, 120), detail]);
@@ -28,6 +31,7 @@ export function dashboardRoutes(deps: Deps) {
   const paid = async (id: string): Promise<Transfer> => {
     const t = await findTransfer(pool, id);
     if (!t || t.status !== "PAID") throw new BadRequest("Only a paid transfer that has not been sent can be changed.");
+    if (await isDisputed(pool, id)) throw new BadRequest("The customer disputed this payment with their bank. Nothing can be sent or refunded until the bank decides.");
     return t;
   };
 
@@ -42,7 +46,8 @@ export function dashboardRoutes(deps: Deps) {
         count(*) filter (where status = 'DELIVERED' and created_at > now() - interval '30 days') as delivered,
         coalesce(sum(total_cents) filter (where status in ('PAID', 'PAYOUT_PENDING', 'DELIVERED') and created_at > now() - interval '30 days'), 0) as paid_cents,
         coalesce(sum(receive_gmd) filter (where status = 'DELIVERED' and created_at > now() - interval '30 days'), 0) as delivered_gmd,
-        (select count(*) from kyc_submissions where status = 'pending') as ids
+        (select count(*) from kyc_submissions where status = 'pending') as ids,
+        (select count(*) from disputes where status in ('needs_response', 'warning_needs_response')) as disputes
       from transfers
       where status in ('PAID', 'PAYOUT_PENDING', 'PAYOUT_FAILED') or created_at > now() - interval '30 days'`);
     res.json(Object.fromEntries(Object.entries(rows[0]).map(([k, v]) => [k, Number(v)])));
@@ -126,19 +131,30 @@ export function dashboardRoutes(deps: Deps) {
   router.get("/admin/api/customers", async (req, res) => {
     const { rows } = await pool.query(
       // The page of people first, then the sums for those people only.
-      `select c.*, k.status as kyc, b.user_id is not null as blocked, t.transfers, t.paid_cents
+      `select c.*, k.status as kyc, b.user_id is not null as blocked, t.*, l.max_usd, l.daily_usd, l.monthly_usd
        from (select u.id, u.email, p.first_name || ' ' || p.last_name as name
              from "user" u left join user_profiles p on p.user_id = u.id
              where $1 = '%%' or concat_ws(' ', u.email, p.first_name, p.last_name) ilike $1
              order by u.email limit ${PAGE} offset $2) c
-         left join kyc_submissions k on k.user_id = c.id left join blocked_users b on b.user_id = c.id
+         left join kyc_submissions k on k.user_id = c.id left join blocked_users b on b.user_id = c.id left join customer_limits l on l.user_id = c.id
          cross join lateral (
-           select count(*) as transfers, coalesce(sum(total_cents) filter (where status <> 'REFUNDED'), 0) as paid_cents
+           select count(*) as transfers, coalesce(sum(total_cents) filter (where status <> 'REFUNDED'), 0) as paid_cents,
+             coalesce(sum(send_cents) filter (where status in ('PAID', 'PAYOUT_PENDING', 'DELIVERED') and created_at > now() - interval '24 hours'), 0) as day_cents,
+             coalesce(sum(send_cents) filter (where status in ('PAID', 'PAYOUT_PENDING', 'DELIVERED') and created_at > now() - interval '30 days'), 0) as month_cents
            from transfers where user_id = c.id and status not in ('CREATED', 'EXPIRED')) t
        order by c.email`,
       [like(req.query.q), offset(req.query.page)],
     );
     res.json(rows);
+  });
+
+  router.put("/admin/api/customers/:userId/limits", async (req, res) => {
+    const own = parseBody(customerLimitsInput, req.body ?? {});
+    const { minUsd } = await currentPricing(pool);
+    if ([own.maxUsd, own.dailyUsd, own.monthlyUsd].some((v) => v !== null && v < minUsd)) throw new BadRequest(`The smallest send is $${minUsd}, so a limit cannot be lower. To stop someone, block them.`);
+    if (!(await setCustomerLimits(pool, req.params.userId, own, res.locals.admin))) return void res.status(404).json({ error: "Not found." });
+    await audit(res, "limits", req.params.userId, JSON.stringify(own));
+    res.json({ ok: true });
   });
 
   router.post("/admin/api/customers/:userId/:action", async (req, res) => {
@@ -150,17 +166,19 @@ export function dashboardRoutes(deps: Deps) {
     res.json({ ok: true });
   });
 
-  router.get("/admin/api/pricing", async (_req, res) => void res.json(await currentPricing(pool)));
+  const settings = async () => ({ ...(await currentPricing(pool)), ...(await currentRules(pool)) });
+  router.get("/admin/api/pricing", async (_req, res) => void res.json(await settings()));
   router.put("/admin/api/pricing", async (req, res) => {
     const b = parseBody(pricingInput, req.body ?? {});
     // Percents are typed as percent and kept as fractions, as the Telegram commands do.
     const values = {
       rate: b.rate, feePercent: b.feePercent / 100, payoutPercent: b.payoutPercent / 100, stripePercent: b.stripePercent / 100,
       stripeFlat: b.stripeFlat, minUsd: b.minUsd, maxUsd: b.maxUsd,
+      dailyUsd: b.dailyUsd, monthlyUsd: b.monthlyUsd, maxPayoutGmd: b.maxPayoutGmd, blockOnDispute: b.blockOnDispute,
     };
     await setPricing(pool, values, `admin:${res.locals.admin}`.slice(0, 100));
     await audit(res, "rates", "pricing", JSON.stringify(b));
-    res.json(await currentPricing(pool));
+    res.json(await settings());
   });
 
   router.get("/admin/api/payouts", async (_req, res) => {
@@ -172,6 +190,7 @@ export function dashboardRoutes(deps: Deps) {
   router.post("/admin/api/payouts", async (req, res) => {
     const b = parseBody(payoutInput, req.body ?? {});
     checkRecipient(b);
+    const { maxPayoutGmd } = await currentRules(pool);
     if (b.amountGmd > maxPayoutGmd) throw new BadRequest(`One payout can be at most D ${maxPayoutGmd.toLocaleString("en-US")}.`);
     if (!waychit) throw new BadRequest("Waychit is not set up.");
     const name = /\p{L}/u.test(b.recipientName ?? "") ? b.recipientName! : null;

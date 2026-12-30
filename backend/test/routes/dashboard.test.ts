@@ -5,6 +5,7 @@ import { createApp } from "../../src/app.ts";
 import type { Payments } from "../../src/clients/stripe.ts";
 import { PayoutError, type PayoutClient } from "../../src/clients/waychit.ts";
 import { migrate } from "../../src/db/migrate.ts";
+import { disputeService } from "../../src/services/disputes.ts";
 import { payoutService } from "../../src/services/payout.ts";
 import { vault } from "../../src/services/vault.ts";
 
@@ -18,9 +19,18 @@ describe.skipIf(!url)("ID checks and the admin dashboard", () => {
   const refunds: string[] = [];
   const mails: string[] = [];
   let payout: PayoutClient;
+  const told: string[] = [];
   let api: ReturnType<typeof createApp>;
 
-  const payments = { refund: async (t: { id: string }) => void refunds.push(t.id) } as unknown as Payments;
+  let bank = { status: "needs_response" }; // what Stripe says about the dispute right now
+  const dispute = async (id: string) => ({ id, paymentIntentId: "pi_bad", amountCents: 5200, currency: "usd", reason: "fraudulent", dueBy: "2027-01-08T00:00:00.000Z", createdAt: "2026-12-30T00:00:00.000Z", ...bank });
+  const payments = {
+    refund: async (t: { id: string }) => void refunds.push(t.id), dispute, recentDisputes: async () => [await dispute("dp_1")],
+    verifyWebhook: (payload: string, sig: string) => (sig === "good" ? JSON.parse(payload) : null),
+    list: vi.fn(async () => ({ next: "ch_1", payments: [{ id: "ch_1", paymentIntentId: "pi_bad", status: "succeeded", amountCents: 5200 }, { id: "ch_2", paymentIntentId: null, status: "failed", amountCents: 100 }] })),
+    balance: vi.fn(async () => ({ test: true, availableCents: 1, pendingCents: 2, payouts: [] })),
+  } as unknown as Payments;
+  const disputes = disputeService(pool, payments, (text) => void told.push(text));
   const as = (user: string) => ({ "x-user": user });
   const boss = { "x-user": "boss" };
   const sendIds = (user: string, idImage = jpeg) => request(api).post("/kyc").set(as(user)).send({ docType: "passport", idImage, selfie: jpeg });
@@ -42,12 +52,14 @@ describe.skipIf(!url)("ID checks and the admin dashboard", () => {
   afterAll(() => pool.end());
   beforeEach(async () => {
     refunds.length = 0;
-    mails.length = 0;
+    mails.length = told.length = 0;
+    bank = { status: "needs_response" };
+    await pool.query("delete from disputes; delete from customer_limits; update pricing_settings set max_payout_gmd = 10000, block_on_dispute = true");
     await pool.query("delete from transfers; delete from kyc_submissions; delete from blocked_users; delete from admin_payouts; delete from admin_audit");
     payout = { send: vi.fn(async () => ({ id: "po_9", status: "succeeded" })), get: vi.fn(), findByTransfer: vi.fn(async () => null) } as unknown as PayoutClient;
     const notify = (user: string, m: { subject: string }) => void mails.push(`${user}: ${m.subject}`);
     api = createApp({
-      pool, payments, payouts: payoutService(pool, payments, payout, quiet, undefined, notify), waychit: payout, notify, maxPayoutGmd: 10000,
+      pool, payments, payouts: payoutService(pool, payments, payout, quiet, undefined, notify), waychit: payout, notify, disputes,
       vault: vault("11".repeat(32)), adminEmails: ["boss@example.com"],
       getUser: async (h) => (h["x-user"] ? {
         id: String(h["x-user"]), phoneVerified: true, emailVerified: h["x-unproven"] !== "yes",
@@ -142,11 +154,14 @@ describe.skipIf(!url)("ID checks and the admin dashboard", () => {
   });
 
   test("rates are saved as typed, and a typo is refused", async () => {
-    const rates = { rate: 73, feePercent: 1, stripePercent: 2.9, stripeFlat: 0.3, payoutPercent: 1.6, minUsd: 5, maxUsd: 1000 };
+    const rates = { rate: 73, feePercent: 1, stripePercent: 2.9, stripeFlat: 0.3, payoutPercent: 1.6, minUsd: 5, maxUsd: 1000, dailyUsd: 900, monthlyUsd: 2000, maxPayoutGmd: 10000, blockOnDispute: false };
     await request(api).put("/admin/api/pricing").set(boss).send({ ...rates, rate: 730 }).expect(400);
     await request(api).put("/admin/api/pricing").set(boss).send(rates).expect(200);
+    await request(api).put("/admin/api/pricing").set(boss).send({ ...rates, dailyUsd: 3000 }).expect(400);
+    expect((await request(api).get("/admin/api/pricing").set(boss)).body).toMatchObject({ dailyUsd: 900, monthlyUsd: 2000, maxPayoutGmd: 10000, blockOnDispute: false });
     const { body } = await request(api).get("/pricing").expect(200);
     expect([body.rate, body.profitPct]).toEqual([73, 0.01]);
+    expect(body.blockOnDispute).toBeUndefined(); // our own rules are not public
   });
 
   test("customers show their own totals, without unpaid or refunded money", async () => {
@@ -156,5 +171,68 @@ describe.skipIf(!url)("ID checks and the admin dashboard", () => {
     await pool.query("update transfers set status = 'CREATED' where id = $1", [await paidTransfer()]);
     const { body } = await request(api).get("/admin/api/customers").set(boss).expect(200);
     expect(body.map((c: any) => [c.email, c.name, Number(c.transfers), Number(c.paid_cents)])).toEqual([["awa@example.com", "Awa Jallow", 3, 10400], ["boss@example.com", null, 0, 0]]);
+  });
+
+  const setLimits = (user: string, body: object) => request(api).put(`/admin/api/customers/${user}/limits`).set(boss).send(body);
+  test("an admin gives one customer their own limits, and takes them away again", async () => {
+    await setLimits("u1", { maxUsd: "200", dailyUsd: "", monthlyUsd: 500 }).expect(200);
+    const awa = async () => (await request(api).get("/admin/api/customers?q=awa").set(boss)).body[0];
+    expect([Number((await awa()).max_usd), (await awa()).daily_usd, Number((await awa()).monthly_usd)]).toEqual([200, null, 500]);
+    expect((await request(api).get("/transfers/limits").set(as("u1"))).body.maxUsd).toBe(200);
+    expect((await request(api).get("/admin/api/audit").set(boss)).body[0]).toMatchObject({ action: "limits", target: "u1" });
+    await setLimits("u1", { maxUsd: 1 }).expect(400);
+    await setLimits("u1", { dailyUsd: 300, monthlyUsd: 200 }).expect(400);
+    await setLimits("nobody", { maxUsd: 200 }).expect(404);
+    await setLimits("u1", {}).expect(200);
+    expect((await awa()).max_usd).toBeNull();
+    await request(api).put("/admin/api/customers/u1/limits").set(as("u1")).send({ maxUsd: 9000 }).expect(403);
+  });
+
+  const notice = () => request(api).post("/webhooks/stripe").set("Stripe-Signature", "good").set("content-type", "application/json").send(JSON.stringify({ type: "charge.dispute.created", disputeId: "dp_1" }));
+  const disputed = async () => { const id = await paidTransfer(); await pool.query("update transfers set stripe_payment_intent_id = 'pi_bad' where id = $1", [id]); return id; };
+  const isBlocked = async () => (await pool.query("select 1 from blocked_users where user_id = 'u1'")).rowCount === 1;
+
+  test("a dispute tells the admins once, blocks the customer and holds the money", async () => {
+    const id = await disputed();
+    await notice().expect(200);
+    await notice().expect(200);
+    await disputes.sync();
+    expect(told).toHaveLength(1);
+    expect(told[0]).toMatch(/DISPUTE.*\$52\.00[\s\S]*no longer send[\s\S]*2027-01-08/);
+    expect(await isBlocked()).toBe(true);
+    expect((await request(api).get("/admin/api/summary").set(boss)).body.disputes).toBe(1);
+    expect((await request(api).get("/admin/api/payments/disputes").set(boss)).body[0]).toMatchObject({ id: "dp_1", transfer_id: id, sender: "Awa Jallow", blocked: true });
+    expect((await request(api).post(`/admin/api/transfers/${id}/send`).set(boss)).body.error).toMatch(/disputed/);
+    await request(api).post(`/admin/api/transfers/${id}/refund`).set(boss).send({ reason: "asked" }).expect(400);
+    await pool.query("update transfers set updated_at = now() - interval '5 minutes'");
+    await payoutService(pool, payments, payout, quiet).retryStuck();
+    expect(payout.send).not.toHaveBeenCalled();
+    // An unblock by an admin is not undone by a later notice, and a won dispute lets the money go.
+    await request(api).post("/admin/api/customers/u1/unblock").set(boss).expect(200);
+    bank = { status: "won" };
+    await notice().expect(200);
+    expect(await isBlocked()).toBe(false);
+    expect(told[1]).toMatch(/won/);
+    await request(api).post(`/admin/api/transfers/${id}/send`).set(boss).expect(200);
+    expect(payout.send).toHaveBeenCalledTimes(1);
+  });
+
+  test("blocking on a dispute can be switched off", async () => {
+    await disputed();
+    await pool.query("update pricing_settings set block_on_dispute = false");
+    await notice().expect(200);
+    expect([told.length, await isBlocked()]).toEqual([1, false]);
+  });
+
+  test("the payments page is for admins only and names the customer behind each payment", async () => {
+    await disputed();
+    for (const path of ["", "/balance", "/disputes"]) await request(api).get(`/admin/api/payments${path}`).set(as("u1")).expect(403);
+    const { body } = await request(api).get("/admin/api/payments?filter=failed&after=ch_0").set(boss).expect(200);
+    expect(payments.list).toHaveBeenLastCalledWith("failed", "ch_0");
+    expect(body.payments.map((p: any) => p.transfer?.sender ?? null)).toEqual(["Awa Jallow", null]);
+    await request(api).get("/admin/api/payments?filter=constructor").set(boss).expect(200);
+    expect(payments.list).toHaveBeenLastCalledWith("", undefined);
+    vi.mocked(payments.balance).mockRejectedValueOnce(new Error("Invalid API Key provided: abc"));
+    expect((await request(api).get("/admin/api/payments/balance").set(boss)).body.error).toMatch(/could not be asked/);
   });
 });

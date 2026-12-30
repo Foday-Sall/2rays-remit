@@ -64,14 +64,16 @@ export async function setStatus(pool: Pool, id: string, status: string, payoutId
 }
 
 // One payer at a time. Without this an admin could pay by hand, or refund, while a slow Waychit request is
-// still paying the same transfer. A hold ends by itself after a minute, longer than those requests can take.
+// still paying the same transfer. Money a bank may take back is never sent on. A hold ends by itself after a minute, longer than those requests can take.
 export async function holdTransfer(pool: Pool, id: string) {
   const { rowCount } = await pool.query(
-    "update transfers set held_until = now() + interval '1 minute' where id = $1 and status = 'PAID' and (held_until is null or held_until < now())",
+    `update transfers set held_until = now() + interval '1 minute' where id = $1 and status = 'PAID' and (held_until is null or held_until < now()) and not ${DISPUTED}`,
     [id],
   );
   return rowCount === 1;
 }
+export const DISPUTED = "exists (select 1 from disputes d where d.payment_intent_id = transfers.stripe_payment_intent_id and d.status not in ('won', 'warning_closed'))";
+export const isDisputed = async (pool: Pool, id: string) => (await pool.query(`select 1 from transfers where id = $1 and ${DISPUTED}`, [id])).rowCount === 1;
 export const releaseTransfer = (pool: Pool, id: string) => pool.query("update transfers set held_until = null where id = $1", [id]);
 
 // Only a paid transfer that never went out. A receipt number can close one transfer, never two.

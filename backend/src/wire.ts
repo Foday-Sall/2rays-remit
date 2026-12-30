@@ -9,6 +9,7 @@ import { vault } from "./services/vault.ts";
 import { env, requireEnv } from "./config/env.ts";
 import type { Deps } from "./deps.ts";
 import { runAfter } from "./services/background.ts";
+import { disputeService } from "./services/disputes.ts";
 import { payoutService } from "./services/payout.ts";
 import { notifyAdmins } from "./services/telegramNotify.ts";
 import { mailFromEnv } from "./clients/cloudflareMail.ts";
@@ -30,19 +31,19 @@ export function wire(pool: Pool, auth: Awaited<ReturnType<typeof createAuth>>, e
   const notify = mail && makeNotify(pool, mail, background);
   const waychit = waychitClient(env("WAYCHIT_BASE_URL", "https://api.waychit.com"), requireEnv("WAYCHIT_API_KEY"));
   const payouts = payoutService(pool, payments, waychit, console, tell, notify);
+  const disputes = disputeService(pool, payments, tell);
   const kycKey = env("KYC_KEY");
   const app = createApp(
     {
-      pool, payments, payouts, getUser: makeGetUser(auth), requirePhoneVerified: !!env("TWILIO_VERIFY_SERVICE_SID"),
+      pool, payments, payouts, disputes, getUser: makeGetUser(auth), requirePhoneVerified: !!env("TWILIO_VERIFY_SERVICE_SID"),
       adminKey: env("ADMIN_API_KEY"), telegram, notify, tell, waychit,
       vault: kycKey ? vault(kycKey) : undefined,
       adminEmails: env("ADMIN_EMAILS").split(",").map((e) => e.trim().toLowerCase()).filter(Boolean),
       adminDir: extra.adminDir,
-      maxPayoutGmd: Number(env("MANUAL_PAYOUT_MAX_GMD", "50000")),
       allowedOrigins: [env("BETTER_AUTH_URL"), env("WEB_ORIGIN")].filter(Boolean).map((url) => new URL(url).origin),
       background: extra.background, limiter: extra.limiter,
     },
     auth,
   );
-  return { app, payouts };
+  return { app, payouts, disputes };
 }

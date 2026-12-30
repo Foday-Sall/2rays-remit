@@ -1,5 +1,6 @@
 create table code_sends (
   who varchar(64) not null, /* a hash of the email or number */
+  code boolean not null default true, /* false for an alert email */
   sent_at timestamptz not null default now()
 );
 create index code_sends_who on code_sends (who, sent_at);

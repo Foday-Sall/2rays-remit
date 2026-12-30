@@ -1,6 +1,6 @@
 import pg from "pg";
 import request from "supertest";
-import { afterAll, beforeAll, describe, expect, test } from "vitest";
+import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
 import { createApp } from "../../src/app.ts";
 import { migrate } from "../../src/db/migrate.ts";
 import { limitsOf } from "../../src/repositories/limits.ts";
@@ -14,7 +14,7 @@ describe.skipIf(!url)("closing an account", () => {
   let unpaid = "canceled";
   const app = createApp({
     pool, limiter: () => (_req: unknown, _res: unknown, next: () => void) => next(),
-    payments: { closeUnpaid: async () => unpaid }, background: () => {}, mail: async (to: string) => void mails.push(to),
+    payments: { closeUnpaid: async () => unpaid }, background: (work: Promise<unknown>) => void work, mail: async (to: string) => void mails.push(to),
     getUser: async (h: Record<string, unknown>) => (h["x-user"] ? { id: String(h["x-user"]), freshSignIn: !h["x-old"] } : null),
   } as never);
   const close = (user: string) => request(app).delete("/account").set("x-user", user);
@@ -49,7 +49,7 @@ describe.skipIf(!url)("closing an account", () => {
     expect(await count("user", "id", "new")).toBe(0);
     expect(await count("session", '"userId"', "new")).toBe(0);
     expect(await count("verification", "identifier", "sign-in-otp-new@example.com")).toBe(0);
-    expect(mails).toContain("new@example.com");
+    await vi.waitFor(() => expect(mails).toContain("new@example.com"));
   });
 
   test("waits while money is still moving or a payment went through", async () => {

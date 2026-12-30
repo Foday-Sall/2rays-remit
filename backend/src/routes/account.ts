@@ -3,6 +3,7 @@ import type { Deps } from "../deps.ts";
 import { makeUserLimiter } from "../middleware/rateLimit.ts";
 import { requireSignIn } from "../middleware/requireSignIn.ts";
 import { closeAccount } from "../repositories/account.ts";
+import { allowAlert } from "../services/codeLimit.ts";
 import { runAfter } from "../services/background.ts";
 import { securityMessages } from "../services/emails.ts";
 
@@ -16,7 +17,9 @@ export const accountRoutes = ({ pool, getUser, payments, mail, background = runA
     const { rows } = await pool.query('select email from "user" where id = $1 and "emailVerified"', [userId]);
     const refused = await closeAccount(pool, userId, (pi) => payments.closeUnpaid(pi));
     if (refused) return void res.status(409).json({ error: refused });
-    if (mail && rows[0]) background(mail(rows[0].email, securityMessages.accountClosed()));
+    // Closing and opening accounts in a loop must not send mail for ever.
+    const notice = securityMessages.accountClosed();
+    if (mail && rows[0]) background(allowAlert(pool, rows[0].email, notice.subject).then((ok) => (ok ? mail(rows[0].email, notice) : undefined)));
     res.status(204).end();
   });
 };

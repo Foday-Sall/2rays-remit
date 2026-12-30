@@ -6,7 +6,7 @@ import { env, requireEnv } from "../config/env.ts";
 import { appleProvider } from "./apple.ts";
 import { checkCode, sendCode } from "../clients/twilio.ts";
 import type { Background } from "../services/background.ts";
-import { allowCode } from "../services/codeLimit.ts";
+import { allowAlert, allowCode } from "../services/codeLimit.ts";
 import { adminAlert } from "../services/telegramNotify.ts";
 import { signInCodeMessage, welcomeMessage } from "../services/emails.ts";
 import type { SendEmail } from "../services/notify.ts";
@@ -32,7 +32,10 @@ export async function createAuth({ pool, background, mail }: AuthDeps) {
     database: pool,
     // Only a verified address gets mail, so nobody can make us write to a stranger.
     ...(mail && {
-      databaseHooks: { user: { create: { after: async (user) => { if (user.emailVerified) background(mail(user.email, welcomeMessage(user.name))); } } } },
+      databaseHooks: { user: { create: { after: async (user) => {
+        const welcome = welcomeMessage(user.name);
+        if (user.emailVerified) background(allowAlert(pool, user.email, "welcome").then((ok) => (ok ? mail(user.email, welcome) : undefined)));
+      } } } },
     }),
     account: { encryptOAuthTokens: true },
     trustedOrigins: ["com.tworays.remit://", "https://appleid.apple.com", env("WEB_ORIGIN")].filter(Boolean),

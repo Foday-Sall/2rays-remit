@@ -5,7 +5,7 @@ const LOGO = "https://api.2raysremit.com/login/email-logo.png";
 const APP = "https://api.2raysremit.com/app";
 const HELP = "info@2raysremit.com";
 
-export type Message = { subject: string; text: string; html: string };
+export type Message = { subject: string; text: string; html: string; repeats?: boolean };
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const FONT = "font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
@@ -30,7 +30,8 @@ ${p(esc(footer), "font-size:13px;color:#8a90ab")}
 }
 
 const NOT_YOU = `If this was not you, open 2Rays, reset your secret code and lock your account to your phone. Then write to ${HELP}.`;
-const security = (heading: string, line: string) => layout(heading, heading, [line], "Check your account", NOT_YOU);
+// "repeats" marks an email that a user can trigger again and again.
+const security = (heading: string, line: string) => ({ ...layout(heading, heading, [line], "Check your account", NOT_YOU), repeats: true });
 
 export function welcomeMessage(fullName: string) {
   const first = fullName.trim().split(/\s+/)[0]?.slice(0, 30) || "there";

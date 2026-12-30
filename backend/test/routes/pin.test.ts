@@ -4,6 +4,8 @@ import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { createApp } from "../../src/app.ts";
 import { migrate } from "../../src/db/migrate.ts";
 import { allowCode } from "../../src/services/codeLimit.ts";
+import { securityMessages } from "../../src/services/emails.ts";
+import { makeNotify } from "../../src/services/notify.ts";
 
 const url = process.env.TEST_DATABASE_URL;
 
@@ -94,5 +96,17 @@ describe.skipIf(!url)("PIN with a real database", () => {
     for (let i = 0; i < 7; i++) expect(await ask(`+22087000000${i}`)).toBe(true);
     expect(await ask("new@example.com")).toBe(false);
     expect(alerts).toHaveLength(1);
+  });
+
+  test("the same alert email goes out three times an hour at most", async () => {
+    await pool.query(`insert into "user" values ('sira', 'sira@example.com', true)`);
+    const sent: string[] = [];
+    const jobs: Promise<unknown>[] = [];
+    const notify = makeNotify(pool, async (_to, m) => void sent.push(m.subject), (work) => void jobs.push(work));
+    for (let i = 0; i < 6; i++) notify("sira", securityMessages.accountLocked("Phone"));
+    notify("sira", securityMessages.accountUnlocked());
+    await Promise.all(jobs);
+    expect(sent.filter((s) => s === securityMessages.accountLocked("Phone").subject)).toHaveLength(3);
+    expect(sent).toHaveLength(4);
   });
 });

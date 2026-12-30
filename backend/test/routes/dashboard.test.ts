@@ -3,7 +3,7 @@ import request from "supertest";
 import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { createApp } from "../../src/app.ts";
 import type { Payments } from "../../src/clients/stripe.ts";
-import { heldInTestMode, PayoutError, type PayoutClient } from "../../src/clients/waychit.ts";
+import { PayoutError, type PayoutClient } from "../../src/clients/waychit.ts";
 import { migrate } from "../../src/db/migrate.ts";
 import { disputeService } from "../../src/services/disputes.ts";
 import { payoutService } from "../../src/services/payout.ts";
@@ -35,9 +35,9 @@ describe.skipIf(!url)("ID checks and the admin dashboard", () => {
   const boss = { "x-user": "boss" };
   const sendIds = (user: string, idImage = jpeg) => request(api).post("/kyc").set(as(user)).send({ docType: "passport", idImage, selfie: jpeg });
   const send = (user: string) => request(api).post("/transfers").set(as(user)).send({ sendUsd: 50, channel: "wave", phoneNumber: "+220877001234" });
-  const paidTransfer = async () => {
+  const paidTransfer = async (live = true) => {
     const id = crypto.randomUUID();
-    await pool.query("insert into transfers (id, user_id, status, send_cents, fee_cents, total_cents, receive_gmd, rate, channel, phone_number) values ($1, 'u1', 'PAID', 5000, 200, 5200, 3600, 72, 'wave', '+220877001234')", [id]);
+    await pool.query("insert into transfers (id, user_id, status, send_cents, fee_cents, total_cents, receive_gmd, rate, channel, phone_number, live) values ($1, 'u1', 'PAID', 5000, 200, 5200, 3600, 72, 'wave', '+220877001234', $2)", [id, live]);
     return id;
   };
   const statusOf = async (id: string) => (await pool.query("select status, payout_id from transfers where id = $1", [id])).rows[0];
@@ -178,15 +178,10 @@ describe.skipIf(!url)("ID checks and the admin dashboard", () => {
     expect((await request(api).get("/admin/api/payouts").set(boss)).body[0].status).toBe("succeeded");
   });
 
-  test("while Stripe is in test mode a customer's transfer never becomes real money", async () => {
-    const id = await paidTransfer();
-    const service = payoutService(pool, payments, heldInTestMode(payout), quiet);
-    for (let i = 0; i < 13; i++) {
-      await pool.query("update transfers set updated_at = now() - interval '5 minutes', held_until = null");
-      await service.retryStuck();
-    }
+  test("Send now on a test payment sends nothing", async () => {
+    const id = await paidTransfer(false);
+    expect((await request(api).post(`/admin/api/transfers/${id}/send`).set(boss).expect(200)).body.status).toBe("PAID");
     expect(payout.send).not.toHaveBeenCalled();
-    expect([(await statusOf(id)).status, refunds.length]).toEqual(["PAID", 0]);
   });
 
   test("rates are saved as typed, and a typo is refused", async () => {

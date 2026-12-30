@@ -14,7 +14,7 @@ const MAX_ROUNDS = 10;
 const UNPAID_MINUTES = 60; // longer than the 30 minutes a price is held
 const OVER: Record<string, string> = { succeeded: "arrived", failed: "did not go through, the money stays in your Waychit balance", reversed: "was sent back to your Waychit balance" };
 
-export function payoutService(pool: Pool, payments: Payments, payouts: PayoutClient, log: Pick<typeof logger, "warn" | "error"> = logger, tell: (text: string) => void = () => {}, notify: Notify = () => {}, byAdmin = payouts) {
+export function payoutService(pool: Pool, payments: Payments, payouts: PayoutClient, log: Pick<typeof logger, "warn" | "error"> = logger, tell: (text: string) => void = () => {}, notify: Notify = () => {}) {
   const email = (kind: "paid" | "delivered" | "refunded", t: Transfer) => notify(t.userId, transferMessage(kind, t));
   // A notice from Stripe is only a hint. Stripe is asked again with our own key, and the money must match the transfer.
   async function confirmPaid(paymentIntentId: string) {
@@ -27,7 +27,7 @@ export function payoutService(pool: Pool, payments: Payments, payouts: PayoutCli
       tell(`CHECK THIS: a payment does not match its transfer. Nothing was sent.\n${describe(t)}`);
       return null;
     }
-    const paid = await markPaid(pool, paymentIntentId);
+    const paid = await markPaid(pool, paymentIntentId, p.live);
     if (paid) email("paid", paid);
     if (paid) tell(`Payment received\n${describe(paid)}${p.feeCents === null ? "" : `\nStripe took ${usd(p.feeCents)}`}`);
     return paid;
@@ -56,6 +56,8 @@ export function payoutService(pool: Pool, payments: Payments, payouts: PayoutCli
   async function send(t: Transfer) {
     if (!(await holdTransfer(pool, t.id))) return false;
     try {
+      // A test card must never send real money, not even after the switch to a live Stripe key.
+      if (!t.live) throw new PayoutError(401, "This was a Stripe test payment, so no real money is sent for it.");
       const payout = await payouts.send(t);
       await apply({ ...t, payoutId: payout.id }, payout.status);
     } catch (e) {
@@ -64,7 +66,7 @@ export function payoutService(pool: Pool, payments: Payments, payouts: PayoutCli
       const refused = e.httpStatus === 409 || (e.httpStatus === 400 && !e.reason.toLowerCase().includes("balance"));
       await countPayoutTry(pool, t.id, e.reason);
       if (!refused) {
-        if (t.payoutTries === 0) tell(`Payout waiting, Waychit said: ${e.reason.slice(0, 200)}\n${describe(t)}`);
+        if (t.payoutTries === 0) tell(`Payout waiting: ${e.reason.slice(0, 200)}\n${describe(t)}`);
         log.warn(`Payout for ${t.id} waiting (${e.httpStatus}): ${e.reason}`);
         // Waychit clearly said no, so it can be tried again at once. After silence the hold stays: it may have gone through.
         if (e.httpStatus !== null && e.httpStatus < 500) await releaseTransfer(pool, t.id);
@@ -99,7 +101,7 @@ export function payoutService(pool: Pool, payments: Payments, payouts: PayoutCli
   }
 
   async function giveUp(t: Transfer) {
-    if (await holdTransfer(pool, t.id)) await settleRefused(t, `no luck after ${MAX_TRIES} tries`);
+    if (t.live && (await holdTransfer(pool, t.id))) await settleRefused(t, `no luck after ${MAX_TRIES} tries`);
   }
 
   async function forEachStuck(status: string, work: (t: Transfer) => Promise<unknown>, minutes = 1) {
@@ -115,6 +117,7 @@ export function payoutService(pool: Pool, payments: Payments, payouts: PayoutCli
 
   // Before an admin pays or refunds by hand: if Waychit already has this payout, doing either loses the money twice.
   async function notAtWaychit(t: Transfer) {
+    if (!t.live) return;
     let made;
     try {
       made = await payouts.findByTransfer(t.id);
@@ -159,7 +162,7 @@ export function payoutService(pool: Pool, payments: Payments, payouts: PayoutCli
     );
     for (const p of rows) {
       try {
-        const made = p.payout_id ? await byAdmin.get(p.payout_id) : await byAdmin.findByTransfer(p.id);
+        const made = p.payout_id ? await payouts.get(p.payout_id) : await payouts.findByTransfer(p.id);
         if (made) await saveByHand(p.id, made, null, p.claimed);
         else if (p.old) await saveByHand(p.id, { status: "failed", id: null }, "Waychit never received it, so nothing was sent.", p.claimed);
       } catch (e) {
@@ -182,7 +185,7 @@ export function payoutService(pool: Pool, payments: Payments, payouts: PayoutCli
       const t = await findByPayoutId(pool, payoutId);
       if (t) return apply(t, (await payouts.get(payoutId)).status);
       const { rows } = await pool.query("select id from admin_payouts where payout_id = $1", [payoutId]);
-      if (rows[0]) await saveByHand(rows[0].id, await byAdmin.get(payoutId), null);
+      if (rows[0]) await saveByHand(rows[0].id, await payouts.get(payoutId), null);
     },
     async retryStuck() {
       // Giving up waits for the pass after the last try, so a slow payout has time to show up in the lookup first.

@@ -2,7 +2,8 @@ import { beforeEach, expect, test, vi } from "vitest";
 import type { Transfer } from "../../src/repositories/transfers.ts";
 
 const intents = { create: vi.fn(), update: vi.fn(), cancel: vi.fn(), retrieve: vi.fn() };
-vi.mock("stripe", () => ({ default: class { paymentIntents = intents; } }));
+const refunds = { create: vi.fn() };
+vi.mock("stripe", () => ({ default: class { paymentIntents = intents; refunds = refunds; } }));
 const { stripePayments } = await import("../../src/clients/stripe.ts");
 
 const payments = stripePayments("sk", "wh");
@@ -26,4 +27,14 @@ test("closing a payment that was already paid says so", async () => {
   intents.cancel.mockRejectedValue({ code: "payment_intent_unexpected_state" });
   intents.retrieve.mockResolvedValue({ status: "succeeded" });
   expect(await payments.closeUnpaid("pi_1")).toBe("succeeded");
+});
+
+test("a live key does not try to refund an old test payment", async () => {
+  refunds.create.mockResolvedValue({});
+  const live = stripePayments("sk_live_x", "wh");
+  await live.refund({ ...transfer("pi_1"), live: false });
+  expect(refunds.create).not.toHaveBeenCalled();
+  await live.refund({ ...transfer("pi_1"), live: true });
+  await stripePayments("sk_test_x", "wh").refund({ ...transfer("pi_1"), live: false });
+  expect(refunds.create).toHaveBeenCalledTimes(2);
 });

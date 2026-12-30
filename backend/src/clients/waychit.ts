@@ -18,13 +18,6 @@ export class PayoutError extends Error {
   }
 }
 
-// With Stripe in test mode the cards are pretend, so customers' transfers wait and never become real payouts.
-// Payouts an admin makes by hand still go out.
-export const heldInTestMode = (real: PayoutClient): PayoutClient => {
-  const refuse = async () => { throw new PayoutError(401, "Stripe is in test mode, so no real money is sent for this transfer."); };
-  return { get: real.get, send: refuse, findByTransfer: refuse };
-};
-
 // Without an id and a status the answer says nothing about the money.
 function readable(p: any): Payout {
   if (typeof p?.id !== "string" || typeof p.status !== "string") throw new PayoutError(null, "Unreadable answer from Waychit");

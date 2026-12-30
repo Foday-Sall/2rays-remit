@@ -4,7 +4,7 @@ import type { Transfer } from "../repositories/transfers.ts";
 import { logger } from "../services/logger.ts";
 
 // feeCents is null until Stripe has worked it out.
-export type PaymentCheck = { status: string; amountCents: number; currency: string; transferId?: string; feeCents: number | null };
+export type PaymentCheck = { status: string; amountCents: number; currency: string; transferId?: string; feeCents: number | null; live: boolean };
 type WebhookEvent = { type: string; paymentIntentId?: string; disputeId?: string };
 export type Dispute = { id: string; paymentIntentId: string | null; amountCents: number; currency: string; reason: string; status: string; dueBy: string | null; createdAt: string };
 
@@ -50,6 +50,7 @@ const usdOf = (amounts: { currency: string; amount: number }[]) => amounts.filte
 
 export function stripePayments(secretKey: string, webhookSecret: string): Payments {
   const stripe = new Stripe(secretKey);
+  const liveKey = /^[sr]k_live_/.test(secretKey);
   return {
     // One key per transfer, so a retry can never charge twice.
     async createPaymentIntent(t, paymentMethodId) {
@@ -73,7 +74,7 @@ export function stripePayments(secretKey: string, webhookSecret: string): Paymen
       const p = await stripe.paymentIntents.retrieve(paymentIntentId, { expand: ["latest_charge.balance_transaction"] });
       const charge = p.latest_charge as Stripe.Charge | null;
       const settled = charge?.balance_transaction as Stripe.BalanceTransaction | null | undefined;
-      return { status: p.status, amountCents: p.amount_received, currency: p.currency, transferId: p.metadata.transferId, feeCents: settled?.fee ?? null };
+      return { status: p.status, amountCents: p.amount_received, currency: p.currency, transferId: p.metadata.transferId, feeCents: settled?.fee ?? null, live: p.livemode };
     },
     async closeUnpaid(paymentIntentId) {
       try {
@@ -84,6 +85,7 @@ export function stripePayments(secretKey: string, webhookSecret: string): Paymen
       }
     },
     async refund(t) {
+      if (liveKey && !t.live) return; // a test payment took no real money, and a live key cannot see it
       await stripe.refunds.create({ payment_intent: t.stripePaymentIntentId! }, { idempotencyKey: `refund-${t.id}` }).catch((e) => {
         if (e?.code !== "charge_already_refunded") throw e;
       });

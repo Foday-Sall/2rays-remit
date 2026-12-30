@@ -4,7 +4,7 @@ export type Transfer = {
   id: string; userId: string; status: string; sendCents: number; feeCents: number; totalCents: number;
   receiveGmd: number; rate: number; channel: string; phoneNumber: string | null; accountNumber: string | null; bankName: string | null;
   recipientName: string | null; stripePaymentIntentId: string | null; payoutId: string | null; payoutTries: number; clientKey?: string | null;
-  createdAt: string; updatedAt: string;
+  live: boolean; createdAt: string; updatedAt: string;
 };
 
 export const toTransfer = (r: any): Transfer => ({
@@ -12,7 +12,7 @@ export const toTransfer = (r: any): Transfer => ({
   totalCents: Number(r.total_cents), receiveGmd: Number(r.receive_gmd), rate: Number(r.rate), channel: r.channel,
   phoneNumber: r.phone_number, accountNumber: r.account_number, bankName: r.bank_name, recipientName: r.recipient_name,
   stripePaymentIntentId: r.stripe_payment_intent_id, payoutId: r.payout_id, payoutTries: r.payout_tries,
-  createdAt: r.created_at.toISOString(), updatedAt: r.updated_at.toISOString(),
+  live: r.live, createdAt: r.created_at.toISOString(), updatedAt: r.updated_at.toISOString(),
 });
 
 export const publicTransfer = (t: Transfer) => ({
@@ -134,10 +134,10 @@ export const closeLost = (pool: Pool, paymentIntentId: string) => pool.query(
 );
 
 // The only place a transfer becomes PAID. It only matches CREATED, so a repeated webhook gets nothing back.
-export async function markPaid(pool: Pool, paymentIntentId: string) {
+export async function markPaid(pool: Pool, paymentIntentId: string, live: boolean) {
   const { rows } = await pool.query(
-    "update transfers set status = 'PAID', updated_at = now() where stripe_payment_intent_id = $1 and status = 'CREATED' returning *",
-    [paymentIntentId],
+    "update transfers set status = 'PAID', live = $2, updated_at = now() where stripe_payment_intent_id = $1 and status = 'CREATED' returning *",
+    [paymentIntentId, live],
   );
   return rows[0] ? toTransfer(rows[0]) : null;
 }

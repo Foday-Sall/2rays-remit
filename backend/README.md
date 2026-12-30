@@ -17,7 +17,7 @@ through Waychit. Runs `.ts` files directly (Node 22.18+), no build step.
 A job every 2 minutes retries payouts left `PAID` (empty balance, provider down) and checks unfinished ones again.
 Several server copies are safe: a database lock lets only one run the job.
 
-With a Stripe test key no real payout is ever sent; the transfer is held instead.
+Real money is sent only for payments that Stripe marks as live. A payment made with a test card waits, also after the switch to a live key.
 
 ## Sign-in (Better Auth, under `/api/auth/*`)
 

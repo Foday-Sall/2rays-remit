@@ -16,14 +16,14 @@ describe.skipIf(!url)("payouts when things go wrong", () => {
   const check = vi.fn();
   const said: string[] = [];
   const service = payoutService(pool, { refund, check } as any, waychitClient("https://waychit.test", "k"), quiet, (text) => said.push(text));
-  const paidRight = (id: string) => ({ status: "succeeded", amountCents: 5315, currency: "usd", transferId: id, feeCents: 184 });
+  const paidRight = (id: string) => ({ status: "succeeded", amountCents: 5315, currency: "usd", transferId: id, feeCents: 184, live: true });
 
   let answer: (method: string, path: string, body?: any) => [number, unknown];
-  const add = async (status: string, payoutId: string | null = null) => {
+  const add = async (status: string, payoutId: string | null = null, live = true) => {
     const id = randomUUID();
     await pool.query(
-      `insert into transfers (id, user_id, status, send_cents, fee_cents, total_cents, receive_gmd, rate, channel, phone_number, stripe_payment_intent_id, payout_id, updated_at)
-       values ($1::uuid, 'u1', $2, 5000, 315, 5315, 3600, 72, 'wave', '+220877001234', $1::text, $3, now() - interval '5 minutes')`, [id, status, payoutId]);
+      `insert into transfers (id, user_id, status, send_cents, fee_cents, total_cents, receive_gmd, rate, channel, phone_number, stripe_payment_intent_id, payout_id, live, updated_at)
+       values ($1::uuid, 'u1', $2, 5000, 315, 5315, 3600, 72, 'wave', '+220877001234', $1::text, $3, $4, now() - interval '5 minutes')`, [id, status, payoutId, live]);
     return (await findTransfer(pool, id))!;
   };
   const statusOf = async (id: string) => (await findTransfer(pool, id))!.status;
@@ -183,6 +183,23 @@ describe.skipIf(!url)("payouts when things go wrong", () => {
     expect([posts, await statusOf(t.id), refund.mock.calls.length]).toEqual([10, "PAID", 0]);
     await runPasses(3);
     expect([posts, await statusOf(t.id), refund.mock.calls.length]).toEqual([10, "REFUNDED", 1]);
+  });
+
+  test("a payment made with a test card never sends real money, not even after the switch to a live key", async () => {
+    let posts = 0;
+    answer = (method) => (method === "POST" ? (posts++, [201, { data: { id: "po_1", status: "succeeded" } }]) : notFound);
+    const t = await add("PAID", null, false);
+    await service.send(t);
+    await runPasses(13);
+    expect([posts, await statusOf(t.id), refund.mock.calls.length]).toEqual([0, "PAID", 0]);
+    await service.refundByHand((await findTransfer(pool, t.id))!);
+    expect(await statusOf(t.id)).toBe("REFUNDED");
+  });
+
+  test.each([true, false])("whether a payment was live is taken from Stripe (%s)", async (live) => {
+    const t = await add("CREATED", null, !live);
+    check.mockResolvedValue({ ...paidRight(t.id), live });
+    expect((await service.confirmPaid(t.id))!.live).toBe(live);
   });
 
   test("after ten tries, a payout that did go out is delivered, not refunded", async () => {

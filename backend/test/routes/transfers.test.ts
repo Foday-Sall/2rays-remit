@@ -19,7 +19,7 @@ describe.skipIf(!url)("transfers with a real database", () => {
     createPaymentIntent: async (t) => ({ id: `pi_${t.id.slice(0, 8)}`, clientSecret: "secret_x" }),
     check: async (pi) => {
       const { rows } = await pool.query("select id, total_cents from transfers where stripe_payment_intent_id = $1", [pi]);
-      return { status: "succeeded", amountCents: Number(rows[0].total_cents), currency: "usd", transferId: rows[0].id, feeCents: null };
+      return { status: "succeeded", amountCents: Number(rows[0].total_cents), currency: "usd", transferId: rows[0].id, feeCents: null, live: true };
     },
     closeUnpaid: vi.fn(async () => "canceled"),
     refund: async (t) => { refunds.push(t.id); },

@@ -1,7 +1,7 @@
 // Web sign-in: the browser goes to Google or Apple and comes back with a session cookie.
 // Without a server (EXPO_PUBLIC_API_URL) or the Google key, it returns a demo account, like the phone.
-import { authClient } from '../../src/services/authClient';
-import { API_URL } from '../../src/services/config';
+import { authClient } from '../../../src/services/authClient';
+import { API_URL } from '../../../src/services/config';
 
 const PENDING = 'tworays_signin';
 export const googleIsLive = Boolean(process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID);

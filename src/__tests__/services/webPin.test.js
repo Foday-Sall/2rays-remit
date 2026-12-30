@@ -1,7 +1,7 @@
 jest.mock('../../services/config', () => ({ API_URL: 'https://api.test' }));
 jest.mock('../../services/serverPin', () => ({ checkServerPin: jest.fn() }));
 const { checkServerPin } = require('../../services/serverPin');
-const { verifyPin } = require('../../../web/services/pinVault');
+const { verifyPin } = require('../../../web/customer/services/pinVault');
 
 test('on the web only the server saying no is a wrong PIN', async () => {
   checkServerPin.mockResolvedValueOnce({ ok: true });

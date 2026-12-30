@@ -1,10 +1,10 @@
 import React from 'react';
 import { View, Text, StyleSheet, useWindowDimensions } from 'react-native';
-import RemitLogo from '../../src/components/brand/RemitLogo';
-import { colors, fonts } from '../../src/theme';
-import { useRouteName } from '../../src/platform/route';
+import RemitLogo from '../../../src/components/brand/RemitLogo';
+import { colors, fonts } from '../../../src/theme';
+import { useRouteName } from '../../../src/platform/route';
 import SideMenu from './SideMenu';
-import { useAppWindow, PHONE, LAPTOP, MENU_SCREENS, SOLO_SCREENS } from '../../src/platform/window';
+import { useAppWindow, PHONE, LAPTOP, MENU_SCREENS, SOLO_SCREENS } from '../../../src/platform/window';
 
 // screens with a grey background fill the whole page with it, so no grey strip shows
 const GREY = ['Settings', 'Devices', 'History', 'TransactionDetail'];

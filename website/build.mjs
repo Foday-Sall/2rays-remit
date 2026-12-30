@@ -28,9 +28,9 @@ const out = await esbuild.build({
     // the demo is a phone in a frame, so it must not use the web app's laptop layout
     build.onResolve({ filter: /platform\/window$/ }, () => ({ path: here('../src/platform/window.js') }));
   } }, { name: 'web-folder', setup(build) {
-    // as in metro.config.js: web/x.js takes the place of src/x.js (the demo keeps the phone's screen size)
+    // as in metro.config.js: web/customer/x.js takes the place of src/x.js (the demo keeps the phone's screen size)
     build.onLoad({ filter: /[\\/]src[\\/](platform|services)[\\/][^\\/]+\.js$/ }, (a) => {
-      const web = path.join(here('../web'), path.relative(here('../src'), a.path));
+      const web = path.join(here('../web/customer'), path.relative(here('../src'), a.path));
       if (a.path.endsWith(path.join('platform', 'window.js')) || !fs.existsSync(web)) return undefined;
       return { contents: fs.readFileSync(web, 'utf8'), loader: 'jsx', resolveDir: path.dirname(web) };
     });

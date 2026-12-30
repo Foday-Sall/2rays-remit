@@ -5,7 +5,7 @@ jest.mock('../../services/fetchJson', () => ({ fetchJson: jest.fn() }));
 const { fetchJson } = require('../../services/fetchJson');
 const { onSignedOut } = require('../../services/session');
 const { api } = require('../../services/api');
-const { api: webApi } = require('../../../web/services/api');
+const { api: webApi } = require('../../../web/customer/services/api');
 
 test.each([['phone', api], ['web', webApi]])('%s: only a refused sign-in asks to sign in again, never a bad connection', async (_, call) => {
   const signedOut = jest.fn();

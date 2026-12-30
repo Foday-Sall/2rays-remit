@@ -10,7 +10,7 @@ import { wire } from "./wire.ts";
 
 await migrate(pool);
 
-const { app, payouts, disputes } = wire(pool, auth, { adminDir: fileURLToPath(new URL("../admin", import.meta.url)) });
+const { app, payouts, disputes } = wire(pool, auth, { adminDir: fileURLToPath(new URL("../../web/admin", import.meta.url)) });
 
 startRetryJob(payouts);
 const hourly = () => {

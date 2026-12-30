@@ -1,11 +1,11 @@
 // The laptop side menu, in the Anditu style: solid icons in three shades, a highlight that slides to the
 // picked item, and one moving part per icon. Every string here is fixed; nothing typed by people is added.
 import React from 'react';
-import { colors } from '../../src/theme';
-import RemitLogo from '../../src/components/brand/RemitLogo';
-import { moneyPlaneParts } from '../../src/icons/moneyPlane';
-import { navRef } from '../../src/platform/route';
-import { SIDE } from '../../src/platform/window';
+import { colors } from '../../../src/theme';
+import RemitLogo from '../../../src/components/brand/RemitLogo';
+import { moneyPlaneParts } from '../../../src/icons/moneyPlane';
+import { navRef } from '../../../src/platform/route';
+import { SIDE } from '../../../src/platform/window';
 
 const [A, B, C] = ['a', 'b', 'c'].map((s) => `var(--${s})`);
 const rect = (x, y, w, h, r, fill, more = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}" ${more}/>`;

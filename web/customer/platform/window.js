@@ -1,7 +1,7 @@
 // Phones use the whole window. A tablet shows one wider centred column. A laptop gets a side menu
 // after sign-in and a wide Home. Screens measure the column they are in, not the window.
 import { useWindowDimensions } from 'react-native';
-import { useRouteName } from '../../src/platform/route';
+import { useRouteName } from '../../../src/platform/route';
 
 export const PHONE = 600;
 export const LAPTOP = 1000;

@@ -1,13 +1,13 @@
 // Web only: load the app's fonts, and make Alert.alert work (React Native Web ignores it).
 import { Alert } from 'react-native';
 import * as Font from 'expo-font';
-import { colors } from '../../src/theme';
+import { colors } from '../../../src/theme';
 import { el, sheet } from './dom';
 
 Font.loadAsync({
-  GTWalsheimRegular: require('../../assets/fonts/GTWalsheimRegular.ttf'),
-  GTWalsheimBold: require('../../assets/fonts/GTWalsheimBold.ttf'),
-  GTWalsheimBlack: require('../../assets/fonts/GTWalsheimBlack.ttf'),
+  GTWalsheimRegular: require('../../../assets/fonts/GTWalsheimRegular.ttf'),
+  GTWalsheimBold: require('../../../assets/fonts/GTWalsheimBold.ttf'),
+  GTWalsheimBlack: require('../../../assets/fonts/GTWalsheimBlack.ttf'),
 }).catch(() => {});
 
 Alert.alert = (title, message, buttons, options) => {

@@ -130,9 +130,20 @@ The PIN is stored only as a salted SHA-256 digest in the device keychain
 installs migrate automatically on first launch. Unlock locks after every 5 wrong
 tries (30s, 60s, 120s ... max 15 min).
 
+## Folders
+
+| Folder | What is in it |
+|---|---|
+| `src/` | The app's screens, shared by Android, iPhone and the web |
+| `web/customer/` | What is different for customers in a browser |
+| `web/admin/` | The admin dashboard's screens |
+| `website/` | The landing page |
+| `backend/` | The API and database |
+| `android/`, `ios/` | Phone build files |
+
 ## Web app (`2raysremit.com/login`)
 
-The same screens run in a browser with React Native Web. Files in `web/` replace the phone-only parts
+The same screens run in a browser with React Native Web. Files in `web/customer/` replace the phone-only parts
 (payment sheet, Google and Apple sign-in, PIN check, pop-ups). On wide screens the app is a centred phone-size column.
 
 - Run it: `npm run web`

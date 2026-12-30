@@ -24,7 +24,7 @@ const MENU = [
   { to: 'Main', label: 'Home', icon: 'home', on: ['Main'] },
   { to: 'SendMoney', label: 'Send money', icon: 'send', on: ['SendMoney', 'Wallets', 'Amount', 'ConfirmSend', 'Bank'] },
   { to: 'History', label: 'History', icon: 'history', on: ['History', 'TransactionDetail'] },
-  { to: 'Settings', label: 'Settings', icon: 'settings', on: ['Settings', 'Devices', 'ResetPin', 'ResetPinConfirm'] },
+  { to: 'Settings', label: 'Settings', icon: 'settings', on: ['Settings', 'Devices', 'ResetPin'] },
 ];
 
 const CSS = `

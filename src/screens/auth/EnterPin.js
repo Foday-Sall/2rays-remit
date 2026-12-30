@@ -5,7 +5,7 @@ import { useNavigation, useRoute } from '@react-navigation/native';
 import { PinLayout, PinLogo, PinEntry, finishSignIn } from './PinScreens';
 import { useStore } from '../../store';
 import { savePin } from '../../services/pinVault';
-import { checkServerPin, deleteServerPin } from '../../services/serverPin';
+import { checkServerPin } from '../../services/serverPin';
 import { failure as hapticFailure } from '../../utils/haptics';
 import { colors, fonts } from '../../theme';
 
@@ -41,11 +41,7 @@ export default function EnterPin() {
 
   const type = (change) => { setError(false); setHint(HINT); setPin(change); };
 
-  // They have just signed in, which is the proof needed to choose a new PIN.
-  const forgot = () => Alert.alert('Forgot PIN?', 'Create a new one for your account.', [
-    { text: 'Cancel', style: 'cancel' },
-    { text: 'New PIN', onPress: () => deleteServerPin().then(() => nav.replace('CreatePin', { profile, auth }), (e) => Alert.alert('Could not reset your PIN', e.message)) },
-  ]);
+  const forgot = () => nav.navigate('ForgotPin', { profile, auth });
 
   return (
     <PinLayout showBack>

@@ -8,6 +8,7 @@ import Welcome from './screens/auth/Welcome';
 import Register from './screens/auth/Register';
 import LegalDetails from './screens/auth/LegalDetails';
 import EnterPin from './screens/auth/EnterPin';
+import ForgotPin from './screens/auth/ForgotPin';
 import { CreatePin, ConfirmPin, Unlock } from './screens/auth/PinScreens';
 import HomeScreen from './screens/home/HomeScreen';
 import SendMoney from './screens/send/SendMoney';
@@ -67,9 +68,9 @@ export default function Nav() {
         <Stack.Screen name="EnterPin" component={EnterPin} />
         <Stack.Screen name="CreatePin" component={CreatePin} />
         <Stack.Screen name="ConfirmPin" component={ConfirmPin} />
-        {/* the same two screens, opened from Settings */}
-        <Stack.Screen name="ResetPin" component={CreatePin} />
-        <Stack.Screen name="ResetPinConfirm" component={ConfirmPin} />
+        {/* a new PIN with an emailed code: from "Forgot PIN?", and from Settings */}
+        <Stack.Screen name="ForgotPin" component={ForgotPin} />
+        <Stack.Screen name="ResetPin" component={ForgotPin} />
         <Stack.Screen name="Unlock" component={Unlock} options={{ gestureEnabled: false, animation: 'fade' }} />
         <Stack.Screen name="Main" component={HomeScreen} options={{ gestureEnabled: false }} />
         <Stack.Screen name="SendMoney" component={SendMoney} />

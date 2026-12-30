@@ -1,13 +1,13 @@
-import { createHmac, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
+import { createHmac, randomBytes, randomInt, scrypt, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
 import { Router } from "express";
 import { env } from "../config/env.ts";
 import type { Deps } from "../deps.ts";
 import { makeUserLimiter } from "../middleware/rateLimit.ts";
 import { requireSignIn } from "../middleware/requireSignIn.ts";
-import { securityMessages } from "../services/emails.ts";
+import { pinCodeMessage, securityMessages } from "../services/emails.ts";
 import { parseBody } from "../validation/parseBody.ts";
-import { pinInput } from "../validation/schemas.ts";
+import { pinCodeInput, pinInput, pinResetInput } from "../validation/schemas.ts";
 
 // Replacing or removing a PIN needs a sign-in from the last few minutes, so a taken session cannot set its own.
 const SIGN_IN_AGAIN = "For your security, log out and sign in again to change your PIN.";
@@ -16,9 +16,21 @@ const derive = promisify(scrypt) as (password: Buffer, salt: string, length: num
 // 4 digits are quick to guess, so the server secret is mixed in: a stolen database alone is not enough.
 const hashPin = (pin: string, salt: string) => derive(createHmac("sha256", env("BETTER_AUTH_SECRET")).update(pin).digest(), salt, 32);
 
-export const pinRoutes = ({ pool, getUser, limiter: makeLimiter = makeUserLimiter, notify = () => {} }: Deps) => {
+const hashCode = (code: string, userId: string) => createHmac("sha256", env("BETTER_AUTH_SECRET")).update(`pin-code:${userId}:${code}`).digest("hex");
+const CODE_TRIES = 5;
+
+export const pinRoutes = ({ pool, getUser, limiter: makeLimiter = makeUserLimiter, notify: send }: Deps) => {
+  const notify = send ?? (() => {});
   // Hashing a PIN is slow on purpose, so nobody may ask for it endlessly.
   const limiter = makeLimiter();
+  // Counts the try before comparing, so many requests at once cannot get more than five. A right code costs none.
+  const rightCode = async (userId: string, code: string) => {
+    const { rows } = await pool.query("update pin_codes set tries = tries + 1 where user_id = $1 and expires_at > now() and tries < $2 returning code_hash", [userId, CODE_TRIES]);
+    if (!rows[0]) return { ok: false as const, expired: true };
+    if (!timingSafeEqual(Buffer.from(hashCode(code, userId), "hex"), Buffer.from(rows[0].code_hash, "hex"))) return { ok: false as const };
+    await pool.query("update pin_codes set tries = tries - 1 where user_id = $1", [userId]);
+    return { ok: true as const };
+  };
   return Router()
     .use("/pin", requireSignIn({ getUser }))
     .get("/pin", async (_req, res) => {
@@ -56,6 +68,46 @@ export const pinRoutes = ({ pool, getUser, limiter: makeLimiter = makeUserLimite
       if (ok) await pool.query("update user_pins set fails = 0, locked_until = null where user_id = $1", [res.locals.userId]);
       if (!ok && rows[0].fails % 5 === 0) notify(res.locals.userId, securityMessages.pinLocked());
       res.json({ ok });
+    })
+    // A forgotten PIN: the proof is a code sent to the account's own, proven address.
+    .post("/pin/code", limiter, async (_req, res) => {
+      const userId = res.locals.userId;
+      const { rows } = await pool.query('select email from "user" where id = $1 and "emailVerified"', [userId]);
+      if (!send) return void res.status(503).json({ error: "Email is not available right now. Please try again later." });
+      if (!rows[0]) return void res.status(400).json({ error: "This account has no email address. Log out and sign in again." });
+      const code = String(randomInt(1_000_000)).padStart(6, "0");
+      // One a minute and five an hour, so nobody can flood an inbox or keep guessing with new codes.
+      const saved = await pool.query(
+        `insert into pin_codes (user_id, code_hash, expires_at) values ($1, $2, now() + interval '10 minutes')
+         on conflict (user_id) do update set code_hash = excluded.code_hash, expires_at = excluded.expires_at, tries = 0, sent_at = now(),
+           window_start = case when pin_codes.window_start < now() - interval '1 hour' then now() else pin_codes.window_start end,
+           sends = case when pin_codes.window_start < now() - interval '1 hour' then 1 else pin_codes.sends + 1 end
+         where pin_codes.sent_at < now() - interval '60 seconds' and (pin_codes.window_start < now() - interval '1 hour' or pin_codes.sends < 5)`,
+        [userId, hashCode(code, userId)],
+      );
+      if (!saved.rowCount) return void res.status(429).json({ error: "A code was just sent. Check your email, or wait before asking for another." });
+      notify(userId, pinCodeMessage(code));
+      res.json({ sentTo: rows[0].email.replace(/^(.)[^@]*/, "$1***") });
+    })
+    .post("/pin/code/check", limiter, async (req, res) => {
+      const { code } = parseBody(pinCodeInput, req.body ?? {});
+      res.json(await rightCode(res.locals.userId, code));
+    })
+    .post("/pin/reset", limiter, async (req, res) => {
+      const { code, pin } = parseBody(pinResetInput, req.body ?? {});
+      const userId = res.locals.userId;
+      const result = await rightCode(userId, code);
+      if (!result.ok) return void res.json(result);
+      // Used once: a second request with the same code finds nothing.
+      const used = await pool.query("delete from pin_codes where user_id = $1 and code_hash = $2", [userId, hashCode(code, userId)]);
+      if (!used.rowCount) return void res.json({ ok: false, expired: true });
+      const salt = randomBytes(16).toString("hex");
+      await pool.query(
+        "insert into user_pins (user_id, salt, pin_hash) values ($1, $2, $3) on conflict (user_id) do update set salt = $2, pin_hash = $3, fails = 0, locked_until = null",
+        [userId, salt, (await hashPin(pin, salt)).toString("hex")],
+      );
+      notify(userId, securityMessages.pinChanged());
+      res.json({ ok: true });
     })
     .delete("/pin", async (_req, res) => {
       if (!res.locals.freshSignIn) {

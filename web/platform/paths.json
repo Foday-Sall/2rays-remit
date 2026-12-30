@@ -20,6 +20,6 @@
   "Devices": "app/settings/devices",
   "VerifyIdentity": "app/settings/verify",
   "ResetPin": "app/settings/secret-code",
-  "ResetPinConfirm": "app/settings/secret-code/confirm",
+  "ForgotPin": "login/new-code",
   "Legal": "legal"
 }

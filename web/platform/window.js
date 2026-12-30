@@ -7,10 +7,10 @@ export const PHONE = 600;
 export const LAPTOP = 1000;
 export const SIDE = 240;
 // Screens that show the side menu on a laptop. Sign-in, PIN and the sending animation do not.
-export const MENU_SCREENS = ['Main', 'SendMoney', 'Wallets', 'Amount', 'ConfirmSend', 'Bank', 'History', 'TransactionDetail', 'Settings', 'Devices', 'ResetPin', 'ResetPinConfirm'];
+export const MENU_SCREENS = ['Main', 'SendMoney', 'Wallets', 'Amount', 'ConfirmSend', 'Bank', 'History', 'TransactionDetail', 'Settings', 'Devices', 'ResetPin'];
 // Screens shown alone in the middle, without the headline beside them.
-export const SOLO_SCREENS = ['Splash', 'EnterPin', 'CreatePin', 'ConfirmPin', 'Unlock', 'Sending', 'Legal'];
-const PIN_SCREENS = ['EnterPin', 'CreatePin', 'ConfirmPin', 'Unlock'];
+export const SOLO_SCREENS = ['Splash', 'ForgotPin', 'EnterPin', 'CreatePin', 'ConfirmPin', 'Unlock', 'Sending', 'Legal'];
+const PIN_SCREENS = ['ForgotPin', 'EnterPin', 'CreatePin', 'ConfirmPin', 'Unlock'];
 
 export function useAppWindow() {
   const window = useWindowDimensions();

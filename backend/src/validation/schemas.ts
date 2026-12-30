@@ -23,6 +23,9 @@ const legalName = z.string({ error: "Enter your legal name." }).trim().min(1, "E
 
 export const pinInput = z.object({ pin: z.string().regex(/^\d{4}$/, "Enter your 4-digit PIN.") });
 
+export const pinCodeInput = z.object({ code: z.string().regex(/^\d{6}$/, "Enter the 6-digit code.") });
+export const pinResetInput = pinCodeInput.extend(pinInput.shape);
+
 export const profileInput = z.object({
   firstName: legalName,
   lastName: legalName,

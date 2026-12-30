@@ -9,7 +9,7 @@ import Keypad from '../../components/ui/Keypad';
 import PinDots from '../../components/ui/PinDots';
 import { useStore } from '../../store';
 import { savePin } from '../../services/pinVault';
-import { saveServerPin, deleteServerPin } from '../../services/serverPin';
+import { saveServerPin } from '../../services/serverPin';
 import { canUseFingerprint, askFingerprint } from '../../services/fingerprint';
 import usePinCheck from '../../hooks/usePinCheck';
 import { failure as hapticFailure } from '../../utils/haptics';
@@ -78,14 +78,14 @@ export function CreatePin() {
   const [pin, setPin] = useState('');
   useEffect(() => {
     if (pin.length === 4) {
-      if (profile) nav.navigate('ConfirmPin', { profile, pin, auth }); else nav.navigate('ResetPinConfirm', { pin, changeMode: true });
+      nav.navigate('ConfirmPin', { profile, pin, auth });
       setPin('');
     }
   }, [pin, profile, auth, nav]);
   return (
     <PinLayout showBack>
       <PinLogo />
-      <PinEntry title={profile ? 'Create your 4-digit PIN' : 'Choose a new 4-digit PIN'} hint="Used to unlock 2Rays and confirm transfers" value={pin} setValue={setPin} />
+      <PinEntry title="Create your 4-digit PIN" hint="Used to unlock 2Rays and confirm transfers" value={pin} setValue={setPin} />
     </PinLayout>
   );
 }
@@ -93,7 +93,7 @@ export function CreatePin() {
 export function ConfirmPin() {
   const nav = useNavigation();
   const route = useRoute();
-  const { profile, pin, auth, changeMode } = route.params || {};
+  const { profile, pin, auth } = route.params || {};
   const [confirm, setConfirm] = useState('');
   const [error, setError] = useState(false);
   const { state, dispatch } = useStore();
@@ -110,20 +110,14 @@ export function ConfirmPin() {
           Alert.alert('Could not save your PIN', e.message || 'Please try again.', [{ text: 'OK', onPress: () => setConfirm('') }], { cancelable: false });
           return;
         }
-        if (changeMode) {
-          dispatch({ type: 'SET_PIN' });
-          Alert.alert('PIN updated', 'Your new 4-digit PIN is saved.', [{ text: 'Done', onPress: () => nav.popToTop() }], { cancelable: false });
-        } else {
-          return finishSignIn({ dispatch, nav, profile, auth });
-        }
-        setConfirm('');
+        return finishSignIn({ dispatch, nav, profile, auth });
       })();
     } else {
       setError(true);
       hapticFailure();
       Alert.alert('PINs do not match', 'Both entries must be the same 4 digits.', [{ text: 'Try again', onPress: () => { setConfirm(''); setError(false); } }], { cancelable: false });
     }
-  }, [confirm, pin, profile, auth, changeMode, userId, dispatch, nav]);
+  }, [confirm, pin, profile, auth, userId, dispatch, nav]);
   return (
     <PinLayout showBack>
       <PinLogo />
@@ -134,15 +128,11 @@ export function ConfirmPin() {
 
 export function Unlock() {
   const nav = useNavigation();
-  const { dispatch } = useStore();
   const check = usePinCheck({ prompt: 'Unlock 2Rays', onPass: () => nav.reset({ index: 0, routes: [{ name: 'Main' }] }) });
   const { compact } = useResponsive();
   const { big } = useAppWindow();
   const logo = compact || big ? { width: 112, height: 125 } : { width: 176, height: 196 };
-  const forgot = () => Alert.alert('Forgot PIN?', 'Log out and sign in again to create a new PIN.', [
-    { text: 'Cancel', style: 'cancel' },
-    { text: 'Log out', style: 'destructive', onPress: async () => { await deleteServerPin().catch(() => {}); dispatch({ type: 'LOGOUT' }); nav.reset({ index: 0, routes: [{ name: 'Welcome' }] }); } },
-  ]);
+  const forgot = () => nav.navigate('ForgotPin');
   return (
     <PinLayout compact>
       <RemitLogo width={logo.width} height={logo.height} style={styles.unlockLogo} />

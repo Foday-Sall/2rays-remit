@@ -11,4 +11,7 @@ async function call(path, options) {
 export const hasServerPin = async () => !!API_URL && (await call('/pin')).set;
 export const saveServerPin = async (pin) => { if (API_URL) await call('/pin', { method: 'PUT', body: { pin } }); };
 export const checkServerPin = (pin) => call('/pin/check', { method: 'POST', body: { pin } });
-export const deleteServerPin = async () => { if (API_URL) await call('/pin', { method: 'DELETE' }); };
+// A forgotten PIN: a code by email, then the new PIN.
+export const sendPinCode = () => call('/pin/code', { method: 'POST' });
+export const checkPinCode = (code) => call('/pin/code/check', { method: 'POST', body: { code } });
+export const resetPin = (code, pin) => call('/pin/reset', { method: 'POST', body: { code, pin } });

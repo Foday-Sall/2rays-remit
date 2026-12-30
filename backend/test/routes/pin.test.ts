@@ -9,13 +9,17 @@ const url = process.env.TEST_DATABASE_URL;
 describe.skipIf(!url)("PIN with a real database", () => {
   // Its own schema, so it can run beside the other test files.
   const pool = new pg.Pool({ connectionString: url, options: "-c search_path=pin_test" });
-  const app = createApp({ pool, getUser: async (h: Record<string, unknown>) => (h["x-user"] ? { id: String(h["x-user"]), freshSignIn: !h["x-old"] } : null) } as never);
+  const mails: { user: string; text: string }[] = [];
+  const app = createApp({ pool, limiter: () => (_req: unknown, _res: unknown, next: () => void) => next(), notify: (user: string, m: { text: string }) => mails.push({ user, text: m.text }), getUser: async (h: Record<string, unknown>) => (h["x-user"] ? { id: String(h["x-user"]), freshSignIn: !h["x-old"] } : null) } as never);
   const check = async (pin: string, user = "awa") => (await request(app).post("/pin/check").set("x-user", user).send({ pin })).body;
 
   beforeAll(async () => {
     await pool.query("drop schema if exists pin_test cascade; create schema pin_test");
     await pool.query(await readFile(new URL("../../migrations/007_pin.sql", import.meta.url), "utf8"));
     await pool.query(await readFile(new URL("../../migrations/010_devices.sql", import.meta.url), "utf8"));
+    await pool.query(await readFile(new URL("../../migrations/016_pin_codes.sql", import.meta.url), "utf8"));
+    await pool.query('create table "user" (id text primary key, email text, "emailVerified" boolean)');
+    await pool.query(`insert into "user" values ('fatou', 'fatou@example.com', true), ('nomail', 'x@example.com', false)`);
   });
   afterAll(() => pool.end());
 
@@ -33,6 +37,37 @@ describe.skipIf(!url)("PIN with a real database", () => {
     await request(app).put("/pin").set("x-user", "isa").set("x-old", "1").send({ pin: "2222" }).expect(403);
     await request(app).delete("/pin").set("x-user", "isa").set("x-old", "1").expect(403);
     expect(await check("1111", "isa")).toEqual({ ok: true });
+  });
+
+  const post = (path: string, body: object, user = "fatou") => request(app).post(path).set("x-user", user).set("x-old", "1").send(body);
+  const lastCode = () => mails.filter((m) => m.text.includes("Type this code")).at(-1)!.text.match(/\n(\d{6})\n/)![1]!;
+  const wrong = (code: string) => (code === "000000" ? "000001" : "000000");
+
+  test("a forgotten PIN is replaced with an emailed code, without signing in again", async () => {
+    await request(app).put("/pin").set("x-user", "fatou").send({ pin: "1234" }).expect(204);
+    expect((await post("/pin/code", {}).expect(200)).body).toEqual({ sentTo: "f***@example.com" });
+    const code = lastCode();
+    await post("/pin/code", {}).expect(429); // one a minute
+    expect((await post("/pin/code/check", { code: wrong(code) })).body).toEqual({ ok: false });
+    expect((await post("/pin/code/check", { code })).body).toEqual({ ok: true });
+    expect((await post("/pin/reset", { code, pin: "9876" })).body).toEqual({ ok: true });
+    expect(await check("9876", "fatou")).toEqual({ ok: true });
+    expect((await post("/pin/reset", { code, pin: "1111" })).body).toEqual({ ok: false, expired: true }); // once only
+    expect(mails.at(-1)!.text).toContain("Your secret code was changed");
+    await post("/pin/code", {}, "nomail").expect(400);
+  });
+
+  test("a code stops working after five wrong tries, and there are at most five an hour", async () => {
+    const again = () => pool.query("update pin_codes set sent_at = now() - interval '2 minutes' where user_id = 'fatou'");
+    await again();
+    await post("/pin/code", {}).expect(200);
+    const code = lastCode();
+    for (let i = 0; i < 5; i++) await post("/pin/code/check", { code: wrong(code) }).expect(200);
+    expect((await post("/pin/reset", { code, pin: "5555" })).body).toEqual({ ok: false, expired: true });
+    expect(await check("9876", "fatou")).toEqual({ ok: true });
+    await pool.query("update pin_codes set sends = 5 where user_id = 'fatou'");
+    await again();
+    await post("/pin/code", {}).expect(429);
   });
 
   test("locks after 5 wrong tries, and a reset clears it", async () => {

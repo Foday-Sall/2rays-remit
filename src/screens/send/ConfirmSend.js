@@ -152,7 +152,7 @@ export default function ConfirmSend() {
             <RollingNumber text={fmtUsd(quote.totalUsd)} size={26 * k} />
           </FadeIn>
         </View>
-        <Text style={[styles.note, { fontSize: 13 * k }]}>Card payments are processed securely by Stripe.</Text>
+        <Text style={[styles.note, { fontSize: 13 * k }]}>Pay by card. We never store your card number.</Text>
       </ScrollView>
 
       <View style={styles.footer}>

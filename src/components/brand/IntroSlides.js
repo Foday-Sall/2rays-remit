@@ -98,7 +98,7 @@ export function PayArt({ width }) {
 
 const SAFETY = [
   { icon: 'lock', text: 'Your PIN or fingerprint opens the app' },
-  { icon: 'security', text: 'Card details handled by Stripe, never stored by us' },
+  { icon: 'security', text: 'We never store your card number' },
   { icon: 'fingerprint', text: 'Only you can sign in, with Google or Apple' },
 ];
 

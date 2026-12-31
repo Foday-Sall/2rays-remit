@@ -6,7 +6,7 @@ import { Section, SMALL } from '@/components/Section';
 const STEPS = [
   { title: 'Choose who gets it', text: 'Pick a Gambian number from your contacts or type it, then choose their wallet.', screen: who, alt: 'A list of contacts with Gambian numbers', drop: '' },
   { title: 'Enter the amount', text: 'See the dalasi they receive, the fee, and your total before you continue.', screen: amount, alt: 'One hundred dollars typed in, with the dalasi they get', drop: 'min-[860px]:mt-12' },
-  { title: 'Pay', text: 'Pay in the app. Your payment is processed by Stripe.', screen: pay, alt: 'A choice of card, Apple Pay or Google Pay', drop: 'min-[860px]:mt-24' },
+  { title: 'Pay', text: 'Pay by card, Apple Pay or Google Pay.', screen: pay, alt: 'A choice of card, Apple Pay or Google Pay', drop: 'min-[860px]:mt-24' },
 ];
 
 export const Steps = () => (

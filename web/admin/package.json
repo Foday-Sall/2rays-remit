@@ -4,7 +4,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build"
+    "typecheck": "tsc",
+    "build": "tsc && vite build"
   },
   "dependencies": {
     "@tanstack/react-query": "5.109.0",
@@ -20,9 +21,12 @@
   },
   "devDependencies": {
     "@tailwindcss/vite": "4.3.5",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.4.0",
     "tailwindcss": "4.3.5",
     "tw-animate-css": "1.5.0",
+    "typescript": "7.1.2",
     "vite": "8.4.6"
   }
 }

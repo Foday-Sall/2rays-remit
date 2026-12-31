@@ -8,6 +8,7 @@ export const fees = (p: Pricing): Setting[] => [
   ['rate', 'Exchange rate (dalasi for $1)', p.rate], ['feePercent', 'Our fee %', percent(p.profitPct)],
   ['stripePercent', 'Stripe cost %', percent(p.stripePct)], ['stripeFlat', 'Stripe fixed cost $', p.stripeFlatUsd],
   ['payoutPercent', 'Waychit cost %', percent(p.payoutPct)], ['maxPayoutGmd', 'Largest hand-made payout (dalasi)', p.maxPayoutGmd],
+  ['dailyPayoutGmd', 'Most paid by hand in 24 hours (dalasi)', p.dailyPayoutGmd],
   ['codesPerAddress', 'Codes per email or number in an hour', p.codesPerAddress], ['codesPerHour', 'Codes in total in an hour', p.codesPerHour],
 ];
 

@@ -7,7 +7,7 @@ import { clearTries, countTry, hasPin, removePin, savePin, secondsLocked } from 
 import { signOutOthers, verifiedEmail } from "../repositories/users.ts";
 import { allowCode } from "../services/security/codeLimit.ts";
 import { pinCodeMessage, securityMessages } from "../services/messages/emails.ts";
-import { hashCode, hashPin, isCode, isPin, newCode } from "../services/security/pinHash.ts";
+import { hashCode, hashPin, isCode, matchPin, newCode } from "../services/security/pinHash.ts";
 import { parseBody } from "../validation/parseBody.ts";
 import { pinCodeInput, pinInput, pinResetInput } from "../validation/schemas.ts";
 
@@ -50,7 +50,8 @@ export const pinRoutes = ({ pool, getUser, limiter: makeLimiter = makeUserLimite
         const locked = await secondsLocked(pool, userId);
         return void res.json(locked ? { ok: false, waitSeconds: locked.seconds } : { ok: false, missing: true });
       }
-      const ok = await isPin(pin, saved);
+      const match = await matchPin(pin, saved), ok = match !== "no";
+      if (match === "old") await savePin(pool, userId, await hashPin(pin), true);
       if (ok) await clearTries(pool, userId);
       if (!ok && saved.fails % 5 === 0) notify(userId, securityMessages.pinLocked());
       res.json({ ok });

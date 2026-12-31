@@ -51,7 +51,7 @@ export function dashboard(schema: string) {
     refunds.length = 0;
     mails.length = told.length = 0;
     now.bank = { status: "needs_response" };
-    await pool.query("delete from disputes; delete from customer_limits; update pricing_settings set max_payout_gmd = 10000, block_on_dispute = true");
+    await pool.query("delete from disputes; delete from customer_limits; update pricing_settings set max_payout_gmd = 10000, daily_payout_gmd = 200000, block_on_dispute = true");
     await pool.query("delete from transfers; delete from kyc_submissions; delete from blocked_users; delete from admin_payouts; delete from admin_audit");
     now.payout = { send: vi.fn(async () => ({ id: "po_9", status: "succeeded" })), get: vi.fn(), findByTransfer: vi.fn(async () => null) } as unknown as PayoutClient;
     const notify = (user: string, m: { subject: string }) => void mails.push(`${user}: ${m.subject}`);

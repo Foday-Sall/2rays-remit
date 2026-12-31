@@ -10,7 +10,7 @@ import { pricingInput } from "../../validation/schemas.ts";
 const SETTINGS: Record<string, string> = {
   rate: "Rate", profitPct: "Our fee", payoutPct: "Waychit cost", stripePct: "Stripe percent", stripeFlatUsd: "Stripe fixed fee",
   minUsd: "Smallest amount", maxUsd: "Largest amount", dailyUsd: "Daily limit", monthlyUsd: "Monthly limit",
-  maxPayoutGmd: "Largest payout by hand", blockOnDispute: "Block on a dispute",
+  maxPayoutGmd: "Largest payout by hand", dailyPayoutGmd: "Paid by hand in 24 hours", blockOnDispute: "Block on a dispute",
   codesPerAddress: "Codes per email or number", codesPerHour: "Codes in one hour",
 };
 const shown = (key: string, value: unknown) => (key.endsWith("Pct") ? `${+(Number(value) * 100).toFixed(3)}%` : String(value));
@@ -27,7 +27,7 @@ export function pricingRoutes({ pool, tell = () => {} }: Deps) {
     const values = {
       rate: b.rate, feePercent: b.feePercent / 100, payoutPercent: b.payoutPercent / 100, stripePercent: b.stripePercent / 100,
       stripeFlat: b.stripeFlat, minUsd: b.minUsd, maxUsd: b.maxUsd,
-      dailyUsd: b.dailyUsd, monthlyUsd: b.monthlyUsd, maxPayoutGmd: b.maxPayoutGmd, blockOnDispute: b.blockOnDispute,
+      dailyUsd: b.dailyUsd, monthlyUsd: b.monthlyUsd, maxPayoutGmd: b.maxPayoutGmd, dailyPayoutGmd: b.dailyPayoutGmd, blockOnDispute: b.blockOnDispute,
       codesPerAddress: b.codesPerAddress, codesPerHour: b.codesPerHour,
     };
     const before = await settings();

@@ -4,7 +4,7 @@ import { PayoutError } from "../../../src/clients/waychit.ts";
 import { as, boss, dashboard, url } from "../../helpers/dashboard.ts";
 
 describe.skipIf(!url)("payouts made by hand", () => {
-  const { told, now } = dashboard("dashboard_payouts_test");
+  const { pool, told, now } = dashboard("dashboard_payouts_test");
 
   test("a hand-made payout goes once, however often the button is pressed, and stays under the limit", async () => {
     const body = { id: crypto.randomUUID(), channel: "afrimoney", phoneNumber: "+220877001234", amountGmd: 500 };
@@ -40,5 +40,20 @@ describe.skipIf(!url)("payouts made by hand", () => {
     vi.mocked(now.payout.get).mockResolvedValueOnce({ id: "po_slow", status: "succeeded" });
     await request(now.api).post("/webhooks/waychit").send({ data: { id: "po_slow" } }).expect(200);
     expect((await request(now.api).get("/admin/api/payouts").set(boss)).body[0].status).toBe("succeeded");
+  });
+
+  test("payouts made together cannot pass the 24 hour total, and a refused one does not count", async () => {
+    const post = (amountGmd: number, id: string = crypto.randomUUID()) => request(now.api).post("/admin/api/payouts").set(boss).send({ id, channel: "wave", phoneNumber: "+220877001234", amountGmd });
+    await pool.query("update pricing_settings set daily_payout_gmd = 12000");
+    vi.mocked(now.payout.send).mockImplementation(async () => ({ id: `po_${crypto.randomUUID()}`, status: "succeeded" }));
+    vi.mocked(now.payout.send).mockRejectedValueOnce(new PayoutError(400, "Insufficient balance"));
+    expect((await post(9000)).body.status).toBe("failed");
+    const all = await Promise.all([post(5000), post(5000), post(5000), post(5000)]);
+    expect(all.map((r) => r.status).sort()).toEqual([200, 200, 400, 400]);
+    const id = crypto.randomUUID();
+    await post(2000, id).expect(200);
+    await post(2000, id).expect(200);
+    expect((await post(1)).body.error).toBe("Payouts by hand can total D 12,000 in 24 hours. D 0 is left.");
+    expect(now.payout.send).toHaveBeenCalledTimes(4);
   });
 });

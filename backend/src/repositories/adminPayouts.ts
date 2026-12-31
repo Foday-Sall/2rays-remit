@@ -1,4 +1,4 @@
-import type { Pool } from "pg";
+import type { Pool, PoolClient } from "pg";
 import type { z } from "zod";
 import { BadRequest } from "../errors.ts";
 import type { payoutInput } from "../validation/schemas.ts";
@@ -10,18 +10,45 @@ export type AdminPayout = { id: string; channel: string; phone_number: string; r
 export const listPayouts = async (pool: Pool) => (await pool.query(`select * from admin_payouts order by created_at desc limit ${PAGE}`)).rows;
 
 // Gives back the row already saved under this id, if there is one.
+// One at a time, so payouts sent together cannot pass the 24 hour total.
 export async function savePayout(pool: Pool, b: z.infer<typeof payoutInput>, admin: string): Promise<AdminPayout> {
   const name = /\p{L}/u.test(b.recipientName ?? "") ? b.recipientName! : null;
-  await pool.query(
-    `insert into admin_payouts (id, channel, phone_number, recipient_name, amount_gmd, note, status, created_by, paid_by, received_cents, sender_name, payment_ref)
-     values ($1, $2, $3, $4, $5, $6, 'sending', $7, $8, $9, $10, $11) on conflict (id) do nothing`,
-    [b.id, b.channel, b.phoneNumber, name, b.amountGmd, b.note || null, admin,
-      ...(b.paidBy ? [b.paidBy, Math.round(b.receivedUsd! * 100), b.senderName, b.paymentRef || null] : [null, null, null, null])],
-  ).catch((e) => {
+  const db = await pool.connect();
+  try {
+    await db.query("begin");
+    await db.query("select pg_advisory_xact_lock(hashtext('hand_payouts'))");
+    const saved = () => db.query("select * from admin_payouts where id = $1", [b.id]);
+    let { rows } = await saved();
+    if (!rows[0]) {
+      await underDailyTotal(db, b.amountGmd);
+      await db.query(
+        `insert into admin_payouts (id, channel, phone_number, recipient_name, amount_gmd, note, status, created_by, paid_by, received_cents, sender_name, payment_ref)
+         values ($1, $2, $3, $4, $5, $6, 'sending', $7, $8, $9, $10, $11) on conflict (id) do nothing`,
+        [b.id, b.channel, b.phoneNumber, name, b.amountGmd, b.note || null, admin,
+          ...(b.paidBy ? [b.paidBy, Math.round(b.receivedUsd! * 100), b.senderName, b.paymentRef || null] : [null, null, null, null])],
+      );
+      ({ rows } = await saved());
+    }
+    await db.query("commit");
+    return rows[0];
+  } catch (e: any) {
+    await db.query("rollback").catch(() => {});
     if (e.code === "23505") throw new BadRequest("That confirmation number was already used for another payout.");
     throw e;
-  });
-  return (await pool.query("select * from admin_payouts where id = $1", [b.id])).rows[0];
+  } finally {
+    db.release();
+  }
+}
+
+// A payout still on its way counts too.
+async function underDailyTotal(db: PoolClient, amountGmd: number) {
+  const { rows: [r] } = await db.query(
+    `select daily_payout_gmd as limit, (select coalesce(sum(amount_gmd), 0) from admin_payouts
+       where status not in ('failed', 'reversed') and created_at > now() - interval '24 hours') as paid
+     from pricing_settings where id = 1`,
+  );
+  const left = Number(r.limit) - Number(r.paid);
+  if (amountGmd > left) throw new BadRequest(`Payouts by hand can total D ${Number(r.limit).toLocaleString("en-US")} in 24 hours. D ${Math.max(0, left).toLocaleString("en-US")} is left.`);
 }
 
 export const touchPayout = (pool: Pool, id: string) => pool.query("update admin_payouts set updated_at = now() where id = $1", [id]);

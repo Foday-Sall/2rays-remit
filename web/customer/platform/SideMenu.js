@@ -61,7 +61,7 @@ export default function SideMenu({ route }) {
       <nav className="rm-nav" aria-label="Sections">
         <div className="rm-pill" style={{ transform: `translateY(${at * 54}px)`, opacity: at < 0 ? 0 : 1 }} />
         {MENU.map((item, i) => (
-          <button key={item.to} type="button" className="rm-item" aria-current={i === at ? 'page' : undefined} aria-label={item.label} onClick={() => navRef.navigate(item.to)}>
+          <button key={item.to} type="button" className="rm-item" aria-current={i === at ? 'page' : undefined} aria-label={item.label} onClick={() => navRef.navigate(item.to, undefined, { pop: true })}>
             <span style={{ display: 'flex' }} dangerouslySetInnerHTML={{ __html: `<svg class="${item.icon}" viewBox="0 0 32 32" aria-hidden="true">${ICONS[item.icon]}</svg>` }} />
             <b>{item.label}</b>
           </button>

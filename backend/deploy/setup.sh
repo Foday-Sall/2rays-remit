@@ -43,6 +43,7 @@ PORT=3000
 DATABASE_URL=postgres://tworays:$DB_PASSWORD@localhost:5432/tworays
 BETTER_AUTH_URL=https://$DOMAIN
 BETTER_AUTH_SECRET=$(secret)
+PIN_SECRET=$(secret)
 STRIPE_SECRET_KEY=not_set_$(secret)
 STRIPE_WEBHOOK_SECRET=not_set_$(secret)
 WAYCHIT_API_KEY=not_set_$(secret)

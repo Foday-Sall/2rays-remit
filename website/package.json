@@ -7,6 +7,9 @@
     "typecheck": "tsc",
     "build": "tsc && vite build && vite build --ssr src/server.tsx --outDir dist-pages && node vite/pages.mjs"
   },
+  "overrides": {
+    "domutils": "^4.1.2"
+  },
   "dependencies": {
     "@tailwindcss/vite": "4.3.5",
     "@types/node": "24.19.5",

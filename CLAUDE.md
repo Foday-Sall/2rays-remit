@@ -33,7 +33,7 @@ Commits use the owner's name only: no AI names in commits or branch names.
 | `web/admin/src/pages` | The dashboard (React, TypeScript and shadcn/ui), one folder per page |
 | `web/admin/src/components` | Dashboard parts the pages share. `ui` holds the shadcn/ui components |
 | `web/admin/src/lib`, `src/hooks` | What the dashboard asks the server, and small helpers |
-| `website` | Landing page. `website/steps` builds it, `website/worker.js` passes `/login` and `/app` to the server |
+| `website` | Landing page. React, TypeScript and shadcn/ui, one file per part in `website/src/sections`. `website/worker.js` passes `/login` and `/app` to the server |
 | `web/deploy` | Puts the web app on the server, and holds the web and dashboard addresses |
 | `backend/src/routes` | One file per group of addresses, dashboard pages in `routes/dashboard` |
 | `backend/src/services` | The rules: `payouts`, `payments`, `messages`, `telegram`, `security`, `system` |

@@ -1,0 +1,15 @@
+/* The $ that travels from the USA to The Gambia: down on a phone, across on a wide screen. */
+.route { --len: 84px; --run: 132px; }
+.route .coin { left: -18px; top: 0; opacity: 0; }
+.route.go .coin { animation: down 1.7s cubic-bezier(.45,0,.25,1) both; }
+.route.go .place { animation: land .5s 1.6s cubic-bezier(.3,1.5,.5,1) both; }
+.route.go .tick { animation: land .45s 2s cubic-bezier(.3,1.6,.5,1) both; }
+.route.still .coin { opacity: 1; top: calc(50% - 19px); }
+@media (min-width: 760px) {
+  .route .coin { left: 0; top: -18px; }
+  .route.go .coin { animation-name: across; }
+  .route.still .coin { top: -18px; left: calc(50% - 19px); }
+}
+@keyframes land { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: scale(1); } }
+@keyframes down { 0% { opacity: 0; transform: translateY(-10px) scale(.6); } 15%, 85% { opacity: 1; } 100% { opacity: 0; transform: translateY(calc(var(--len) - 28px)) scale(.8); } }
+@keyframes across { 0% { opacity: 0; transform: translateX(0) scale(.6); } 15%, 85% { opacity: 1; transform: translateX(calc(var(--run) * .5)); } 100% { opacity: 0; transform: translateX(var(--run)) scale(.8); } }

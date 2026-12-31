@@ -1,0 +1,39 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "./route.css";
+
+@font-face { font-family: GTWalsheimRegular; src: url(../fonts/GTWalsheimRegular.woff2) format("woff2"); font-display: swap; }
+@font-face { font-family: GTWalsheimBold; src: url(../fonts/GTWalsheimBold.woff2) format("woff2"); font-display: swap; }
+@font-face { font-family: GTWalsheimBlack; src: url(../fonts/GTWalsheimBlack.woff2) format("woff2"); font-display: swap; }
+
+:root {
+  --background: #f5f9ff; --foreground: #1e2a5e; --card: #ffffff; --card-foreground: #1e2a5e;
+  --primary: #1434cb; --primary-foreground: #ffffff; --deep: #0b2cd8; --muted-foreground: #4f5f7c;
+  --accent: #eef3ff; --accent-foreground: #1e2a5e; --border: #dce4f2; --ring: #29b6f6; --success: #12a150; --footer: #0a1b7a;
+}
+
+@theme inline {
+  --font-sans: GTWalsheimRegular, system-ui, sans-serif;
+  --font-bold: GTWalsheimBold, system-ui, sans-serif;
+  --font-black: GTWalsheimBlack, system-ui, sans-serif;
+  --color-background: var(--background); --color-foreground: var(--foreground);
+  --color-card: var(--card); --color-card-foreground: var(--card-foreground);
+  --color-primary: var(--primary); --color-primary-foreground: var(--primary-foreground); --color-deep: var(--deep);
+  --color-muted-foreground: var(--muted-foreground); --color-accent: var(--accent); --color-accent-foreground: var(--accent-foreground);
+  --color-border: var(--border); --color-ring: var(--ring); --color-success: var(--success); --color-footer: var(--footer);
+}
+
+@layer base {
+  * { border-color: var(--border); }
+  html { scroll-behavior: smooth; }
+  body { background: var(--background); color: var(--foreground); font: 17px/1.55 var(--font-sans); overflow-x: hidden; }
+  h1 { font: 400 clamp(38px, 6.4vw, 66px)/1.04 var(--font-black); letter-spacing: -.02em; text-wrap: balance; }
+  h2 { font: 400 clamp(28px, 4vw, 42px)/1.12 var(--font-bold); text-wrap: balance; }
+  h3 { font: 400 21px/1.55 var(--font-bold); }
+  p { max-width: 54ch; color: var(--muted-foreground); }
+  a:focus-visible, button:focus-visible { outline: 3px solid var(--ring); outline-offset: 3px; }
+}
+
+.card-art div, .card-art span { font-family: GTWalsheimRegular, sans-serif !important; }
+
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }

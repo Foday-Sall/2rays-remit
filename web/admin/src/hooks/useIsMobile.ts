@@ -1,19 +1,10 @@
-import * as React from "react"
+import { useSyncExternalStore } from 'react';
 
-const MOBILE_BREAKPOINT = 1024
+const small = window.matchMedia('(max-width: 1023px)');
+const listen = (changed: () => void) => {
+  small.addEventListener('change', changed);
+  return () => small.removeEventListener('change', changed);
+};
 
-export function useIsMobile() {
-  const [isMobile, setIsMobile] = React.useState<boolean | undefined>(undefined)
-
-  React.useEffect(() => {
-    const mql = window.matchMedia(`(max-width: ${MOBILE_BREAKPOINT - 1}px)`)
-    const onChange = () => {
-      setIsMobile(window.innerWidth < MOBILE_BREAKPOINT)
-    }
-    mql.addEventListener("change", onChange)
-    setIsMobile(window.innerWidth < MOBILE_BREAKPOINT)
-    return () => mql.removeEventListener("change", onChange)
-  }, [])
-
-  return !!isMobile
-}
+// Right from the first drawing, so a phone never draws the laptop menu first.
+export const useIsMobile = () => useSyncExternalStore(listen, () => small.matches);

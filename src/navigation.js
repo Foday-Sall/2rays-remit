@@ -23,6 +23,7 @@ import TransactionDetail from './screens/home/TransactionDetail';
 import Settings from './screens/account/Profile';
 import VerifyIdentity from './screens/account/VerifyIdentity';
 import Devices from './screens/account/Devices';
+import CloseAccount from './screens/account/CloseAccount';
 import Legal from './screens/account/Legal';
 import { colors } from './theme';
 import { signInPending } from './services/signin/socialSignIn';
@@ -83,6 +84,7 @@ export default function Nav() {
         <Stack.Screen name="Settings" component={Settings} />
         <Stack.Screen name="Devices" component={Devices} />
         <Stack.Screen name="VerifyIdentity" component={VerifyIdentity} />
+        <Stack.Screen name="CloseAccount" component={CloseAccount} />
         <Stack.Screen name="Legal" component={Legal} />
       </Stack.Navigator>
     </NavigationContainer>

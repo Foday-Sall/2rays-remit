@@ -7,7 +7,7 @@ import SideMenu from './SideMenu';
 import { useAppWindow, PHONE, LAPTOP, MENU_SCREENS, SOLO_SCREENS } from '../../../src/platform/window';
 
 // These have a grey background, so the whole page gets it.
-const GREY = ['Settings', 'Devices', 'History', 'TransactionDetail', 'VerifyIdentity'];
+const GREY = ['Settings', 'Devices', 'History', 'TransactionDetail', 'VerifyIdentity', 'CloseAccount'];
 
 // The app sits in the same place at every size, so resizing the window never restarts it.
 export default function Frame({ children }) {

@@ -37,7 +37,7 @@ export const LEGAL = {
       ['Authorities', 'We share information when the law requires it. We do not sell your information, show ads or use analytics trackers.'],
       ['Cookies and storage', 'We keep you signed in with a cookie on the web, and save your settings on your device. Stripe sets its own cookies when you pay.'],
       ['How long', 'While your account is open. Records of money you sent are kept as long as money transfer laws require, usually five years.'],
-      ['Deleting your account', 'Open Settings and choose Close my 2Rays Remit account. Your sign-in, ID photos, PIN and devices are deleted at once. If you have sent money, those transfers and your legal name and date of birth are kept for the time the law requires.'],
+      ['Deleting your account', 'Open Settings and choose Delete my 2Rays Remit account. Your sign-in, ID photos, PIN and devices are deleted at once. If you have sent money, those transfers and your legal name and date of birth are kept for the time the law requires.'],
       ['Your choices', 'You can ask to see, correct or delete your information. Write to info@2raysremit.com.'],
     ],
   },

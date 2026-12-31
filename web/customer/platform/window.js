@@ -6,7 +6,7 @@ export const PHONE = 600;
 export const LAPTOP = 1000;
 export const SIDE = 240;
 // Screens that show the side menu on a laptop.
-export const MENU_SCREENS = ['Main', 'SendMoney', 'Wallets', 'Amount', 'ConfirmSend', 'History', 'TransactionDetail', 'Settings', 'Devices', 'ResetPin', 'VerifyIdentity'];
+export const MENU_SCREENS = ['Main', 'SendMoney', 'Wallets', 'Amount', 'ConfirmSend', 'History', 'TransactionDetail', 'Settings', 'Devices', 'ResetPin', 'VerifyIdentity', 'CloseAccount'];
 // Screens shown alone in the middle, without the headline beside them.
 export const SOLO_SCREENS = ['Splash', 'ForgotPin', 'EnterPin', 'CreatePin', 'ConfirmPin', 'Unlock', 'Sending', 'Legal'];
 const PIN_SCREENS = ['ForgotPin', 'EnterPin', 'CreatePin', 'ConfirmPin', 'Unlock'];

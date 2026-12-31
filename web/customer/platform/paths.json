@@ -18,6 +18,7 @@
   "Settings": "app/settings",
   "Devices": "app/settings/devices",
   "VerifyIdentity": "app/settings/verify",
+  "CloseAccount": "app/settings/delete-account",
   "ResetPin": "app/settings/secret-code",
   "ForgotPin": "login/new-code",
   "Legal": "legal"

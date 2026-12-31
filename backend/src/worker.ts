@@ -5,6 +5,7 @@ import { env, waitUntil } from "cloudflare:workers";
 import type { RequestHandler } from "express";
 import { createAuth } from "./auth/createAuth.ts";
 import type { SendEmail } from "./services/messages/notify.ts";
+import { HELP } from "./services/messages/layout.ts";
 import { env as setting } from "./config/env.ts";
 import { requestPool, withConnections } from "./db/workerPool.ts";
 import { clearOld } from "./services/system/clearOld.ts";
@@ -14,7 +15,7 @@ import { wire } from "./wire.ts";
 
 type Bindings = {
   HYPERDRIVE: { connectionString: string };
-  EMAIL: { send(message: { from: { email: string; name: string }; to: string; subject: string; text: string; html?: string }): Promise<unknown> };
+  EMAIL: { send(message: { from: { email: string; name: string }; to: string; replyTo: string; subject: string; text: string; html?: string }): Promise<unknown> };
   USER_LIMIT: { limit(options: { key: string }): Promise<{ success: boolean }> };
 };
 const bindings = env as unknown as Bindings;
@@ -29,7 +30,7 @@ const limiter = (): RequestHandler => async (req, res, next) => {
 
 const mail: SendEmail = async (to, message) => {
   try {
-    await bindings.EMAIL.send({ from: { email: setting("MAIL_FROM"), name: "2Rays Remit" }, to, ...message });
+    await bindings.EMAIL.send({ from: { email: setting("MAIL_FROM"), name: "2Rays Remit" }, to, replyTo: HELP, ...message });
   } catch (e) {
     logger.error({ err: e }, "Email send failed");
   }

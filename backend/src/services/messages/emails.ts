@@ -5,13 +5,13 @@ export type { Message };
 
 const NOT_YOU = `If this was not you, open 2Rays, reset your secret code and lock your account to your phone. Then write to ${HELP}.`;
 // "repeats" marks an email that a user can trigger again and again.
-const security = (heading: string, line: string) => ({ ...layout(heading, heading, [line], "Check your account", NOT_YOU), repeats: true });
+const security = (heading: string, line: string) => ({ ...layout(heading, heading, [line], "Open 2Rays", NOT_YOU), repeats: true });
 
 export function welcomeMessage(fullName: string) {
   const first = fullName.trim().split(/\s+/)[0]?.slice(0, 30) || "there";
-  return layout("Welcome to 2Rays", `Welcome, ${first}`,
-    ["Congratulations, your account is ready. You can now send money from the USA to family in The Gambia."],
-    "Send money", "2Rays will never ask for your PIN. You got this because this address was used to create an account.");
+  return layout("Welcome to 2Rays Remit", `Welcome, ${first}`,
+    ["Your 2Rays Remit account is ready. We will write to this address when a transfer is paid and when it arrives."],
+    "Open 2Rays", "2Rays will never ask for your PIN. You got this because this address was used to create an account.");
 }
 
 export const securityMessages = {

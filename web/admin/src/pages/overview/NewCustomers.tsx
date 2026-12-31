@@ -1,12 +1,12 @@
 import { Graph } from '@/components/Graph';
-import { Heading } from '@/components/Heading';
-import { Card } from '@/components/ui/card';
-import { dayBars } from './bars';
+import { SectionHeader } from '@/components/SectionHeader';
+import { Card, CardContent } from '@/components/ui/card';
 import type { Day } from '@/lib/types';
+import { dayBars } from './bars';
 
 export const NewCustomers = ({ days }: { days: Day[] }) => (
   <Card>
-    <Heading note="Sign-ups, last 14 days">New customers</Heading>
-    <Graph height={230} {...dayBars(days, 'customers')} />
+    <SectionHeader title="New customers" note="Sign-ups, last 14 days" />
+    <CardContent><Graph height={250} {...dayBars(days, 'customers')} /></CardContent>
   </Card>
 );

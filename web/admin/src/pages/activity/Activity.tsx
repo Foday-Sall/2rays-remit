@@ -1,12 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
-import { Empty } from '@/components/Empty';
+import { EmptyCard } from '@/components/EmptyState';
+import { ItemList } from '@/components/ItemList';
 import { Loading } from '@/components/Loading';
 import { Pager } from '@/components/Pager';
-import { Card } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { useCursor } from '@/hooks/useCursor';
-import { DONE, noteOf, ON_TRANSFER } from '@/lib/changes';
-import { ref, when } from '@/lib/format';
 import { audit } from '@/lib/queries';
+import { ActivityRow } from './ActivityRow';
 
 export function Activity() {
   const cursor = useCursor();
@@ -15,13 +15,7 @@ export function Activity() {
     <Loading queries={[list]}>
       {(rows) => (
         <>
-          {rows.length ? rows.map((a) => (
-            <Card key={a.id}>
-              <b>{DONE[a.action]?.[0] || a.action}</b>
-              <p className="text-sm text-muted-foreground">{[a.name || (ON_TRANSFER.includes(a.action) && ref(a.target)), noteOf(a)].filter(Boolean).join(' · ')}</p>
-              <p className="text-sm text-muted-foreground">{a.admin_email} · {when(a.created_at)}</p>
-            </Card>
-          )) : <Empty>Nothing yet.</Empty>}
+          {rows.length ? <Card className="py-2 md:py-3"><CardContent className="px-3 md:px-4"><ItemList>{rows.map((a) => <ActivityRow key={a.id} a={a} />)}</ItemList></CardContent></Card> : <EmptyCard text="Nothing yet" />}
           <Pager cursor={cursor} rows={rows} id={(a) => String(a.id)} />
         </>
       )}

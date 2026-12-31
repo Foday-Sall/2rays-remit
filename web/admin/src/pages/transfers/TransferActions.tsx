@@ -1,5 +1,6 @@
 import { ask, askText } from '@/components/confirm/confirm';
 import { Button } from '@/components/ui/button';
+import { Spinner } from '@/components/ui/spinner';
 import { useAction } from '@/hooks/useAction';
 import { gmd, ref, usd } from '@/lib/format';
 import { STATUS, WALLETS } from '@/lib/words';
@@ -20,10 +21,10 @@ export function TransferActions({ t, to }: { t: Transfer; to: string }) {
     if (reason) change('refund', { reason });
   };
   return (
-    <div className="mt-3.5 flex flex-wrap gap-2">
-      <Button disabled={action.isPending} onClick={send}>Send with Waychit</Button>
+    <>
+      <Button disabled={action.isPending} onClick={send}>{action.isPending && <Spinner />}Send with Waychit</Button>
       <Button variant="secondary" disabled={action.isPending} onClick={byHand}>I sent it myself</Button>
       <Button variant="secondary" className="text-destructive" disabled={action.isPending} onClick={refund}>Refund</Button>
-    </div>
+    </>
   );
 }

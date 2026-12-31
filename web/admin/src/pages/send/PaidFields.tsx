@@ -1,18 +1,26 @@
-import { Field } from './Field';
 import type { ChangeEvent } from 'react';
+import { ShieldAlert } from 'lucide-react';
+import { TextField } from '@/components/TextField';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import type { Form } from './payout';
 
-export type Bind = (key: keyof Form) => { value: string; onChange: (e: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => void };
+export type Bind = (key: keyof Form) => { value: string; onChange: (e: ChangeEvent<HTMLInputElement>) => void };
 
 // Zelle cannot tell our server that money arrived, so the admin looks in their bank app and types it in.
 export function PaidFields({ f, bind }: { f: Form; bind: Bind }) {
   const zelle = f.paidBy === 'zelle';
   return (
     <>
-      <Field id="p-dollars" label="Dollars you received" type="number" min="1" step="0.01" inputMode="decimal" required {...bind('dollars')} />
-      <Field id="p-sender" label="Who paid you" maxLength={100} required {...bind('sender')} />
-      <Field id="p-proof" label={zelle ? 'Zelle confirmation number (in your bank app)' : 'Receipt number (optional)'} wide maxLength={80} autoComplete="off" required={zelle} {...bind('proof')} />
-      {zelle && <p role="status" className="text-sm text-muted-foreground md:col-span-2">Check your bank app first: send only after the money is really in your account. An email or screenshot can be fake.</p>}
+      <TextField id="p-dollars" label="Dollars you received" type="number" min="1" step="0.01" inputMode="decimal" required {...bind('dollars')} />
+      <TextField id="p-sender" label="Who paid you" maxLength={100} required {...bind('sender')} />
+      <TextField id="p-proof" label={zelle ? 'Zelle confirmation number (in your bank app)' : 'Receipt number (optional)'} className="md:col-span-2" maxLength={80} autoComplete="off" required={zelle} {...bind('proof')} />
+      {zelle && (
+        <Alert variant="warning" className="md:col-span-2">
+          <ShieldAlert />
+          <AlertTitle>Check your bank app first</AlertTitle>
+          <AlertDescription>Send only after the money is really in your account. An email or screenshot can be fake.</AlertDescription>
+        </Alert>
+      )}
     </>
   );
 }

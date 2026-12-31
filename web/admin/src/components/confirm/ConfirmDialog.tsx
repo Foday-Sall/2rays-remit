@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { AlertDialog, AlertDialogContent, AlertDialogDescription, AlertDialogTitle } from '@/components/ui/alert-dialog';
+import { AlertDialog, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { connectConfirm, type Answer, type Request } from './confirm';
 import { ConfirmForm } from './ConfirmForm';
 
@@ -13,8 +13,10 @@ export function ConfirmDialog() {
     <AlertDialog key={request?.key} open={shown} onOpenChange={(open) => !open && answer(null)}>
       {request && (
         <AlertDialogContent className="max-h-[90dvh] overflow-y-auto rounded-3xl">
-          <AlertDialogTitle className="text-[23px] leading-tight tracking-tight">{request.title}</AlertDialogTitle>
-          <AlertDialogDescription>{request.message}</AlertDialogDescription>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="text-xl leading-tight tracking-tight">{request.title}</AlertDialogTitle>
+            <AlertDialogDescription>{request.message}</AlertDialogDescription>
+          </AlertDialogHeader>
           <ConfirmForm request={request} onAnswer={answer} />
         </AlertDialogContent>
       )}

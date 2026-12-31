@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Chips } from '@/components/Chips';
-import { Empty } from '@/components/Empty';
+import { EmptyCard } from '@/components/EmptyState';
 import { Loading } from '@/components/Loading';
 import { Pager } from '@/components/Pager';
 import { useCursor } from '@/hooks/useCursor';
@@ -20,7 +20,7 @@ export function Ids({ route }: PageProps) {
       <Loading queries={[list]}>
         {(rows) => (
           <>
-            {rows.length ? rows.map((k) => <IdCard key={k.user_id} k={k} />) : <Empty>{status === 'pending' ? 'Nothing to review.' : 'None yet.'}</Empty>}
+            {rows.length ? rows.map((k) => <IdCard key={k.user_id} k={k} />) : <EmptyCard text={status === 'pending' ? 'Nothing to review' : 'None yet'} />}
             <Pager cursor={cursor} rows={rows} id={(k) => k.user_id} />
           </>
         )}

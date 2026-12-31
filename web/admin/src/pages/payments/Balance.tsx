@@ -1,10 +1,10 @@
-import { Card } from '@/components/ui/card';
+import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { usd } from '@/lib/format';
 import type { Balance as Money } from '@/lib/types';
 
 const day = (s: string) => new Date(s).toLocaleDateString(undefined, { dateStyle: 'medium', timeZone: 'UTC' });
 
-const Stat = ({ value, label }: { value: string; label: string }) => <Card><b className="block text-[26px] font-medium tracking-tight">{value}</b><span className="text-sm text-muted-foreground">{label}</span></Card>;
+const Stat = ({ value, label }: { value: string; label: string }) => <Card><CardHeader><CardTitle className="text-[26px] font-medium tracking-tight">{value}</CardTitle><CardDescription>{label}</CardDescription></CardHeader></Card>;
 
 function bank(payouts: Money['payouts']): [string, string] {
   const next = payouts.find((p) => p.status === 'pending' || p.status === 'in_transit');

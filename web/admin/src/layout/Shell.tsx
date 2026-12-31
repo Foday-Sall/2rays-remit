@@ -1,19 +1,19 @@
 import { useIsFetching, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useRef, useState } from 'react';
-import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { SidebarInset } from '@/components/ui/sidebar';
+import { SidebarProvider } from '@/components/ui/sidebar-provider';
 import { useRoute } from '@/hooks/useRoute';
 import { prefetch, summary } from '@/lib/queries';
-import { PAGES } from '@/pages';
-import { MENU } from './menu';
-import { Sidebar } from './Sidebar';
-import { Topbar } from './Topbar';
 import type { Me } from '@/lib/types';
+import { PAGES } from '@/pages';
+import { AppSidebar } from './AppSidebar';
+import { MENU } from './menu';
+import { Topbar } from './Topbar';
 
 // An app, not a web page: the menu and the top bar stay put and only the content scrolls.
 export function Shell({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
   const route = useRoute();
   const client = useQueryClient();
-  const [menu, setMenu] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const view = useRef<HTMLDivElement>(null);
   const fetching = useIsFetching() > 0;
@@ -24,21 +24,17 @@ export function Shell({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
   useEffect(() => { if (view.current) view.current.scrollTop = 0; setScrolled(false); }, [place]);
   // Once the first page is up, the others are fetched, so opening them is instant.
   useEffect(() => { const later = setTimeout(() => MENU.flatMap(([, keys]) => keys).forEach(prefetch), 800); return () => clearTimeout(later); }, []);
-  const side = { view: route.view, counts, email: me.email, onSignOut };
   return (
-    <div className="flex h-dvh overflow-hidden">
-      <aside aria-label="Menu" className="hidden w-[262px] flex-none flex-col overflow-y-auto p-3.5 lg:flex"><Sidebar {...side} /></aside>
-      <Sheet open={menu} onOpenChange={setMenu}>
-        <SheetContent side="left" showCloseButton={false} aria-describedby={undefined} className="w-[min(82vw,310px)] gap-0 overflow-y-auto p-3.5"><SheetTitle className="sr-only">Menu</SheetTitle><Sidebar {...side} onPick={() => setMenu(false)} /></SheetContent>
-      </Sheet>
-      <main className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <Topbar route={route} scrolled={scrolled} onMenu={() => setMenu(true)} onRefresh={() => client.invalidateQueries()} refreshing={fetching} />
-        <div ref={view} onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 4)} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3.5 pt-0.5 pb-8 outline-none lg:px-[max(22px,calc(100%-1210px))] lg:pl-2">
-          <div key={place} className="page grid grid-cols-[minmax(0,1fr)] content-start gap-3">
+    <SidebarProvider className="h-dvh min-h-0 overflow-hidden" style={{ '--sidebar-width': '17rem' } as CSSProperties}>
+      <AppSidebar view={route.view} counts={counts} email={me.email} onSignOut={onSignOut} />
+      <SidebarInset className="min-h-0 min-w-0">
+        <div className="mx-auto w-full max-w-[1220px] flex-none"><Topbar route={route} scrolled={scrolled} onRefresh={() => client.invalidateQueries()} refreshing={fetching} /></div>
+        <div ref={view} onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 4)} className="min-h-0 flex-1 overflow-y-auto overscroll-contain pt-0.5 pb-8">
+          <div key={place} className="page mx-auto grid max-w-[1220px] grid-cols-[minmax(0,1fr)] content-start gap-3 px-3.5">
             <Page route={route} me={me} />
           </div>
         </div>
-      </main>
-    </div>
+      </SidebarInset>
+    </SidebarProvider>
   );
 }

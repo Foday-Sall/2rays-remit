@@ -1,8 +1,12 @@
 import { useState, type FormEvent } from 'react';
 import { ask } from '@/components/confirm/confirm';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
-import { Checkbox } from '@/components/ui/checkbox';
+import { SectionHeader } from '@/components/SectionHeader';
+import { Card, CardContent, CardFooter } from '@/components/ui/card';
+import { Field, FieldDescription, FieldGroup, FieldLabel, FieldLegend, FieldSet } from '@/components/ui/field';
+import { Separator } from '@/components/ui/separator';
+import { Spinner } from '@/components/ui/spinner';
+import { Switch } from '@/components/ui/switch';
 import { useAction } from '@/hooks/useAction';
 import { when } from '@/lib/format';
 import { fees, limits } from './fields';
@@ -21,15 +25,22 @@ export function RatesForm({ settings: p }: { settings: Pricing }) {
   };
   return (
     <form onSubmit={submit}>
-      <Card className="grid gap-3.5 md:grid-cols-2">
-        <h2 className="text-lg font-semibold md:col-span-2">Rate and fees</h2>
-        <NumberFields fields={fees(p)} values={values} onChange={set} />
-        <h2 className="mt-2 text-lg font-semibold md:col-span-2">Limits for every customer</h2>
-        <NumberFields fields={limits(p)} values={values} onChange={set} />
-        <p className="text-sm text-muted-foreground md:col-span-2">To give one person a different limit, open them in Customers and press Change limits.</p>
-        <label className="flex min-h-11 cursor-pointer items-center gap-2.5 md:col-span-2"><Checkbox checked={block} onCheckedChange={(v) => setBlock(v === true)} />Stop a customer from sending when they dispute a payment</label>
-        <div className="md:col-span-2"><Button type="submit" disabled={save.isPending}>Save</Button></div>
-        <p className="text-sm text-muted-foreground md:col-span-2">Last changed {when(p.updatedAt)}</p>
+      <Card className="gap-5">
+        <SectionHeader title="Rate and fees" note={`Last changed ${when(p.updatedAt)}`} />
+        <CardContent className="grid gap-6">
+          <FieldGroup className="grid grid-cols-1 gap-5 md:grid-cols-2"><NumberFields fields={fees(p)} values={values} onChange={set} /></FieldGroup>
+          <Separator />
+          <FieldSet className="gap-0">
+            <FieldLegend>Limits for every customer</FieldLegend>
+            <FieldDescription className="mb-4">To give one person a different limit, open them in Customers and press Change limits.</FieldDescription>
+            <FieldGroup className="grid grid-cols-1 gap-5 md:grid-cols-2"><NumberFields fields={limits(p)} values={values} onChange={set} /></FieldGroup>
+          </FieldSet>
+          <Field orientation="horizontal">
+            <Switch id="r-block" checked={block} onCheckedChange={setBlock} />
+            <FieldLabel htmlFor="r-block">Stop a customer from sending when they dispute a payment</FieldLabel>
+          </Field>
+        </CardContent>
+        <CardFooter><Button type="submit" disabled={save.isPending}>{save.isPending && <Spinner />}Save</Button></CardFooter>
       </Card>
     </form>
   );

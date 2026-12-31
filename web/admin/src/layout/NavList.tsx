@@ -1,40 +1,47 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { NavIcon } from '@/components/NavIcon';
-import { go, VIEWS, type View } from '@/hooks/useRoute';
+import { SidebarMenu, SidebarMenuBadge, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar-menu';
+import { SidebarGroup, SidebarGroupContent, SidebarGroupLabel } from '@/components/ui/sidebar-parts';
+import { useSidebar } from '@/components/ui/sidebar-provider';
 import type { ICONS } from '@/components/navIconShapes';
+import { go, VIEWS, type View } from '@/hooks/useRoute';
 import { prefetch } from '@/lib/queries';
-import { cn } from '@/lib/utils';
 import { MENU } from './menu';
 
 type IconKey = keyof typeof ICONS;
 export type Counts = Partial<Record<View, number>>;
-type Props = { view: View; counts: Counts; onPick?: () => void };
 
-export function NavList({ view, counts, onPick }: Props) {
+export function NavList({ view, counts }: { view: View; counts: Counts }) {
+  const { setOpenMobile } = useSidebar();
   const current = view === 'customer' ? 'customers' : view;
   const nav = useRef<HTMLElement>(null);
   const [pill, setPill] = useState<CSSProperties | null>(null);
   // The green highlight is one piece that slides to the open section.
   useLayoutEffect(() => {
-    const at = nav.current?.querySelector<HTMLElement>('[aria-current="page"]');
-    if (at) setPill({ height: at.offsetHeight, transform: `translateY(${at.offsetTop}px)` });
-  }, [current, counts]);
-  const open = (key: View) => { go(key); onPick?.(); };
+    const at = nav.current?.querySelector('[data-active="true"]');
+    if (at && nav.current) setPill({ height: at.clientHeight, transform: `translateY(${at.getBoundingClientRect().top - nav.current.getBoundingClientRect().top}px)` });
+  }, [current]);
   return (
-    <nav ref={nav} aria-label="Sections" className="relative flex flex-col gap-0.5">
-      {pill && <i aria-hidden="true" style={pill} className="absolute inset-x-0 top-0 rounded-2xl bg-lime transition-transform duration-300 ease-[cubic-bezier(.2,0,0,1)]" />}
+    <nav ref={nav} aria-label="Sections" className="relative">
+      {pill && <i aria-hidden="true" style={pill} className="absolute inset-x-2 top-0 rounded-2xl bg-lime transition-transform duration-300 ease-[cubic-bezier(.2,0,0,1)]" />}
       {MENU.map(([group, keys]) => (
-        <div key={group} className="contents">
-          {group && <div className="mx-3 mt-3.5 mb-1 text-[13px] text-muted-foreground">{group}</div>}
-          {keys.map((key) => (
-            <button key={key} type="button" aria-current={current === key ? 'page' : undefined} onClick={() => open(key)} onPointerEnter={() => prefetch(key)} onFocus={() => prefetch(key)}
-              className={cn('relative flex min-h-[46px] shrink-0 items-center gap-3 rounded-2xl px-3 text-left font-medium text-muted-foreground transition-[color,transform] active:scale-[.97]', current === key && 'font-semibold text-foreground')}>
-              <NavIcon name={key as IconKey} on={current === key} />
-              {VIEWS[key]}
-              {!!counts[key] && <span className={cn('ml-auto rounded-full bg-[#e4e4eb] px-2.5 text-[12.5px] font-semibold text-foreground', current === key && 'bg-card')}>{counts[key]}</span>}
-            </button>
-          ))}
-        </div>
+        <SidebarGroup key={group} className="py-1">
+          {group && <SidebarGroupLabel className="px-3 text-[13px]">{group}</SidebarGroupLabel>}
+          <SidebarGroupContent>
+            <SidebarMenu className="gap-0.5">
+              {keys.map((key) => (
+                <SidebarMenuItem key={key}>
+                  <SidebarMenuButton isActive={current === key} aria-current={current === key ? 'page' : undefined} onClick={() => { go(key); setOpenMobile(false); }} onPointerEnter={() => prefetch(key)} onFocus={() => prefetch(key)}
+                    className="h-[46px] gap-3 rounded-2xl px-3 text-[15px] font-medium text-muted-foreground data-[active=true]:bg-transparent data-[active=true]:font-semibold">
+                    <NavIcon name={key as IconKey} on={current === key} />
+                    <span>{VIEWS[key]}</span>
+                  </SidebarMenuButton>
+                  {!!counts[key] && <SidebarMenuBadge className="right-3 rounded-full bg-[#e4e4eb] px-2 font-semibold peer-data-[active=true]/menu-button:bg-card peer-data-[size=default]/menu-button:top-3">{counts[key]}</SidebarMenuBadge>}
+                </SidebarMenuItem>
+              ))}
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
       ))}
     </nav>
   );

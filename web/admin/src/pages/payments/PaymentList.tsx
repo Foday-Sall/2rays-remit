@@ -1,9 +1,10 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Chips } from '@/components/Chips';
-import { Empty } from '@/components/Empty';
+import { EmptyCard } from '@/components/EmptyState';
 import { Loading } from '@/components/Loading';
 import { Button } from '@/components/ui/button';
+import { Spinner } from '@/components/ui/spinner';
 import { payments } from '@/lib/queries';
 import { PaymentCard } from './PaymentCard';
 
@@ -19,10 +20,10 @@ export function PaymentList({ start }: { start: string }) {
       <Loading queries={[list]}>
         {({ pages }) => {
           const rows = pages.flatMap((page) => page.payments);
-          return rows.length ? rows.map((p) => <PaymentCard key={p.id} p={p} />) : <Empty>No payments here.</Empty>;
+          return rows.length ? rows.map((p) => <PaymentCard key={p.id} p={p} />) : <EmptyCard text="No payments here" />;
         }}
       </Loading>
-      {list.hasNextPage && <Button variant="card" className="self-center justify-self-center" disabled={list.isFetchingNextPage} onClick={() => list.fetchNextPage()}>Show more</Button>}
+      {list.hasNextPage && <Button variant="card" className="self-center justify-self-center" disabled={list.isFetchingNextPage} onClick={() => list.fetchNextPage()}>{list.isFetchingNextPage && <Spinner />}Show more</Button>}
     </>
   );
 }

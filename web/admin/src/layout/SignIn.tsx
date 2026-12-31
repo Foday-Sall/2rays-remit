@@ -1,5 +1,6 @@
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
+import { Card, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { api, ApiError } from '@/lib/api';
 
 export const leaveAccess = () => location.assign('/cdn-cgi/access/logout');
@@ -17,11 +18,15 @@ export function SignIn({ error }: { error: Error }) {
     } catch (e) { toast.error(e instanceof Error ? e.message : 'Could not sign in.'); }
   };
   return (
-    <main className="grid min-h-dvh place-content-center justify-items-center gap-3 p-6 text-center">
-      <img src="/admin/logo.png" alt="" width="72" height="72" className="mix-blend-multiply" />
-      <h1 className="text-[23px] font-semibold tracking-tight">2Rays Admin</h1>
-      <p className="mb-2 max-w-[30ch] text-muted-foreground">{note}</p>
-      <Button onClick={signIn}>{access ? 'Sign in' : 'Continue with Google'}</Button>
+    <main className="grid min-h-dvh place-items-center p-6">
+      <Card className="w-full max-w-sm gap-5 text-center">
+        <CardHeader className="justify-items-center">
+          <img src="/admin/logo.png" alt="" width="72" height="72" className="mix-blend-multiply" />
+          <CardTitle role="heading" aria-level={1} className="text-[23px] tracking-tight">2Rays Admin</CardTitle>
+          <CardDescription>{note}</CardDescription>
+        </CardHeader>
+        <CardFooter><Button className="w-full" onClick={signIn}>{access ? 'Sign in' : 'Continue with Google'}</Button></CardFooter>
+      </Card>
     </main>
   );
 }

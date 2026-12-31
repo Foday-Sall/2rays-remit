@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Chips } from '@/components/Chips';
-import { Empty } from '@/components/Empty';
+import { EmptyCard } from '@/components/EmptyState';
 import { Loading } from '@/components/Loading';
 import { Pager } from '@/components/Pager';
 import { useCursor } from '@/hooks/useCursor';
@@ -21,7 +21,7 @@ export function Transfers({ route }: PageProps) {
       <Loading queries={[list]}>
         {(rows) => (
           <>
-            {rows.length ? rows.map((t) => <TransferCard key={t.id} t={t} />) : <Empty>No transfers here.</Empty>}
+            {rows.length ? rows.map((t) => <TransferCard key={t.id} t={t} />) : <EmptyCard text="No transfers here" />}
             <Pager cursor={cursor} rows={rows} id={(t) => t.id} />
           </>
         )}

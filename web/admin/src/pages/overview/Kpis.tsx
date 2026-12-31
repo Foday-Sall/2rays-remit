@@ -1,3 +1,4 @@
+import { Tag } from '@/components/StatusBadge';
 import { round, total } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { Kpi } from './Kpi';
@@ -9,8 +10,7 @@ function week(days: Day[], key: 'cents' | 'transfers' | 'customers', dark?: bool
   const now = total(days.slice(-7), key), before = total(days.slice(-14, -7), key);
   if (!before) return [now, 'last 7 days'];
   const change = Math.round((now / before - 1) * 100);
-  const tone = dark ? 'bg-white/15 text-white' : change < 0 ? 'bg-[#fbe3e3] text-destructive' : 'bg-[#e3f4ea] text-success';
-  return [now, <><span className={cn('mr-1 inline-block rounded-full px-2 text-[13px] font-semibold max-sm:table', tone)}>{change < 0 ? '' : '+'}{change}%</span>vs 7 days before</>];
+  return [now, <><Tag tone={change < 0 ? 'red' : 'green'} className={cn('mr-1 px-2', dark && 'bg-white/15 text-white')}>{change < 0 ? '' : '+'}{change}%</Tag>vs 7 days before</>];
 }
 
 export function Kpis({ days }: { days: Day[] }) {

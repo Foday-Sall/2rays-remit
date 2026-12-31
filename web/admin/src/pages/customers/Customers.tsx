@@ -1,13 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Chips } from '@/components/Chips';
-import { Empty } from '@/components/Empty';
+import { EmptyCard } from '@/components/EmptyState';
 import { Loading } from '@/components/Loading';
 import { Pager } from '@/components/Pager';
-import { Card } from '@/components/ui/card';
 import { useCursor } from '@/hooks/useCursor';
 import { customers, pricing, summary } from '@/lib/queries';
-import { COLUMNS, CustomerRow } from './CustomerRow';
+import { CustomerTable } from './CustomerTable';
 import type { PageProps } from '..';
 
 export function Customers({ route }: PageProps) {
@@ -21,14 +20,7 @@ export function Customers({ route }: PageProps) {
       <Loading queries={[list, all]}>
         {(rows, price) => (
           <>
-            {rows.length ? (
-              <Card className="divide-y px-4 py-1 md:px-6 md:py-1">
-                <div className={`${COLUMNS} hidden py-3.5 text-[13px] text-muted-foreground md:grid`}>
-                  {['Customer', 'Status', 'Sent in 30 days', 'Transfers', 'Last sent', ''].map((h) => <span key={h}>{h}</span>)}
-                </div>
-                {rows.map((c) => <CustomerRow key={c.id} c={c} price={price} />)}
-              </Card>
-            ) : <Empty>No customers found.</Empty>}
+            {rows.length ? <CustomerTable rows={rows} price={price} /> : <EmptyCard text="No customers found" />}
             <Pager cursor={cursor} rows={rows} id={(c) => c.id} />
           </>
         )}

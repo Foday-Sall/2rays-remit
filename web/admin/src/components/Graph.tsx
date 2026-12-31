@@ -8,7 +8,7 @@ load();
 const BarChart = lazy(load);
 
 export const Graph = ({ height = 262, ...props }: BarsProps) => (
-  <Suspense fallback={<Skeleton className="mt-4 bg-secondary" style={{ height }} />}>
+  <Suspense fallback={<Skeleton className="bg-secondary" style={{ height }} />}>
     <BarChart height={height} {...props} />
   </Suspense>
 );

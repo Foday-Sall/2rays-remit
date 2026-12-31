@@ -1,0 +1,60 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@font-face { font-family: Bricolage; src: url(/fonts/bricolage.woff2) format("woff2"); font-weight: 200 800; font-display: swap; }
+@font-face { font-family: Bricolage; src: url(/fonts/bricolage-ext.woff2) format("woff2"); font-weight: 200 800; font-display: swap; unicode-range: U+0100-02BA, U+1E00-1EFF; }
+
+:root {
+  --background: #f3f3f6; --foreground: #14172b; --card: #ffffff; --card-foreground: #14172b;
+  --primary: #14172b; --primary-foreground: #ffffff; --secondary: #f1f1f5; --secondary-foreground: #14172b;
+  --muted: #f1f1f5; --muted-foreground: #626679; --accent: #f1f1f5; --accent-foreground: #14172b;
+  --popover: #ffffff; --popover-foreground: #14172b; --lime: #dcf07a; --lime-line: #c3d95c; --lime-text: #46560f;
+  --destructive: #b11b1b; --border: #ececf1; --input: #dcdce5; --ring: #5d8a00;
+  --brand: #5d8a00; --brand-soft: #cfe58a; --brand-ink: #3d5200; --success: #0b6b3d; --warning: #8a4b00; --info: #22379f;
+  --radius: 1rem;
+}
+
+@theme inline {
+  --font-sans: Bricolage, system-ui, sans-serif;
+  --color-background: var(--background); --color-foreground: var(--foreground);
+  --color-popover: var(--popover); --color-popover-foreground: var(--popover-foreground);
+  --color-lime: var(--lime); --color-lime-line: var(--lime-line); --color-lime-text: var(--lime-text);
+  --color-card: var(--card); --color-card-foreground: var(--card-foreground);
+  --color-primary: var(--primary); --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary); --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted); --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent); --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive); --color-border: var(--border); --color-input: var(--input); --color-ring: var(--ring);
+  --color-brand: var(--brand); --color-brand-soft: var(--brand-soft); --color-brand-ink: var(--brand-ink);
+  --color-success: var(--success); --color-warning: var(--warning); --color-info: var(--info);
+  --radius-md: calc(var(--radius) - 4px); --radius-lg: var(--radius); --radius-xl: calc(var(--radius) + 8px);
+}
+
+@layer base {
+  * { border-color: var(--border); }
+  body { margin: 0; background: var(--background); color: var(--foreground); font: 15px/1.45 var(--font-sans); }
+  button:not(:disabled), [role="button"] { cursor: pointer; }
+  h1, h2, p, dl, dd { margin: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* Our own section icons: pale until the section is open, then green with a small move. */
+.ico { --a: #6b759a; --b: #a4acc8; --c: #d7dbea; }
+.ico svg { width: 26px; height: 26px; overflow: visible; }
+.ico svg * { transition: fill .3s; }
+.ico .go { transform-box: view-box; transform-origin: 16px 16px; }
+.ico.on { --a: #3d5200; --b: #6f9400; --c: #f6ffd0; }
+.ico.on .go { animation: hop .45s cubic-bezier(.2,0,0,1); }
+.ico.on.send .go { animation: fly .55s cubic-bezier(.2,0,0,1); }
+.ico.on.rates .go { animation: flip .55s cubic-bezier(.3,1.1,.5,1); }
+@keyframes hop { from { transform: translateY(4px) scale(.85); } }
+@keyframes fly { from { transform: translate(-10px, 8px) scale(.7); opacity: 0; } }
+@keyframes flip { from { transform: rotateY(180deg); } }
+
+/* A new page rises in, one block after the other. */
+.page > * { animation: rise .3s cubic-bezier(.2,0,0,1) both; }
+.page > :nth-child(2) { animation-delay: .04s; }
+.page > :nth-child(3) { animation-delay: .08s; }
+.page > :nth-child(n+4) { animation-delay: .12s; }
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } }

@@ -28,6 +28,9 @@ const smallBody: RequestHandler[] = [express.text({ type: () => true, limit: "64
 // No browser or proxy may keep a copy of these answers.
 const neverStored: RequestHandler = (_req, res, next) => { res.set("Cache-Control", "no-store"); next(); };
 
+// The browser keeps the dashboard's built files, whose names change with their content, and asks again for the rest.
+const keepBuilt = (res: express.Response, file: string) => void res.setHeader("Cache-Control", /[\\/]assets[\\/]/.test(file) ? "private, max-age=31536000, immutable" : "no-cache");
+
 // Before express.json(): sign-in and the webhooks read the raw request.
 export function createApp(deps: Deps, auth?: AuthHandler) {
   const app = express();
@@ -39,7 +42,7 @@ export function createApp(deps: Deps, auth?: AuthHandler) {
   if (deps.allowedOrigins) app.use(cors(deps.allowedOrigins));
   if (auth) app.all(SIGN_IN_CALLS, smallBody, toNodeHandler(auth));
   app.use(healthRoutes(), pricingRoutes(deps), webhookRoutes(deps));
-  if (deps.adminDir) app.use("/admin", express.static(deps.adminDir, { setHeaders: (res) => void res.setHeader("Cache-Control", "no-cache") }));
+  if (deps.adminDir) app.use("/admin", express.static(deps.adminDir, { setHeaders: keepBuilt }));
   if (deps.allowedOrigins) app.use(checkOrigin(deps.allowedOrigins));
   app.use(["/account", "/profile", "/pin", "/transfers", "/kyc"], deviceGate(deps));
   app.use(kycRoutes(deps)); // before express.json(): ID photos are bigger than its limit

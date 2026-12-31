@@ -13,7 +13,7 @@ import { wire } from "./wire.ts";
 const waiting = await pending(pool);
 if (waiting.length) throw new Error(`Run "npm run migrate" first. Waiting: ${waiting.join(", ")}`);
 
-const { app, payouts, disputes } = wire(pool, auth, { perAddress: makeAddressLimiter(), adminDir: fileURLToPath(new URL("../../web/admin", import.meta.url)) });
+const { app, payouts, disputes } = wire(pool, auth, { perAddress: makeAddressLimiter(), adminDir: fileURLToPath(new URL("../../web/admin/dist", import.meta.url)) });
 
 startRetryJob(payouts);
 const hourly = () => {

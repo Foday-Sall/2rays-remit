@@ -29,7 +29,7 @@ Real money is sent only for payments that Stripe marks as live. A payment made w
 
 ## Dashboard (`/admin`)
 
-The files are in `web/admin/`. Only Google accounts listed in `ADMIN_EMAILS` get in, and its API answers only pages
+The files are in `web/admin/`. Build them with `npm ci && npm run build` there (on the server: `sudo bash web/deploy/admin.sh`). Only Google accounts listed in `ADMIN_EMAILS` get in, and its API answers only pages
 from its own address. Rates, fees, limits, customers, ID checks, payments and hand-made payouts are all there.
 
 ## Folders (each file does one job)
@@ -75,4 +75,4 @@ The same app also runs as the Worker `2rays-api` (`src/worker.ts`, `wrangler.jso
 5. Move your data, stop the old server so only one retries payouts, then point `api.2raysremit.com` at the Worker.
 
 Differences from the server: the retry job is a Cron Trigger, the per-user limit is Cloudflare's (counted per
-location), tables are not set up at startup, and `web/admin/` is hosted on its own.
+location), tables are not set up at startup, and the built `web/admin/dist/` is hosted on its own.

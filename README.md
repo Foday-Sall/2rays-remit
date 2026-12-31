@@ -12,7 +12,7 @@ the app, and without a connection it says so.
 |---|---|
 | `src/` | The app's screens, shared by Android, iPhone and the web |
 | `web/customer/` | What is different for customers in a browser |
-| `web/admin/` | The admin dashboard's screens |
+| `web/admin/` | The admin dashboard, in React and shadcn/ui |
 | `website/` | The landing page |
 | `backend/` | The API and database, with its own [guide](backend/README.md) |
 | `android/`, `ios/` | Phone build files |

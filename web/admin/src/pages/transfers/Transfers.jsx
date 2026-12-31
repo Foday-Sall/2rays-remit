@@ -1,0 +1,30 @@
+import { useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
+import { Chips } from '@/components/Chips';
+import { Empty } from '@/components/Empty';
+import { Loading } from '@/components/Loading';
+import { Pager } from '@/components/Pager';
+import { useCursor } from '@/hooks/useCursor';
+import { summary, transfers } from '@/lib/queries';
+import { TransferCard } from './TransferCard';
+
+export function Transfers({ route }) {
+  const [status, setStatus] = useState(route.filter);
+  const cursor = useCursor();
+  const list = useQuery(transfers(status, route.q, cursor.after));
+  const s = useQuery(summary()).data ?? {};
+  const choices = [['', 'All paid'], ['PAID', 'Waiting', s.waiting], ['PAYOUT_PENDING', 'Sending', s.sending], ['DELIVERED', 'Completed'], ['PAYOUT_FAILED', 'Refunding', s.refunding], ['REFUNDED', 'Refunded']];
+  return (
+    <>
+      <Chips label="Status" choices={choices} value={status} onPick={(v) => { setStatus(v); cursor.reset(); }} />
+      <Loading queries={[list]}>
+        {(rows) => (
+          <>
+            {rows.length ? rows.map((t) => <TransferCard key={t.id} t={t} />) : <Empty>No transfers here.</Empty>}
+            <Pager cursor={cursor} rows={rows} />
+          </>
+        )}
+      </Loading>
+    </>
+  );
+}

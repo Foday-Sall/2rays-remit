@@ -3,8 +3,8 @@ import { cn } from '@/lib/utils';
 
 export const Wrap = ({ className, ...props }: ComponentProps<'div'>) => <div className={cn('mx-auto max-w-[1120px] px-5', className)} {...props} />;
 
-export const Section = ({ className, children, ...props }: ComponentProps<'section'>) => (
-  <section className="scroll-mt-[68px] py-[76px]" {...props}><Wrap className={className}>{children}</Wrap></section>
+export const Section = ({ className, soft, children, ...props }: ComponentProps<'section'> & { soft?: boolean }) => (
+  <section className={cn('scroll-mt-[68px] py-[76px] min-[860px]:py-24', soft && 'bg-soft')} {...props}><Wrap className={className}>{children}</Wrap></section>
 );
 
 // Two halves side by side on a wide screen.

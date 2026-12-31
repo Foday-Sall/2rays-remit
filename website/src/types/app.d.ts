@@ -11,7 +11,6 @@ declare module '@app/icons/flags/gambiaFlagCircle' { const svg: string; export d
 declare module '@app/utils/providers' { export const WALLETS: { name: string; svg: string; fit?: unknown }[]; }
 declare module '@app/utils/money' { export const fmtGmd: (n: number) => string; export const fmtUsd: (n: number) => string; }
 declare module '@app/services/send/pricing' { export const useLivePricing: () => { pricing: { rate: number } | null; status: string }; }
-declare module '@app/utils/quote' { export const makeQuote: (usd: number, pricing: { rate: number } | null) => { sendUsd: number; feeUsd: number; totalUsd: number; receiveGmd: number } | null; }
 declare module '@app/data/legalText' { export const LEGAL_DATE: string; export const LEGAL: Record<string, { title: string; sections: [string, string][] }>; }
 declare module '@/shim/navigation' {
   export type Quote = { receiveGmd: number; totalUsd: number; feeUsd: number };

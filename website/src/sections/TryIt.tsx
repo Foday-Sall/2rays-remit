@@ -12,7 +12,7 @@ export const TryIt = () => (
       <p className={`${SMALL} mt-3.5`}>This is today's rate and fee from our server. No money moves on this page.</p>
     </div>
     <div className="mx-auto h-[calc(800px*var(--k))] w-[calc(410px*var(--k))] [--k:.74] min-[371px]:[--k:.84] min-[441px]:[--k:1]">
-      <div className="h-[800px] w-[410px] origin-top-left [transform:scale(var(--k))] rounded-[52px] bg-[#101938] p-2.5 shadow-[0_30px_60px_-25px_rgba(11,44,216,.45)]">
+      <div className="h-[800px] w-[410px] origin-top-left [transform:scale(var(--k))] rounded-[52px] bg-footer p-2.5 shadow-[0_30px_60px_-25px_rgba(25,27,32,.35)]">
         <LoadNear className="flex h-[780px] w-[390px] flex-col overflow-hidden rounded-[42px] bg-white leading-[normal]"><DemoPhone /></LoadNear>
       </div>
     </div>

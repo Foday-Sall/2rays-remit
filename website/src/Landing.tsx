@@ -1,4 +1,3 @@
-import { Costs } from './sections/Costs';
 import { Footer } from './sections/Footer';
 import { Header } from './sections/Header';
 import { Hero } from './sections/Hero';
@@ -14,7 +13,7 @@ export const Landing = () => (
   <>
     <Header />
     <main id="top" className="overflow-x-clip">
-      <Hero /><TryIt /><Steps /><Costs /><Journey /><Why /><Watch /><Questions /><Start />
+      <Hero /><TryIt /><Steps /><Journey /><Why /><Watch /><Questions /><Start />
     </main>
     <Footer />
   </>

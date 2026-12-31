@@ -10,7 +10,7 @@ const STEPS = [
 ];
 
 export const Steps = () => (
-  <Section id="how">
+  <Section id="how" soft>
     <h2>How to send</h2>
     <p className={`${SMALL} mt-3`}>Screens from the app, with example names and amounts.</p>
     <ol className="mt-9 grid gap-10 min-[860px]:grid-cols-3 min-[860px]:gap-8">

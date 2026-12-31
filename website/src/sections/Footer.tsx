@@ -2,7 +2,7 @@ import { lazy } from 'react';
 import { LoadNear } from '@/components/LoadNear';
 
 const LogoArt = lazy(() => import('@/art/LogoArt'));
-const TEXT = 'mx-auto mt-3.5 text-[#d6deff]';
+const TEXT = 'mx-auto mt-3.5 text-[#c9cbd1]';
 
 export const Footer = () => (
   <footer className="bg-footer px-5 pt-14 pb-10 text-center text-white">

@@ -31,8 +31,11 @@ import { onSignedOut } from './services/signin/session';
 import { useStore } from './store';
 import linking from './platform/linking';
 import { navRef, routeChanged } from './platform/route';
+import bySize from './platform/bySize';
 
 const Stack = createNativeStackNavigator();
+const SIZED = Object.fromEntries(Object.entries({ Welcome, Register, Main: HomeScreen, Wallets, Amount, ConfirmSend, History, Settings })
+  .map(([name, Phone]) => [name, bySize(name, Phone)]));
 // a plain fade keeps the route at the top still, so only its plane moves between send steps
 const step = { animation: 'fade', animationDuration: 220 };
 
@@ -64,8 +67,8 @@ export default function Nav() {
       <Stack.Navigator initialRouteName={start} screenOptions={{ headerShown: false, animation: 'fade_from_bottom', animationDuration: 300 }}>
         <Stack.Screen name="Splash" component={Splash} />
         {/* these four share one moving background, so the page change itself must be invisible */}
-        <Stack.Screen name="Welcome" component={Welcome} options={{ animation: 'none' }} />
-        <Stack.Screen name="Register" component={Register} options={{ animation: 'none' }} />
+        <Stack.Screen name="Welcome" component={SIZED.Welcome} options={{ animation: 'none' }} />
+        <Stack.Screen name="Register" component={SIZED.Register} options={{ animation: 'none' }} />
         <Stack.Screen name="LegalDetails" component={LegalDetails} options={{ animation: 'none' }} />
         <Stack.Screen name="EnterPin" component={EnterPin} />
         <Stack.Screen name="CreatePin" component={CreatePin} />
@@ -73,15 +76,15 @@ export default function Nav() {
         <Stack.Screen name="ForgotPin" component={ForgotPin} />
         <Stack.Screen name="ResetPin" component={ForgotPin} />
         <Stack.Screen name="Unlock" component={Unlock} options={{ gestureEnabled: false, animation: 'fade' }} />
-        <Stack.Screen name="Main" component={HomeScreen} options={{ gestureEnabled: false }} />
+        <Stack.Screen name="Main" component={SIZED.Main} options={{ gestureEnabled: false }} />
         <Stack.Screen name="SendMoney" component={SendMoney} />
-        <Stack.Screen name="Wallets" component={Wallets} options={step} />
-        <Stack.Screen name="Amount" component={Amount} options={step} />
-        <Stack.Screen name="ConfirmSend" component={ConfirmSend} options={step} />
+        <Stack.Screen name="Wallets" component={SIZED.Wallets} options={step} />
+        <Stack.Screen name="Amount" component={SIZED.Amount} options={step} />
+        <Stack.Screen name="ConfirmSend" component={SIZED.ConfirmSend} options={step} />
         <Stack.Screen name="Sending" component={Sending} options={{ gestureEnabled: false, animation: 'fade' }} />
-        <Stack.Screen name="History" component={History} />
+        <Stack.Screen name="History" component={SIZED.History} />
         <Stack.Screen name="TransactionDetail" component={TransactionDetail} />
-        <Stack.Screen name="Settings" component={Settings} />
+        <Stack.Screen name="Settings" component={SIZED.Settings} />
         <Stack.Screen name="Devices" component={Devices} />
         <Stack.Screen name="VerifyIdentity" component={VerifyIdentity} />
         <Stack.Screen name="CloseAccount" component={CloseAccount} />

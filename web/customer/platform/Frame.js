@@ -4,7 +4,7 @@ import RemitLogo from '../../../src/components/brand/RemitLogo';
 import { colors, fonts } from '../../../src/theme';
 import { useRouteName } from '../../../src/platform/route';
 import SideMenu from './SideMenu';
-import { useAppWindow, PHONE, LAPTOP, MENU_SCREENS, SOLO_SCREENS } from '../../../src/platform/window';
+import { useAppWindow, PHONE, WIDE, LAPTOP, MENU_SCREENS, SIGN_IN, SOLO_SCREENS } from '../../../src/platform/window';
 
 // These have a grey background, so the whole page gets it.
 const GREY = ['Settings', 'Devices', 'History', 'TransactionDetail', 'VerifyIdentity', 'CloseAccount'];
@@ -16,12 +16,13 @@ export default function Frame({ children }) {
   const route = useRouteName();
   const wide = window.width > PHONE;
   const laptop = window.width >= LAPTOP;
-  const menu = laptop && MENU_SCREENS.includes(route);
-  // On a laptop these are a plain page, not a phone-shaped box.
-  const plain = menu || (laptop && route === 'Sending');
+  const menu = window.width >= WIDE && MENU_SCREENS.includes(route);
+  const signIn = window.width >= WIDE && SIGN_IN.includes(route);
+  // These are a plain page, not a phone-shaped box.
+  const plain = menu || signIn || (laptop && route === 'Sending');
   return (
     <View style={[{ flex: 1 }, wide && styles.page, plain && (GREY.includes(route) ? styles.grey : styles.white)]}>
-      {menu ? <SideMenu route={route} /> : laptop && !SOLO_SCREENS.includes(route) ? (
+      {menu ? <SideMenu route={route} /> : laptop && !signIn && !SOLO_SCREENS.includes(route) ? (
         <View style={styles.intro}>
           <RemitLogo width={72} />
           <Text style={styles.sub}>From the USA to Wave, Afrimoney, QMoney, APS, Yonna, banks and cash pickup.</Text>

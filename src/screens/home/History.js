@@ -7,19 +7,13 @@ import Page from '../../components/ui/Page';
 import TransactionRow from '../../components/transactions/TransactionRow';
 import { useStore } from '../../store';
 import { colors, fonts } from '../../theme';
-import { dayLabel } from '../../utils/dates';
+import { byDay } from '../../utils/byDay';
 
 export default function History() {
   const nav = useNavigation();
   const { state } = useStore();
 
-  const groups = [];
-  state.txs.forEach((tx) => {
-    const label = dayLabel(tx.date);
-    const last = groups[groups.length - 1];
-    if (last && last.label === label) last.items.push(tx);
-    else groups.push({ label, items: [tx] });
-  });
+  const groups = byDay(state.txs);
 
   return (
     <Page edges={['top', 'right', 'bottom', 'left']} bg={colors.bg}>

@@ -1,7 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { View, Text, StyleSheet, ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useNavigation, useRoute } from '@react-navigation/native';
 import SendHeader from '../../components/send/SendHeader';
 import AmountDisplay from '../../components/send/AmountDisplay';
 import BrandCard from '../../components/brand/BrandCard';
@@ -14,57 +13,19 @@ import Page from '../../components/ui/Page';
 import useResponsive from '../../hooks/useResponsive';
 import WIcon from '../../components/ui/Icon';
 import { colors, fonts } from '../../theme';
-import { fmtUsd, fmtGmd } from '../../utils/money';
-import { fmtGmPhone } from '../../utils/phoneFormat';
+import { fmtGmd } from '../../utils/money';
 import { BANK_LOGOS } from '../../utils/providers';
-import { getsLabel, hasRealName } from '../../utils/recipients';
-import { makeQuote } from '../../utils/quote';
-import { failure, tap } from '../../utils/haptics';
-import { warmUpPayments } from '../../services/send/payments';
-import { useMyPricing } from '../../services/send/limits';
-import { useLivePricing, timeLabel } from '../../services/send/pricing';
-
-const CHIPS = [25, 50, 100, 200];
-
-// What the amount becomes after a key, or null when that key makes no sense, like a second dot.
-export function nextAmount(amount, key) {
-  if (key === '.') return amount.includes('.') ? null : `${amount || '0'}.`;
-  if (/\.\d\d$/.test(amount)) return null;
-  return amount === '0' ? key : amount + key;
-}
+import { getsLabel } from '../../utils/recipients';
+import { tap } from '../../utils/haptics';
+import useAmount from './useAmount';
 
 export default function Amount() {
-  const nav = useNavigation();
-  const { wallet = null, bank = null, contact = { name: 'New recipient', phone: '' } } = useRoute().params || {};
   const { isTablet, ui, width, height, isShort } = useResponsive();
   const insets = useSafeAreaInsets();
   const tight = height - insets.top - insets.bottom < 620; // no room for shortcuts next to the keypad
-  const [amount, setAmount] = useState('');
-  const [shakes, setShakes] = useState(0);
-  const { pricing: prices, updatedAt, status, slow } = useLivePricing();
-  const pricing = useMyPricing(prices);
-  useEffect(() => { warmUpPayments(); }, []);
-  const numeric = Number(amount);
-  const quote = makeQuote(numeric, pricing);
-  const payoutName = wallet?.name || bank?.name || contact.provider || '2Rays wallet';
-  const rateNote = status === 'loading' ? (slow ? 'Slow connection. Getting the latest rate...' : 'Getting the latest rate...')
-    : status === 'cached' ? `Couldn't update. Rate from ${timeLabel(updatedAt)}, may change.`
-      : status === 'failed' ? "Couldn't load rates. Check your connection." : `$1 = D ${pricing.rate.toFixed(2)} · updated ${timeLabel(updatedAt)}`;
-  const tooLow = !!pricing && numeric > 0 && numeric < pricing.minUsd;
-  const most = pricing?.maxUsd.toLocaleString('en-US', { minimumFractionDigits: pricing.maxUsd % 1 ? 2 : 0 });
-  const hint = !pricing ? ' ' : pricing.reached ? 'You reached your sending limit for now. Try again later.' : tooLow ? `Minimum is ${fmtUsd(pricing.minUsd)}` : quote ? `Fee ${fmtUsd(quote.feeUsd)} · You pay ${fmtUsd(quote.totalUsd)}` : `Send $${pricing.minUsd} to $${most}`;
+  const { contact, wallet, bank, amount, setAmount, shakes, quote, chips, hint, warn, rateNote, sub, press, canReview, review } = useAmount();
   const k = isTablet ? ui : 1;
   const logo = (isShort ? 34 : 42) * k;
-  const sub = wallet ? (hasRealName(contact.name) ? `${fmtGmPhone(contact.phone)} · ${wallet.name}` : wallet.name) : bank ? `${contact.phone} · ${bank.name}` : contact.phone;
-
-  const press = (key) => {
-    const next = nextAmount(amount, key);
-    if (next !== null && !(Number(next) > pricing?.maxUsd)) return setAmount(next);
-    setShakes((n) => n + 1);
-    failure();
-  };
-
-  const review = () => quote && nav.navigate('ConfirmSend', { contact: { ...contact, provider: payoutName }, quote, wallet, bank });
 
   return (
     <Page edges={['top', 'bottom']} bg={colors.white}>
@@ -82,11 +43,11 @@ export default function Amount() {
 
         <View>
           <AmountDisplay value={amount} size={(tight ? 42 : isShort ? 50 : 68) * k} maxWidth={Math.min(width, 600) - 60} shakes={shakes} />
-          <Text style={[styles.hint, { fontSize: 14 * k }, (tooLow || pricing?.reached) && styles.warn]}>{hint}</Text>
+          <Text style={[styles.hint, { fontSize: 14 * k }, warn && styles.warn]}>{hint}</Text>
         </View>
 
         {tight ? null : <View style={styles.chips}>
-          {CHIPS.filter((value) => !pricing || (value >= pricing.minUsd && value <= pricing.maxUsd)).map((value, i) => {
+          {chips.map((value, i) => {
             const on = amount === String(value);
             return (
               <FadeIn key={value} delay={80 + i * 45}>
@@ -107,9 +68,9 @@ export default function Amount() {
         </FadeIn>
       </ScrollView>
 
-      <Keypad style={styles.keypad} keyHeight={Math.round(Math.min(Math.max(height * 0.068, 40), 78))} onDigit={press} onBackspace={() => setAmount((now) => now.slice(0, -1))} leftAux="." leftAuxLabel="Decimal point" leftAuxPress={() => press('.')} onEnter={() => status !== 'failed' && review()} />
+      <Keypad style={styles.keypad} keyHeight={Math.round(Math.min(Math.max(height * 0.068, 40), 78))} onDigit={press} onBackspace={() => setAmount((now) => now.slice(0, -1))} leftAux="." leftAuxLabel="Decimal point" leftAuxPress={() => press('.')} onEnter={() => canReview && review()} />
       <View style={styles.footer}>
-        <PrimaryButton label={quote ? 'Review and pay' : 'Enter an amount'} disabled={!quote || status === 'failed'} onPress={review} />
+        <PrimaryButton label={quote ? 'Review and pay' : 'Enter an amount'} disabled={!canReview} onPress={review} />
       </View>
     </Page>
   );

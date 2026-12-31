@@ -1,10 +1,8 @@
-import React, { useCallback } from 'react';
+import React from 'react';
 import { View, Text, StyleSheet, Pressable, ScrollView, RefreshControl } from 'react-native';
-import { StatusBar } from 'expo-status-bar';
 import { SvgXml } from 'react-native-svg';
-import { useNavigation, useFocusEffect } from '@react-navigation/native';
+import { useNavigation } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useAppWindow } from '../../platform/window';
 import TransactionRow from '../../components/transactions/TransactionRow';
 import ProviderLogo from '../../components/brand/ProviderLogo';
 import moneyPlane from '../../icons/brand/moneyPlane';
@@ -14,38 +12,15 @@ import RemitLogo from '../../components/brand/RemitLogo';
 import { FadeIn, PressScale } from '../../components/ui/Motion';
 import useResponsive, { MAX_CONTENT_WIDTH } from '../../hooks/useResponsive';
 import { USFlag, GambiaFlag } from '../../components/brand/Flags';
-import { useStore } from '../../store';
 import { WALLETS } from '../../utils/providers';
 import { colors, fonts } from '../../theme';
-import { fetchHistory } from '../../services/send/transfers';
-import { useLivePricing, refreshPricing, timeLabel } from '../../services/send/pricing';
-
-const HOME_TX_LIMIT = 20;
+import useHome from './useHome';
 
 export default function Home() {
   const nav = useNavigation();
-  const { state, dispatch } = useStore();
   const { width } = useResponsive();
-  const recent = state.txs.slice(0, HOME_TX_LIMIT);
-  const firstName = (state.profile?.name || '').split(' ')[0];
-  // On a laptop the side menu already has the logo and Settings.
-  const { laptop } = useAppWindow();
-  const gutter = { paddingHorizontal: Math.max(24, (width - (laptop ? 640 : MAX_CONTENT_WIDTH)) / 2) };
-  const send = () => nav.navigate('SendMoney');
-  const { pricing, updatedAt, status } = useLivePricing();
-  const rateNote = status === 'cached' ? `Saved rate from ${timeLabel(updatedAt)}`
-    : status === 'failed' ? 'Could not update the rate' : status === 'loading' && !updatedAt ? 'Updating rate...' : '';
-  const [refreshing, setRefreshing] = React.useState(false);
-  const loadHistory = useCallback(() => fetchHistory().then((txs) => txs && dispatch({ type: 'SERVER_TXS', txs })).catch(() => {}), [dispatch]);
-  const onRefresh = () => { setRefreshing(true); Promise.all([refreshPricing(), loadHistory()]).finally(() => setRefreshing(false)); };
-
-  useFocusEffect(
-    useCallback(() => {
-      StatusBar.setStyle('light');
-      loadHistory();
-      return () => StatusBar.setStyle('dark');
-    }, [loadHistory])
-  );
+  const gutter = { paddingHorizontal: Math.max(24, (width - MAX_CONTENT_WIDTH) / 2) };
+  const { recent, firstName, pricing, rateNote, refreshing, onRefresh, send } = useHome();
 
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={styles.safe}>
@@ -57,17 +32,15 @@ export default function Home() {
         <View style={[styles.hero, gutter]}>
           <View style={styles.bar}>
             <View style={styles.brand}>
-              {laptop ? null : <RemitLogo width={40} onDark />}
+              <RemitLogo width={40} onDark />
               <View>
-                {laptop ? null : <Text style={styles.brandName}>2Rays Remit</Text>}
-                <Text style={[styles.hello, laptop && styles.helloLaptop]}>{firstName ? `Hi ${firstName}` : 'Welcome'}</Text>
+                <Text style={styles.brandName}>2Rays Remit</Text>
+                <Text style={styles.hello}>{firstName ? `Hi ${firstName}` : 'Welcome'}</Text>
               </View>
             </View>
-            {laptop ? null : (
-              <Pressable onPress={() => nav.navigate('Settings')} style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel="Settings">
-                <WIcon name="settings" size={24} color={colors.white} />
-              </Pressable>
-            )}
+            <Pressable onPress={() => nav.navigate('Settings')} style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel="Settings">
+              <WIcon name="settings" size={24} color={colors.white} />
+            </Pressable>
           </View>
           <FadeIn delay={40}>
             <Text style={styles.rateLabel}>Today's rate</Text>
@@ -136,7 +109,6 @@ const styles = StyleSheet.create({
   brand: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   brandName: { fontFamily: fonts.bold, fontSize: 16, color: colors.white },
   hello: { fontFamily: fonts.regular, fontSize: 13, color: colors.periwinkle },
-  helloLaptop: { fontSize: 18 },
   iconButton: { width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.14)', alignItems: 'center', justifyContent: 'center' },
   pressed: { opacity: 0.7 },
   rate: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6 },

@@ -1,27 +1,14 @@
 import React from 'react';
 import ScreenHeader from '../../components/ui/ScreenHeader';
-import { View, Text, StyleSheet, ScrollView, Alert } from 'react-native';
+import { View, Text, StyleSheet, ScrollView } from 'react-native';
 import PressableOpacity from '../../components/ui/PressableOpacity';
 import { useNavigation } from '@react-navigation/native';
 import WIcon from '../../components/ui/Icon';
 import { FadeIn, StaggerIn, PressScale } from '../../components/ui/Motion';
 import Page from '../../components/ui/Page';
-import { useStore } from '../../store';
 import { colors, fonts } from '../../theme';
 import { fmtNational } from '../../utils/phoneFormat';
-import { fmtUsd } from '../../utils/money';
-import { fetchLimits } from '../../services/send/limits';
-
-const APP_VERSION = '1.5.0';
-
-const soon = (title, message) => () => Alert.alert(title, message);
-
-const showLimits = async () => {
-  const now = await fetchLimits().catch(() => null);
-  Alert.alert('Your limits', now
-    ? `Each transfer: up to ${fmtUsd(now.maxUsd)}\nIn 24 hours: up to ${fmtUsd(now.dailyUsd)}\nIn 30 days: up to ${fmtUsd(now.monthlyUsd)}\n\nYou can send ${fmtUsd(now.leftUsd)} right now.`
-    : 'Could not load your limits. Check your connection and try again.');
-};
+import useSettings, { APP_VERSION, showLimits, soon } from './useSettings';
 
 function Row({ icon, label, onPress }) {
   return (
@@ -34,22 +21,7 @@ function Row({ icon, label, onPress }) {
 
 export default function Profile() {
   const nav = useNavigation();
-  const { state, dispatch } = useStore();
-  const { profile } = state;
-
-  const logout = () => {
-    Alert.alert('Log out?', 'Your transfers stay safe in your account. Sign in again to see them.', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Log out',
-        style: 'destructive',
-        onPress: () => {
-          dispatch({ type: 'LOGOUT' });
-          nav.reset({ index: 0, routes: [{ name: 'Welcome' }] });
-        },
-      },
-    ]);
-  };
+  const { profile, logout } = useSettings();
 
   return (
     <Page>

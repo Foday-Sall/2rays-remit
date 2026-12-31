@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, Pressable, Alert, ActivityIndicator, Platform } from 'react-native';
+import React from 'react';
+import { View, Text, StyleSheet, Pressable, ActivityIndicator, Platform } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation, useIsFocused } from '@react-navigation/native';
@@ -13,15 +13,11 @@ import GoogleIcon from '../../components/brand/GoogleIcon';
 import BrandScene, { useScene } from '../../components/brand/BrandScene';
 import TransferIllustration from '../../components/brand/TransferIllustration';
 import { colors, fonts } from '../../theme';
-import { useStore } from '../../store';
-import { signInWithGoogle, signInWithApple, resumeSignIn } from '../../services/signin/socialSignIn';
-import { savedProfileName } from '../../services/account/legalProfile';
-import { hasServerPin } from '../../services/pin/serverPin';
+import useSignIn from './useSignIn';
 
 export default function Register() {
   const nav = useNavigation();
-  const { dispatch, state } = useStore();
-  const [busy, setBusy] = useState(null);
+  const { busy, google, apple } = useSignIn();
   const { width, ui } = useResponsive();
   const insets = useSafeAreaInsets();
   const focused = useIsFocused();
@@ -30,45 +26,6 @@ export default function Register() {
   const artWidth = Math.min(width - 48, 360);
   const type = (n) => ({ fontSize: n * ui });
   const round = { height: 58 * ui, borderRadius: 29 * ui };
-
-  const finish = async (result) => {
-    const name = result.name || state.profile?.name || '';
-    const auth = { method: result.method, userId: result.userId, name, email: result.email, at: new Date().toISOString() };
-    if (state.pinSet || state.pin) {
-      dispatch({ type: 'AUTH_USER', auth });
-      nav.reset({ index: 0, routes: [{ name: 'Main' }] });
-      return;
-    }
-    // Someone who already gave their details on another phone is not asked again.
-    let savedName = null;
-    let hasPin = false;
-    try {
-      savedName = await savedProfileName();
-      if (savedName) hasPin = await hasServerPin();
-    } catch (e) {
-      return Alert.alert('Sign-in failed', e.message);
-    }
-    if (savedName) {
-      return nav.navigate(hasPin ? 'EnterPin' : 'CreatePin', { profile: { name: savedName }, auth });
-    }
-    nav.navigate('LegalDetails', { name, auth });
-  };
-
-  const run = async (method, signIn) => {
-    if (busy) return;
-    setBusy(method);
-    const result = await signIn();
-    if (result.ok) await finish(result);
-    else if (!result.canceled) Alert.alert('Sign-in failed', result.message);
-    setBusy(null);
-  };
-
-  useEffect(() => {
-    if (state.hydrated) run('google', async () => (await resumeSignIn()) || { ok: false, canceled: true });
-    // once, after the saved state is back
-  }, [state.hydrated]);
-
-  const apple = () => run('apple', signInWithApple);
 
   return (
     <View style={styles.screen}>
@@ -107,7 +64,7 @@ export default function Register() {
               )}
             </PressScale>
           )}
-          <PressScale onPress={() => run('google', signInWithGoogle)} accessibilityLabel="Continue with Google" style={[styles.btn, round, styles.googleBtn]}>
+          <PressScale onPress={google} accessibilityLabel="Continue with Google" style={[styles.btn, round, styles.googleBtn]}>
             {busy === 'google' ? <ActivityIndicator color={colors.ink} /> : (
               <View style={styles.row}><GoogleIcon size={20} /><Text style={[styles.googleText, type(17)]}>Continue with Google</Text></View>
             )}

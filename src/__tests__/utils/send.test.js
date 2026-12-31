@@ -1,4 +1,4 @@
-import { nextAmount } from '../../screens/send/Amount';
+import { nextAmount } from '../../screens/send/useAmount';
 import { getsLabel, initialsOf, recentRecipients, tidyContacts } from '../../utils/recipients';
 
 jest.mock('../../services/send/pricing', () => ({ usePricing: jest.fn(), timeLabel: jest.fn() }));

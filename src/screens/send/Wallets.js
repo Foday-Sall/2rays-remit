@@ -1,9 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import SendHeader from '../../components/send/SendHeader';
 import { hasRealName } from '../../utils/recipients';
 import ContactAvatar from '../../components/transactions/ContactAvatar';
 import { View, Text, StyleSheet, TextInput, ScrollView, KeyboardAvoidingView, Platform } from 'react-native';
-import { useNavigation, useRoute } from '@react-navigation/native';
 import { FadeIn, PressScale } from '../../components/ui/Motion';
 import Page from '../../components/ui/Page';
 import useResponsive from '../../hooks/useResponsive';
@@ -13,45 +12,15 @@ import ProviderLogo from '../../components/brand/ProviderLogo';
 import PrimaryButton from '../../components/ui/PrimaryButton';
 import bankIcon from '../../icons/banks/bankAccount';
 import { colors, fonts } from '../../theme';
-import { WALLETS, ANY_BANK } from '../../utils/providers';
-import { tap } from '../../utils/haptics';
+import { WALLETS } from '../../utils/providers';
 import { maskGmPhone } from '../../utils/phoneFormat';
-import { gambianLocalNumber, isValidGambianLocal, NUMBER_RULE } from '../../utils/phone';
+import { NUMBER_RULE } from '../../utils/phone';
+import useWallets from './useWallets';
 
 export default function Wallets() {
-  const nav = useNavigation();
   const { isTablet, ui } = useResponsive();
   const k = isTablet ? ui : 1;
-  const route = useRoute();
-  const contact = route.params?.contact || { name: 'New recipient', phone: '' };
-  const [method, setMethod] = useState('');
-  const [localNumber, setLocalNumber] = useState('');
-  const [accountNumber, setAccountNumber] = useState('');
-  const wallet = WALLETS.find((item) => item.id === method) || null;
-  // a bank send asks for the account number only
-  const bank = method === 'bank' ? ANY_BANK : null;
-  const numberOk = Boolean(wallet) && isValidGambianLocal(localNumber);
-
-  useEffect(() => {
-    setLocalNumber(gambianLocalNumber(contact.phone));
-  }, [contact.id, contact.phone]);
-
-  const canContinue = wallet
-    ? isValidGambianLocal(localNumber)
-    : bank !== null && /^\d{6,20}$/.test(accountNumber.trim());
-
-  const continueToAmount = () => {
-    if (!canContinue) return;
-    const recipient = wallet
-      ? { ...contact, phone: `+220${localNumber.replace(/\D/g, '')}`, provider: wallet.name, country: 'The Gambia' }
-      : { ...contact, phone: accountNumber.trim(), provider: bank.name, country: 'The Gambia', accountNumber: accountNumber.trim() };
-    nav.navigate('Amount', { contact: recipient, wallet, bank });
-  };
-
-  const chooseMethod = (key) => {
-    tap();
-    setMethod((current) => current === key ? '' : key);
-  };
+  const { contact, method, wallet, numberOk, numberBad, localNumber, setLocalNumber, accountNumber, setAccountNumber, canContinue, continueToAmount, chooseMethod } = useWallets();
 
   return (
     <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
@@ -115,7 +84,7 @@ export default function Wallets() {
                 <TextInput
                   style={styles.numberInput}
                   value={maskGmPhone(localNumber)}
-                  onChangeText={(value) => setLocalNumber(value.replace(/\D/g, '').slice(0, 9))}
+                  onChangeText={setLocalNumber}
                   placeholder="871 234 567"
                   placeholderTextColor={colors.grayBlue}
                   keyboardType="phone-pad"
@@ -124,7 +93,7 @@ export default function Wallets() {
                 />
                 {numberOk ? <WIcon name="checkcircle" size={22} color={colors.positive} /> : null}
               </View>
-              {(localNumber.length >= 9 || (localNumber.length >= 2 && !/^8[37]/.test(localNumber))) && !numberOk ? <Text style={styles.badNumber}>{NUMBER_RULE}</Text> : null}
+              {numberBad ? <Text style={styles.badNumber}>{NUMBER_RULE}</Text> : null}
             </View>
           ) : method === 'bank' ? (
             <View style={styles.destination}>

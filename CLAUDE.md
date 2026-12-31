@@ -30,6 +30,7 @@ Commits use the owner's name only: no AI names in commits or branch names.
 | `src/hooks`, `src/utils`, `src/platform` | Screen sizing and other small helpers |
 | `src/icons` | Every drawing: `ui`, `wallets`, `banks`, `flags`, `brand`, `payments`, `people` |
 | `web/customer` | Files that replace the ones in `src` for the web app, at the same path |
+| `web/customer/wide` | The web app on tablets and laptops. Phones keep the screens in `src` |
 | `web/admin/src/pages` | The dashboard (React, TypeScript and shadcn/ui), one folder per page |
 | `web/admin/src/components` | Dashboard parts the pages share. `ui` holds the shadcn/ui components |
 | `web/admin/src/lib`, `src/hooks` | What the dashboard asks the server, and small helpers |

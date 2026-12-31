@@ -4,7 +4,7 @@ import { colors } from '../../../src/theme';
 import RemitLogo from '../../../src/components/brand/RemitLogo';
 import { moneyPlaneParts } from '../../../src/icons/brand/moneyPlane';
 import { navRef } from '../../../src/platform/route';
-import { SIDE } from '../../../src/platform/window';
+import { LAPTOP, SIDE, WIDE, menuWidth } from '../../../src/platform/window';
 
 const [A, B, C] = ['a', 'b', 'c'].map((s) => `var(--${s})`);
 const rect = (x, y, w, h, r, fill, more = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}" ${more}/>`;
@@ -27,6 +27,10 @@ const MENU = [
 ];
 
 const CSS = `
+.rm-side{width:${SIDE}px;box-sizing:border-box;padding:24px 16px;background:#fff;border-right:1px solid ${colors.border}}
+.rm-brand{display:flex;align-items:center;gap:10px;padding:0 8px;margin-bottom:22px;font:17px GTWalsheimBold,sans-serif;color:${colors.ink}}
+@media(max-width:${LAPTOP - 1}px){.rm-side{width:${menuWidth(WIDE)}px}.rm-brand{padding:0 6px}.rm-brand span,.rm-item b{display:none}}
+.rm-item b{font-weight:inherit}
 .rm-nav{position:relative;display:grid;gap:4px}
 .rm-pill{position:absolute;top:0;left:0;width:100%;height:50px;border-radius:14px;background:${colors.blue};transition:transform .4s cubic-bezier(.2,0,0,1)}
 .rm-item{position:relative;display:flex;align-items:center;gap:12px;height:50px;padding:0 12px;border:0;border-radius:14px;background:none;cursor:pointer;text-align:left;color:#5B6584;font:15px GTWalsheimBold,sans-serif;transition:color .3s,background-color .2s,transform .15s;--a:#6B759A;--b:#A4ACC8;--c:#D7DBEA;--r:#A4ACC8}
@@ -51,17 +55,15 @@ const CSS = `
 export default function SideMenu({ route }) {
   const at = MENU.findIndex((item) => item.on.includes(route));
   return (
-    <aside style={{ width: SIDE, boxSizing: 'border-box', padding: '24px 16px', background: '#fff', borderRight: `1px solid ${colors.border}` }}>
+    <aside className="rm-side">
       <style>{CSS}</style>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '0 8px', marginBottom: 22, font: '17px GTWalsheimBold,sans-serif', color: colors.ink }}>
-        <RemitLogo width={40} />2Rays Remit
-      </div>
+      <div className="rm-brand"><RemitLogo width={40} /><span>2Rays Remit</span></div>
       <nav className="rm-nav" aria-label="Sections">
         <div className="rm-pill" style={{ transform: `translateY(${at * 54}px)`, opacity: at < 0 ? 0 : 1 }} />
         {MENU.map((item, i) => (
           <button key={item.to} type="button" className="rm-item" aria-current={i === at ? 'page' : undefined} aria-label={item.label} onClick={() => navRef.navigate(item.to)}>
             <span style={{ display: 'flex' }} dangerouslySetInnerHTML={{ __html: `<svg class="${item.icon}" viewBox="0 0 32 32" aria-hidden="true">${ICONS[item.icon]}</svg>` }} />
-            {item.label}
+            <b>{item.label}</b>
           </button>
         ))}
       </nav>

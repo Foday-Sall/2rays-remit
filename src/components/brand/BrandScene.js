@@ -15,7 +15,7 @@ const RIBBON_HEIGHT = 240;
 const SHEET_CURVE = 34;
 const glide = Easing.bezier(0.6, 0, 0.12, 1);
 
-const RIBBONS = [
+export const RIBBONS = [
   { d: 'M0 118C150 176 330 182 500 138S800 6 1000 14V240H0Z', from: '#0C1F96', to: '#2450F0' },
   { d: 'M0 114C160 178 340 184 510 146S810 34 1000 40V240H0Z', from: '#1B49E6', to: '#3E8BFF' },
   { d: 'M0 110C170 178 350 186 520 152S820 60 1000 64V240H0Z', from: '#2C7BFF', to: '#62DDFB' },

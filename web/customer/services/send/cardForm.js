@@ -1,6 +1,6 @@
 // The card form drawn on the page, and what happens when Pay is tapped.
 import { colors } from '../../../../src/theme';
-import { LAPTOP, SIDE } from '../../../../src/platform/window';
+import { menuWidth } from '../../../../src/platform/window';
 import { createIntent, wasPaidAnyway } from '../../../../src/services/send/transfers';
 import { el, sheet } from '../../platform/dom';
 import { getStripe } from './stripeLoader';
@@ -35,7 +35,7 @@ export default function buildForm(amountCents, label, drop) {
   const pay = el('button', `width:100%;height:${big ? 64 : 56}px;border:0;border-radius:32px;margin-top:${big ? 24 : 14}px;background:${colors.blue};color:#fff;font:700 ${big ? 20 : 17}px GTWalsheimBold,sans-serif;cursor:pointer;transition:opacity .2s`, `Pay ${label}`);
   const cancel = el('button', 'width:100%;border:0;background:none;padding:14px;color:#6B7280;font:16px GTWalsheimRegular,sans-serif;cursor:pointer', 'Cancel');
   const close = sheet([el('h2', `margin:0 0 ${big ? 24 : 14}px;font:700 ${big ? 28 : 20}px GTWalsheimBold,sans-serif`, 'Pay securely'), holder, error, pay, cancel],
-    () => !busy && done({ ok: false, canceled: true }), { center: window.innerWidth > 600, width: big ? 600 : 480, padding: big ? '36px 40px 20px' : '22px 20px', left: window.innerWidth >= LAPTOP ? SIDE : 0, hidden: true });
+    () => !busy && done({ ok: false, canceled: true }), { center: window.innerWidth > 600, width: big ? 600 : 480, padding: big ? '36px 40px 20px' : '22px 20px', left: menuWidth(window.innerWidth), hidden: true });
 
   const refresh = () => {
     pay.disabled = busy || !ready || !transfer;

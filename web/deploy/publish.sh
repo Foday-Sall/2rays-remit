@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds the web app on the server and puts it live. Run with sudo. A failed build changes nothing.
+# Builds the web app on the server and puts it live, with the server settings for the web app and dashboard. Run with sudo. A failed build changes nothing.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 SITE=/var/www/2rays-site
@@ -18,7 +18,7 @@ rm -rf $SITE
 cp -r website/dist $SITE
 chmod -R a+rX $SITE
 mkdir -p /etc/caddy/sites
-cp web/deploy/site.caddy /etc/caddy/sites/web.caddy
+cp web/deploy/*.caddy /etc/caddy/sites/
 grep -qF 'import /etc/caddy/sites/' /etc/caddy/Caddyfile || sed -i '1i import /etc/caddy/sites/*.caddy' /etc/caddy/Caddyfile
 caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile >/dev/null 2>&1
 systemctl reload caddy

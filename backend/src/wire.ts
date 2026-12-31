@@ -1,4 +1,5 @@
 // Shared by the Node server and the Worker.
+import { cloudflareAccess } from "./clients/cloudflareAccess.ts";
 import type { Pool } from "pg";
 import { createApp } from "./app.ts";
 import type { createAuth } from "./auth/createAuth.ts";
@@ -27,7 +28,10 @@ export function wire(pool: Pool, auth: Awaited<ReturnType<typeof createAuth>>, e
   const payouts = payoutService(pool, payments, waychit, logger, tell, notify);
   const disputes = disputeService(pool, payments, tell);
   const kycKey = env("KYC_KEY");
-  const [api, web] = [env("BETTER_AUTH_URL"), env("WEB_ORIGIN")].map((url) => (url ? new URL(url).origin : ""));
+  const [api, web, dashboard] = [env("BETTER_AUTH_URL"), env("WEB_ORIGIN"), env("ADMIN_ORIGIN")].map((url) => (url ? new URL(url).origin : ""));
+  const [team, audience] = [env("CF_ACCESS_TEAM_DOMAIN"), env("CF_ACCESS_AUD")];
+  // Half set would quietly fall back to the weaker sign-in.
+  if (!team !== !audience) throw new Error("Set both CF_ACCESS_TEAM_DOMAIN and CF_ACCESS_AUD, or neither.");
   const app = createApp(
     {
       pool, payments, payouts, disputes, getUser: makeGetUser(auth), requirePhoneVerified: !!env("TWILIO_VERIFY_SERVICE_SID"),
@@ -35,7 +39,8 @@ export function wire(pool: Pool, auth: Awaited<ReturnType<typeof createAuth>>, e
       vault: kycKey ? vault(kycKey) : undefined,
       adminEmails: env("ADMIN_EMAILS").split(",").map((e) => e.trim().toLowerCase()).filter(Boolean),
       adminDir: extra.adminDir,
-      allowedOrigins: [api, web].filter(Boolean), adminOrigin: api,
+      allowedOrigins: [api, web, dashboard].filter(Boolean), adminOrigin: dashboard || api,
+      access: team ? cloudflareAccess(team, audience) : undefined,
       background: extra.background, limiter: extra.limiter, perAddress: extra.perAddress,
     },
     auth,

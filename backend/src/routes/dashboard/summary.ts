@@ -1,12 +1,12 @@
 import { Router } from "express";
 import type { Deps } from "../../deps.ts";
 
-export function summaryRoutes({ pool }: Deps) {
+export function summaryRoutes({ pool, access }: Deps) {
   const router = Router();
 
   router.get("/me", async (_req, res) => {
     const { rows } = await pool.query('select name from "user" where email = $1', [res.locals.admin]);
-    res.json({ email: res.locals.admin, name: rows[0]?.name ?? null });
+    res.json({ email: res.locals.admin, name: rows[0]?.name ?? null, access: !!access });
   });
 
   router.get("/summary", async (_req, res) => {

@@ -1,3 +1,4 @@
+import type { AccessCheck } from "./clients/cloudflareAccess.ts";
 import type { RequestHandler } from "express";
 import type { Pool } from "pg";
 import type { Background } from "./services/system/background.ts";
@@ -19,6 +20,7 @@ export type Deps = {
   getUser: GetUser;
   requirePhoneVerified?: boolean;
   adminEmails?: string[];
+  access?: AccessCheck; // Cloudflare Access, when the dashboard is behind it
   adminDir?: string; // only on the Node server
   waychit?: PayoutClient;
   vault?: Vault; // without it the ID check is off

@@ -6,4 +6,4 @@ const calls = {};
 export const connect = (set) => { Object.assign(calls, set); };
 export const render = () => calls.render();
 export const show = (view, set) => calls.show(view, set);
-export const showSignIn = (note) => calls.showSignIn(note);
+export const showSignIn = (note, access) => calls.showSignIn(note, access);

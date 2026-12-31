@@ -1,0 +1,14 @@
+# The dashboard. Cloudflare Access stands in front, and the API checks its signed pass again.
+# Cloudflare is the only visitor meant to reach this, so the server signs its own certificate.
+admin.2raysremit.com {
+	tls internal
+	encode zstd gzip
+	redir / /admin/
+	@admin path /admin /admin/*
+	handle @admin {
+		reverse_proxy 127.0.0.1:3000
+	}
+	handle {
+		respond 404
+	}
+}

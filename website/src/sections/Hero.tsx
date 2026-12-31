@@ -8,7 +8,7 @@ const HeroArt = lazy(() => import('@/art/HeroArt'));
 export const Hero = () => (
   <Section className={TWO}>
     <div>
-      <h1 className="text-success">Send dollars home. They get dalasi.</h1>
+      <h1 className="text-primary">Send dollars home. They get dalasi.</h1>
       <p className={LEAD}>2Rays Remit sends money from the USA to mobile wallets in The Gambia, with the fee shown before you pay.</p>
       <div className="mt-[26px] mb-3 flex flex-wrap gap-3">
         <Button asChild><a href="#try">See what they receive</a></Button>

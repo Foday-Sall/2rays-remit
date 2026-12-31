@@ -1,6 +1,7 @@
 import { api } from './lib/api.js';
 import { state } from './lib/app.js';
-import { $, toast } from './lib/dom.js';
+import { $, empty, toast } from './lib/dom.js';
+import { open } from './lib/screen.js';
 import { drawer, drawNav } from './menu.js';
 import { activity } from './pages/activity.js';
 import { customer } from './pages/customer.js';
@@ -18,26 +19,37 @@ const VIEWS = {
 };
 const TITLES = Object.fromEntries(Object.entries(VIEWS).map(([key, [name]]) => [key, name]));
 let drawing = 0;
+let counted = false;
 export async function render() {
-  const mine = ++drawing;
+  const mine = ++drawing, [title, view] = VIEWS[state.view];
+  // The menu, title and page change at once, before the server answers.
+  $('title').textContent = title;
+  $('back').hidden = state.view !== 'customer';
+  $('q').value = state.q;
+  drawNav(TITLES);
+  const fill = open(JSON.stringify([address(), state.q, state.status, state.only, state.kyc, state.after]), state.view !== 'rates');
   try {
-    state.summary = await api('/admin/api/summary');
-    const [title, view] = VIEWS[state.view];
-    const content = await view();
+    const used = JSON.stringify(state.summary);
+    const counts = api('/admin/api/summary').then((summary) => { state.summary = summary; });
+    if (!counted) await counts;
+    let [content] = await Promise.all([view(), counts]);
+    // Pages show the counts too, so one that was drawn with old counts is drawn again.
+    if (counted && JSON.stringify(state.summary) !== used) content = await view();
+    counted = true;
     if (mine !== drawing) return; // a newer click won
-    $('title').textContent = title;
-    $('back').hidden = state.view !== 'customer';
-    $('q').value = state.q;
-    $('view').replaceChildren(...[content].flat(3).filter(Boolean));
+    fill([content].flat(3).filter(Boolean));
     drawNav(TITLES);
-  } catch (e) { toast(e.message, true); }
+  } catch (e) {
+    if (mine !== drawing) return;
+    toast(e.message, true);
+    if ($('view').querySelector('.skeleton')) $('view').replaceChildren(empty('This page could not load. Press refresh to try again.'));
+  }
 }
 const address = () => (state.view === 'customer' ? `customer/${encodeURIComponent(state.id)}` : state.view);
 export function show(view, set = {}) {
   Object.assign(state, { view, after: [], q: '', status: '', only: '', part: '' }, set);
   if (location.hash.slice(1) !== address()) location.hash = address();
   drawer(false);
-  scrollTo(0, 0);
   render();
 }
 // From the address, so a link, a reload and the back button all open the right page.

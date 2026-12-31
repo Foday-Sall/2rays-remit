@@ -25,9 +25,11 @@
 }
 @media (min-width: 900px) {
   .shell { flex-direction: row; }
-  aside { position: sticky; z-index: 2; width: 262px; height: 100dvh; transform: none; visibility: visible; transition: none; }
+  aside { position: static; flex: none; width: 262px; transform: none; visibility: visible; transition: none; }
   #scrim, .menu { display: none; }
-  main { max-width: 1240px; padding: 18px 22px 30px 8px; }
+  /* The scrollbar stays at the window's edge, and the content stops growing at 1210px. */
+  header { padding: 18px max(22px, calc(100% - 1210px)) 14px 8px; }
+  #view { padding: 2px max(22px, calc(100% - 1210px)) 30px 8px; }
   h1 { font-size: 27px; }
   #find { order: 0; flex: 0 1 310px; }
   .card { padding: 22px; }

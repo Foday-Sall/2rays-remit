@@ -1,4 +1,4 @@
-import { Mail, MessageSquareText, MonitorSmartphone, type LucideIcon } from 'lucide-react';
+import { LockKeyhole, Mail, MessageSquareText, MonitorSmartphone, type LucideIcon } from 'lucide-react';
 import android from '@/assets/logos/android.svg';
 import apple from '@/assets/logos/apple.svg';
 import chrome from '@/assets/logos/chrome.svg';
@@ -13,7 +13,7 @@ import { cn } from '@/lib/utils';
 
 const LOGOS = { android, apple, chrome, edge, firefox, google, opera, safari, samsung, windows };
 // Ways in that belong to no brand.
-const PLAIN: Record<'mail' | 'text' | 'device', LucideIcon> = { mail: Mail, text: MessageSquareText, device: MonitorSmartphone };
+const PLAIN: Record<'mail' | 'text' | 'pin' | 'device', LucideIcon> = { pin: LockKeyhole, mail: Mail, text: MessageSquareText, device: MonitorSmartphone };
 export type LogoName = keyof typeof LOGOS | keyof typeof PLAIN;
 
 export function BrandLogo({ name, className }: { name: LogoName; className?: string }) {

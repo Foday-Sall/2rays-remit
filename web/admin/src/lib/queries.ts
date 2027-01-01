@@ -26,7 +26,7 @@ export const accounts = (only = '', q = '', after = '') => get<AccountRow[]>(['a
 export const accountCounts = () => get<AccountCounts>(['accountCounts'], '/admin/api/signins/counts');
 export const peopleUse = () => get<PeopleUse>(['peopleUse'], '/admin/api/signins/use');
 export const openSessions = (after = '') => get<OpenSession[]>(['openSessions', after], `/admin/api/signins/sessions?${search({ after })}`);
-export const latestSignIns = (after = '') => get<SignIn[]>(['latestSignIns', after], `/admin/api/signins/latest?after=${after}`);
+export const latestSignIns = (refused = false, after = '') => get<SignIn[]>(['latestSignIns', refused, after], `/admin/api/signins/latest?${search({ after, refused: refused ? '1' : '' })}`);
 export const account = (id: string) => get<Account>(['account', id], `/admin/api/signins/people/${encodeURIComponent(id)}`);
 export const balance = () => get<Balance>(['balance'], '/admin/api/payments/balance');
 export const disputes = () => get<Dispute[]>(['disputes'], '/admin/api/payments/disputes');

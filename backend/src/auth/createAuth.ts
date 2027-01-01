@@ -32,14 +32,13 @@ export async function createAuth({ pool, background, mail }: AuthDeps) {
     baseURL: env("BETTER_AUTH_URL", "http://localhost:3000"),
     secret: requireEnv("BETTER_AUTH_SECRET"),
     database: pool,
-    databaseHooks: {
-      session: signInHistory(pool, background),
-      // Only a verified address gets mail, so nobody can make us write to a stranger.
-      ...(mail && { user: { create: { after: async (user: { name: string; email: string; emailVerified: boolean }) => {
+    // Only a verified address gets mail, so nobody can make us write to a stranger.
+    ...(mail && {
+      databaseHooks: { user: { create: { after: async (user) => {
         const welcome = welcomeMessage(user.name);
         if (user.emailVerified) background(allowAlert(pool, user.email, "welcome").then((ok) => (ok ? mail(user.email, welcome) : undefined)));
-      } } } }),
-    },
+      } } } },
+    }),
     account: { encryptOAuthTokens: true },
     trustedOrigins: ["com.tworays.remit://", "https://appleid.apple.com", env("WEB_ORIGIN")].filter(Boolean),
     socialProviders: {
@@ -53,6 +52,7 @@ export async function createAuth({ pool, background, mail }: AuthDeps) {
     },
     plugins: [
       expo(),
+      signInHistory(pool, background),
       // Refuses banned people. Its own addresses stay closed: the dashboard has its own.
       admin({ bannedUserMessage: `This account cannot sign in. Write to ${HELP}.` }),
       ...(turnstile

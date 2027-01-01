@@ -31,6 +31,9 @@ describe.skipIf(!url)("PIN with a real database", () => {
     expect(rows[0].pin_hash).toHaveLength(64);
     expect(await check("1234")).toEqual({ ok: true });
     expect(await check("1234", "modou")).toEqual({ ok: false, missing: true });
+    expect(await check("9999")).toEqual({ ok: false });
+    expect((await pool.query("select user_id, method, refused from sign_ins")).rows).toEqual([{ user_id: "awa", method: "pin", refused: "pin" }]);
+    expect(await check("1234")).toEqual({ ok: true });
     await request(app).get("/pin").expect(401);
   });
 

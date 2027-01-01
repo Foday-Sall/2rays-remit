@@ -16,7 +16,7 @@ export function signInRoutes({ pool, adminEmails = [], tell = () => {} }: Deps) 
   router.get("/signins/counts", async (_req, res) => void res.json(await countAccounts(pool)));
   router.get("/signins/use", async (_req, res) => void res.json(await whatPeopleUse(pool)));
   router.get("/signins/sessions", async (req, res) => void res.json(await openSessions(pool, after(req.query.after))));
-  router.get("/signins/latest", async (req, res) => void res.json(await latestSignIns(pool, afterMatching(req.query.after, /^\d{1,18}$/))));
+  router.get("/signins/latest", async (req, res) => void res.json(await latestSignIns(pool, afterMatching(req.query.after, /^\d{1,18}$/), req.query.refused === "1")));
 
   router.use("/signins/people/:userId", async (req, res, next) => {
     res.locals.person = await oneAccount(pool, req.params.userId);

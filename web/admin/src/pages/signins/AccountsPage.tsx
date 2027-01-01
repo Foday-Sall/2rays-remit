@@ -13,9 +13,9 @@ export function AccountsPage({ route }: PageProps) {
   const n = useQuery(accountCounts()).data;
   return (
     <>
-      <Chips label="Which accounts" choices={[['', 'Everyone', n?.people, 'customers'], ['sessions', 'Open sessions', n?.sessions, 'phone'], ['latest', 'Latest sign-ins', undefined, 'clock'], ['banned', 'Banned', n?.banned, 'lock']]} value={only} onPick={setOnly} />
+      <Chips label="Which accounts" choices={[['', 'Everyone', n?.people, 'customers'], ['sessions', 'Open sessions', n?.sessions, 'phone'], ['latest', 'Latest sign-ins', undefined, 'clock'], ['failed', 'Failed', n?.refused, 'stop'], ['banned', 'Banned', n?.banned, 'lock']]} value={only} onPick={setOnly} />
       {!only && !route.q && <PeopleUseCard />}
-      {only === 'sessions' ? <SessionList /> : only === 'latest' ? <LatestList /> : <AccountList key={only} only={only} q={route.q} />}
+      {only === 'sessions' ? <SessionList /> : only === 'latest' || only === 'failed' ? <LatestList key={only} refused={only === 'failed'} /> : <AccountList key={only} only={only} q={route.q} />}
     </>
   );
 }

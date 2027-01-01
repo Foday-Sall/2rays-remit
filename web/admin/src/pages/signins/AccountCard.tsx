@@ -6,7 +6,7 @@ import { AccountState } from './AccountState';
 import { Methods } from './Method';
 
 export function AccountCard({ a }: { a: Account }) {
-  const name = a.name || a.email, last = a.history[0]?.at;
+  const name = a.name || a.email, last = a.history.find((h) => !h.refused)?.at;
   return (
     <Card className="flex-row flex-wrap items-center gap-4 bg-lime px-5 md:flex-nowrap md:gap-6 md:px-6">
       <Face name={name} big />

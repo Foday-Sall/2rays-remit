@@ -17,5 +17,8 @@ export function deviceOf(agent: string | null) {
   return { browser, system, name: app || !system ? browser.name : `${browser.name} on ${system.name}` };
 }
 
-const METHODS: Record<string, [name: string, logo: LogoName]> = { google: ['Google', 'google'], apple: ['Apple', 'apple'], email: ['Email code', 'mail'], phone: ['Phone code', 'text'] };
+const METHODS: Record<string, [name: string, logo: LogoName]> = { google: ['Google', 'google'], apple: ['Apple', 'apple'], email: ['Email code', 'mail'], phone: ['Phone code', 'text'], pin: ['PIN', 'pin'] };
 export const methodOf = (key: string | null | undefined) => (key ? METHODS[key] : undefined);
+
+const REFUSED: Record<string, string> = { banned: 'Banned', code: 'Wrong code', pin: 'Wrong PIN' };
+export const refusedWhy = (key: string) => REFUSED[key] ?? 'Refused';

@@ -4,6 +4,7 @@ import { makeUserLimiter } from "../middleware/rateLimit.ts";
 import { requireSignIn } from "../middleware/requireSignIn.ts";
 import { countCodeTry, giveTryBack, saveCode, useCode } from "../repositories/pinCodes.ts";
 import { clearTries, countTry, hasPin, removePin, savePin, secondsLocked } from "../repositories/pins.ts";
+import { addSignIn } from "../repositories/signIns.ts";
 import { signOutOthers, verifiedEmail } from "../repositories/users.ts";
 import { allowCode } from "../services/security/codeLimit.ts";
 import { pinCodeMessage, securityMessages } from "../services/messages/emails.ts";
@@ -53,6 +54,7 @@ export const pinRoutes = ({ pool, getUser, limiter: makeLimiter = makeUserLimite
       const match = await matchPin(pin, saved), ok = match !== "no";
       if (match === "old") await savePin(pool, userId, await hashPin(pin), true);
       if (ok) await clearTries(pool, userId);
+      if (!ok) await addSignIn(pool, { userId, method: "pin", ip: req.ip, userAgent: req.get("user-agent"), refused: "pin" });
       if (!ok && saved.fails % 5 === 0) notify(userId, securityMessages.pinLocked());
       res.json({ ok });
     })

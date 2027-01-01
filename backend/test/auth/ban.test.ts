@@ -44,8 +44,19 @@ describe.skipIf(!url)("a ban, with the real sign-in library", () => {
     expect((await pool.query('select 1 from "session"')).rowCount).toBe(0);
     await expect(signIn()).rejects.toMatchObject({ body: { code: "BANNED_USER" } });
     expect((await pool.query('select 1 from "session"')).rowCount).toBe(0);
+    await Promise.all(work);
+    expect((await pool.query("select refused from sign_ins order by id")).rows.map((r) => r.refused)).toEqual([null, "banned"]);
     await unban(pool, "awa");
     await expect(signIn()).resolves.toMatchObject({ userId: "awa" });
+  });
+
+  test("a wrong email code is written down, but only for an account that exists", async () => {
+    vi.stubEnv("TURNSTILE_SECRET_KEY", "turnstile");
+    const withCodes = await createAuth({ pool, background: (w) => void work.push(w), mail: async () => {} });
+    const api = createApp({ pool, getUser: makeGetUser(withCodes), payments: {}, payouts: {} } as never, withCodes);
+    for (const email of ["Awa@example.com", "nobody@example.com"]) await request(api).post("/api/auth/sign-in/email-otp").set("user-agent", "okhttp/4").set("x-forwarded-for", "203.0.113.9").send({ email, otp: "000000" }).expect(400);
+    await Promise.all(work);
+    expect((await pool.query("select user_id, method, ip, user_agent from sign_ins where refused = 'code'")).rows).toEqual([{ user_id: "awa", method: "email", ip: "203.0.113.9", user_agent: "okhttp/4" }]);
   });
 
   test("Better Auth's own admin addresses stay closed", async () => {

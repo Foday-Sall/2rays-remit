@@ -28,6 +28,15 @@ describe.skipIf(!url)("sign-ins in the dashboard", () => {
     expect(JSON.stringify(one)).not.toMatch(/secret-token|google-token/);
   });
 
+  test("refused sign-ins have their own list and do not count as the last one", async () => {
+    await addSignIn(pool, { userId: "u1", method: "pin", refused: "pin" });
+    expect(await get("/admin/api/signins/latest?refused=1")).toMatchObject([{ user_id: "u1", refused: "pin" }]);
+    expect(await get("/admin/api/signins/latest")).toHaveLength(1);
+    expect((await get("/admin/api/signins/counts")).refused).toBe(1);
+    expect((await get("/admin/api/signins")).find((p: { id: string }) => p.id === "u1").method).toBe("google");
+    expect((await get(person)).history.map((h: { refused: string | null }) => h.refused)).toEqual(["pin", null]);
+  });
+
   test("every open session is listed with its person, and ended ones are not", async () => {
     const all = await get("/admin/api/signins/sessions");
     expect(all.map((s: { id: string }) => s.id)).toEqual(["s2", "s1"]);

@@ -23,7 +23,8 @@ describe.skipIf(!url)("who gets in, and the settings", () => {
     await request(now.api).put("/admin/api/pricing").set(boss).send({ ...rates, dailyUsd: 3000 }).expect(400);
     expect((await request(now.api).get("/admin/api/pricing").set(boss)).body).toMatchObject({ dailyUsd: 900, monthlyUsd: 2000, maxPayoutGmd: 10000, dailyPayoutGmd: 40000, blockOnDispute: false });
     const { body } = await request(now.api).get("/pricing").expect(200);
-    expect([body.rate, body.profitPct]).toEqual([73, 0.01]);
+    expect(Object.keys(body).sort()).toEqual(["feeFlatUsd", "feePct", "maxUsd", "minUsd", "rate", "updatedAt"]);
+    expect([body.rate, body.feePct]).toEqual([73, (1 + 0.016 + 0.01) / (1 - 0.029) - 1]);
     expect(body.blockOnDispute).toBeUndefined(); // our own rules are not public
   });
 

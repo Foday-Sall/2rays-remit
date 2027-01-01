@@ -5,7 +5,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { fetchJson } from '../server/fetchJson';
 import { API_URL } from '../server/config';
 
-const CACHE_KEY = 'tworays.pricing.v1';
+const CACHE_KEY = 'tworays.pricing.v2';
 const SLOW_MS = 3000;
 // No price until the server has answered, so nobody sees a made-up rate.
 let snapshot = { pricing: null, updatedAt: null, status: 'loading', slow: false };

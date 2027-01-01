@@ -5,7 +5,7 @@ import { makeQuote } from '../../utils/quote';
 
 jest.mock('../../services/server/fetchJson', () => ({ fetchJson: jest.fn() }));
 
-const PRICE = { rate: 71, profitPct: 0.03, payoutPct: 0.016, stripePct: 0.029, stripeFlatUsd: 0.3, minUsd: 5, maxUsd: 1000 };
+const PRICE = { rate: 71, feePct: 1.046 / 0.971 - 1, feeFlatUsd: 0.3 / 0.971, minUsd: 5, maxUsd: 1000 };
 const now = () => renderHook(() => usePricing()).result.current;
 
 test('no rate is shown until the server has given one', async () => {

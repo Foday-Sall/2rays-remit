@@ -1,5 +1,5 @@
 // Change LEGAL_DATE whenever the wording changes.
-export const LEGAL_DATE = '30 December 2026';
+export const LEGAL_DATE = '1 January 2027';
 
 export const LEGAL = {
   terms: {
@@ -10,7 +10,7 @@ export const LEGAL = {
       ['Identity check', 'Before your first transfer we may ask for a photo of your ID and of your face. Sending starts once we approve them. We may refuse them or ask again.'],
       ['Who you can send to', 'A Wave, Afrimoney, QMoney, APS or Yonna wallet on a Gambian number we accept, or a Gambian bank account. You must have the right to share the recipient’s name and number with us.'],
       ['Price', 'Before you pay, the app shows the amount, the exchange rate, the fee, the total and what the recipient gets in dalasi. A price is held for 30 minutes.'],
-      ['Paying', 'You pay in US dollars by card through Stripe, using your own card. Your bank may charge its own fees.'],
+      ['Paying', 'You pay in US dollars by card, using your own card. A card payment company handles the payment. Your bank may charge its own fees.'],
       ['Limits', 'There is a smallest and largest amount for each transfer, and limits for 24 hours and 30 days. Open Settings and choose Check limits to see yours. We may lower them to meet the law or stop fraud.'],
       ['Check the details', 'Check the phone or account number and the name before you pay. Money delivered to the wrong number because of a mistake you made may not be recoverable.'],
       ['Refunds', 'A transfer that has been delivered cannot be cancelled or refunded, except where the law requires. If we cannot deliver it, the payment is returned to your card. Your bank decides how long it takes to show.'],
@@ -30,12 +30,12 @@ export const LEGAL = {
       ['How we protect it', 'Connections are encrypted with HTTPS. ID photos are stored encrypted, your PIN only in scrambled form, and only approved staff can open the admin dashboard.'],
       ['Why we use it', 'To sign you in, send your money, stop fraud, help you with problems and meet legal duties.'],
       ['Google or Apple', 'Used to sign you in. We receive your name and email address from them.'],
-      ['Stripe', 'Takes your card payment. Your card details go straight to Stripe, with the amount and details about your device used to stop fraud. We never store your full card number.'],
-      ['Waychit', 'Delivers the money in The Gambia. It receives the recipient’s name, phone or account number, bank name and the amount.'],
-      ['Cloudflare and our server provider', 'Host our website and our data, and send our emails.'],
-      ['Telegram', 'Sends alerts to our staff: amounts, the last digits of the recipient’s number, and your name when your ID is waiting to be checked.'],
+      ['Card payments', 'A card payment company takes your payment. Your card details go straight to it, with the amount and details about your device used to stop fraud. We never store your full card number.'],
+      ['Delivery in The Gambia', 'A payout partner delivers the money. It receives the recipient’s name, phone or account number, bank name and the amount.'],
+      ['Hosting and email', 'Service providers host our website and our data, and send our emails.'],
+      ['Staff alerts', 'A messaging service sends alerts to our staff: amounts, the last digits of the recipient’s number, and your name when your ID is waiting to be checked.'],
       ['Authorities', 'We share information when the law requires it. We do not sell your information, show ads or use analytics trackers.'],
-      ['Cookies and storage', 'We keep you signed in with a cookie on the web, and save your settings on your device. Stripe sets its own cookies when you pay.'],
+      ['Cookies and storage', 'We keep you signed in with a cookie on the web, and save your settings on your device. The card payment company sets its own cookies when you pay.'],
       ['How long', 'While your account is open. Records of money you sent are kept as long as money transfer laws require, usually five years.'],
       ['Deleting your account', 'Open Settings and choose Delete my 2Rays Remit account. Your sign-in, ID photos, PIN and devices are deleted at once. If you have sent money, those transfers and your legal name and date of birth are kept for the time the law requires. If we had stopped or limited your sending, your name and date of birth are kept too, to prevent fraud.'],
       ['Your choices', 'You can ask to see, correct or delete your information. Write to info@2raysremit.com.'],

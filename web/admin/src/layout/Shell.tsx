@@ -26,7 +26,7 @@ export function Shell({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
   useEffect(() => { const later = setTimeout(() => MENU.flatMap(([, keys]) => keys).forEach(prefetch), 800); return () => clearTimeout(later); }, []);
   return (
     <SidebarProvider className="h-dvh min-h-0 overflow-hidden" style={{ '--sidebar-width': '17rem' } as CSSProperties}>
-      <AppSidebar view={route.view} counts={counts} email={me.email} onSignOut={onSignOut} />
+      <AppSidebar view={route.view} counts={counts} me={me} onSignOut={onSignOut} />
       <SidebarInset className="min-h-0 min-w-0">
         <div className="mx-auto w-full max-w-[1220px] flex-none"><Topbar route={route} scrolled={scrolled} onRefresh={() => client.invalidateQueries()} refreshing={fetching} /></div>
         <div ref={view} onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 4)} className="min-h-0 flex-1 overflow-y-auto overscroll-contain pt-0.5 pb-8">

@@ -5,16 +5,23 @@ export type View = keyof typeof VIEWS;
 export type Route = { view: View; id: string; q: string; filter: string };
 
 // The address holds the page and its search, so a link, a reload and the back button all work.
+const HOME = '/admin/';
+
 export function go(view: View, id?: string, q?: string, filter?: string) {
   const search = new URLSearchParams(Object.entries({ q, filter }).filter((pair): pair is [string, string] => !!pair[1])).toString();
-  location.hash = `${view}${id ? `/${encodeURIComponent(id)}` : ''}${search ? `?${search}` : ''}`;
+  const page = view === 'overview' ? '' : `${view}${id ? `/${encodeURIComponent(id)}` : ''}`;
+  history.pushState(null, '', `${HOME}${page}${search ? `?${search}` : ''}`);
+  dispatchEvent(new PopStateEvent('popstate'));
 }
 
-const listen = (changed: () => void) => { addEventListener('hashchange', changed); return () => removeEventListener('hashchange', changed); };
-const read = () => location.hash.slice(1);
+// Links saved when addresses had a # still open the right page.
+if (location.hash.length > 1) history.replaceState(null, '', HOME + location.hash.slice(1));
 
-function parse(hash: string): Route {
-  const [path, query] = hash.split('?');
+const listen = (changed: () => void) => { addEventListener('popstate', changed); return () => removeEventListener('popstate', changed); };
+const read = () => location.pathname.slice(HOME.length) + location.search;
+
+function parse(address: string): Route {
+  const [path, query] = address.split('?');
   const [view, id] = path.split('/');
   const known = Object.hasOwn(VIEWS, view) && (view !== 'customer' || id);
   let decoded = '';
@@ -24,6 +31,6 @@ function parse(hash: string): Route {
 }
 
 export function useRoute() {
-  const hash = useSyncExternalStore(listen, read);
-  return useMemo(() => parse(hash), [hash]);
+  const address = useSyncExternalStore(listen, read);
+  return useMemo(() => parse(address), [address]);
 }

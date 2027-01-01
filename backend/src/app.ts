@@ -31,6 +31,12 @@ const neverStored: RequestHandler = (_req, res, next) => { res.set("Cache-Contro
 // The browser keeps the dashboard's built files, whose names change with their content, and asks again for the rest.
 const keepBuilt = (res: express.Response, file: string) => void res.setHeader("Cache-Control", /[\\/]assets[\\/]/.test(file) ? "private, max-age=31536000, immutable" : "no-cache");
 
+// Every dashboard address, such as /admin/activity, is the same page. The API and missing files are not.
+const dashboardPage = (dir: string): RequestHandler => (req, res, next) => {
+  if (req.method !== "GET" || /^\/(api|assets)(\/|$)|\.\w+$/.test(req.path)) return next();
+  res.set("Cache-Control", "no-cache").sendFile("index.html", { root: dir }, (e) => e && next());
+};
+
 // Before express.json(): sign-in and the webhooks read the raw request.
 export function createApp(deps: Deps, auth?: AuthHandler) {
   const app = express();
@@ -42,7 +48,7 @@ export function createApp(deps: Deps, auth?: AuthHandler) {
   if (deps.allowedOrigins) app.use(cors(deps.allowedOrigins));
   if (auth) app.route(SIGN_IN_CALLS).get(toNodeHandler(auth)).post(smallBody, toNodeHandler(auth));
   app.use(healthRoutes(), pricingRoutes(deps), webhookRoutes(deps));
-  if (deps.adminDir) app.use("/admin", express.static(deps.adminDir, { setHeaders: keepBuilt }));
+  if (deps.adminDir) app.use("/admin", express.static(deps.adminDir, { setHeaders: keepBuilt }), dashboardPage(deps.adminDir));
   if (deps.allowedOrigins) app.use(checkOrigin(deps.allowedOrigins));
   app.use(["/account", "/profile", "/pin", "/transfers", "/kyc"], deviceGate(deps));
   app.use(kycRoutes(deps)); // before express.json(): ID photos are bigger than its limit

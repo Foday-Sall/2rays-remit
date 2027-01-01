@@ -22,14 +22,16 @@ const CHECK_SLOWEST = 30000;
 const GREEN = '#17914E';
 const RED = '#C2410C';
 
-function Step({ title, state, last }) {
+// Each step is a third of the row, with half a line on both sides of its circle, so the words sit right under it.
+function Step({ title, state, before, last }) {
   return (
-    <View style={[styles.step, !last && styles.grow]} accessibilityLabel={`${title}, ${state === 'done' ? 'done' : state === 'now' ? 'in progress' : 'waiting'}`}>
+    <View style={styles.step} accessibilityLabel={`${title}, ${state === 'done' ? 'done' : state === 'now' ? 'in progress' : 'waiting'}`}>
       <View style={styles.stepTop}>
+        <View style={[styles.bar, styles.barIn, before === 'done' && styles.barDone, !before && styles.barNone]} />
         <View style={[styles.dot, state === 'done' && styles.dotDone, state === 'now' && styles.dotNow]}>
-          {state === 'done' ? <WIcon name="checkcircle" size={22} color={GREEN} /> : null}
+          {state === 'done' ? <WIcon name="checkcircle" size={26} color={GREEN} /> : null}
         </View>
-        {last ? null : <View style={[styles.bar, state === 'done' && styles.barDone]} />}
+        <View style={[styles.bar, styles.barOut, state === 'done' && styles.barDone, last && styles.barNone]} />
       </View>
       <Text style={[styles.stepTitle, state === 'wait' && styles.stepWait]}>{title}</Text>
     </View>
@@ -112,8 +114,8 @@ export default function Sending() {
         {failed ? null : (
           <View style={styles.steps}>
             <Step title="Paid" state="done" />
-            <Step title="Sending" state={sent ? 'done' : 'now'} />
-            <Step title="Arrived" state={arrived ? 'done' : sent ? 'now' : 'wait'} last />
+            <Step title="Sending" state={sent ? 'done' : 'now'} before="done" />
+            <Step title="Arrived" state={arrived ? 'done' : sent ? 'now' : 'wait'} before={sent ? 'done' : 'wait'} last />
           </View>
         )}
 
@@ -141,15 +143,17 @@ const styles = StyleSheet.create({
   to: { alignItems: 'center', gap: 8, marginTop: 20 },
   toText: { fontFamily: fonts.bold, fontSize: 18, color: colors.ink },
   steps: { flexDirection: 'row', marginTop: 32 },
-  step: {},
-  grow: { flex: 1 },
-  stepTop: { flexDirection: 'row', alignItems: 'center' },
+  step: { flex: 1, alignItems: 'center' },
+  stepTop: { flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch' },
   dot: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: '#D5D8E0', alignItems: 'center', justifyContent: 'center' },
   dotDone: { borderWidth: 0 },
   dotNow: { borderColor: colors.blue, borderWidth: 6 },
-  bar: { flex: 1, height: 3, borderRadius: 2, backgroundColor: '#E4E7EF', marginHorizontal: 6 },
+  bar: { flex: 1, height: 3, backgroundColor: '#E4E7EF' },
+  barIn: { marginRight: 8 },
+  barOut: { marginLeft: 8 },
+  barNone: { backgroundColor: 'transparent' },
   barDone: { backgroundColor: GREEN },
-  stepTitle: { fontFamily: fonts.bold, fontSize: 14, color: colors.ink, marginTop: 8 },
+  stepTitle: { fontFamily: fonts.bold, fontSize: 14, color: colors.ink, marginTop: 8, textAlign: 'center' },
   stepWait: { color: colors.gray },
   receipt: { marginTop: 28, marginBottom: 24 },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 16, paddingVertical: 13 },

@@ -13,7 +13,7 @@ describe.skipIf(!url)("paying for a transfer", () => {
     const { body } = await create().expect(201);
     await pay(body.id);
     await pay(body.id); // Stripe repeating itself must not write again
-    expect(mails).toEqual(["u1: We have your payment", "u1: D " + body.receiveGmd.toLocaleString("en-US") + " delivered"]);
+    expect(mails).toEqual(["u1: D 3,600 is on its way", "u1: D " + body.receiveGmd.toLocaleString("en-US") + " delivered"]);
   });
 
   test("history shows the sender's own paid transfers only", async () => {

@@ -18,11 +18,12 @@ export default function Frame({ children }) {
   const laptop = window.width >= LAPTOP;
   const menu = window.width >= WIDE && MENU_SCREENS.includes(route);
   const signIn = window.width >= WIDE && SIGN_IN.includes(route);
+  const opening = window.width >= WIDE && route === 'Splash';
   // These are a plain page, not a phone-shaped box.
-  const plain = menu || signIn || (laptop && route === 'Sending');
+  const plain = menu || signIn || opening || (laptop && route === 'Sending');
   return (
     <View style={[{ flex: 1 }, wide && styles.page, plain && (GREY.includes(route) ? styles.grey : styles.white)]}>
-      {menu ? <SideMenu route={route} /> : laptop && !signIn && !SOLO_SCREENS.includes(route) ? (
+      {menu ? <SideMenu route={route} /> : laptop && !signIn && !opening && !SOLO_SCREENS.includes(route) ? (
         <View style={styles.intro}>
           <RemitLogo width={72} />
           <Text style={styles.sub}>From the USA to Wave, Afrimoney, QMoney, APS, Yonna, banks and cash pickup.</Text>

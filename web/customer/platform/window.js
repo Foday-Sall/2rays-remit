@@ -23,7 +23,8 @@ export function useAppWindow() {
   const height = window.height - 32;
   if (PIN_SCREENS.includes(route)) return { ...window, width: 430, height: Math.min(height, 680), big: true };
   if (window.width >= WIDE) {
-    if (SIGN_IN.includes(route)) return window;
+    // The opening animation and sign in fill the whole screen.
+    if (route === 'Splash' || SIGN_IN.includes(route)) return window;
     if (WIDE_SCREENS.includes(route)) return { ...window, width: window.width - menuWidth(window.width) };
     if (MENU_SCREENS.includes(route)) return { ...window, width: 520, big: true, menu: true };
   }

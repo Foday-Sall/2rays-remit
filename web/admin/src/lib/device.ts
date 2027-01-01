@@ -3,7 +3,12 @@ import type { LogoName } from '@/components/BrandLogo';
 type Known = [shape: RegExp, name: string, logo: LogoName];
 const APPS: Known[] = [[/okhttp/i, 'Android app', 'android'], [/CFNetwork|Darwin/, 'iPhone app', 'apple']];
 // Most browsers also call themselves Chrome or Safari, so those two come last.
-const BROWSERS: Known[] = [[/Edg/, 'Edge', 'edge'], [/SamsungBrowser/, 'Samsung Internet', 'samsung'], [/OPR\//, 'Opera', 'opera'], [/Firefox|FxiOS/, 'Firefox', 'firefox'], [/Chrome|CriOS/, 'Chrome', 'chrome'], [/Safari/, 'Safari', 'safari']];
+const BROWSERS: Known[] = [
+  [/FBAN|FBAV/, 'Inside Facebook', 'facebook'], [/Instagram/, 'Inside Instagram', 'instagram'],
+  [/Edg/, 'Edge', 'edge'], [/SamsungBrowser/, 'Samsung Internet', 'samsung'], [/Opera Mini|OPiOS/, 'Opera Mini', 'operamini'], [/OPR\/|OPT\/|Opera/, 'Opera', 'opera'],
+  [/UCBrowser|UCWEB/, 'UC Browser', 'uc'], [/HuaweiBrowser/, 'Huawei Browser', 'huawei'], [/MiuiBrowser/, 'Mi Browser', 'xiaomi'], [/YaBrowser/, 'Yandex', 'yandex'],
+  [/DuckDuckGo|Ddg\//, 'DuckDuckGo', 'duckduckgo'], [/Vivaldi/, 'Vivaldi', 'vivaldi'], [/Firefox|FxiOS/, 'Firefox', 'firefox'], [/Chrome|CriOS/, 'Chrome', 'chrome'], [/Safari/, 'Safari', 'safari'],
+];
 const SYSTEMS: Known[] = [[/iPad/, 'iPad', 'apple'], [/iPhone|CFNetwork|Darwin/, 'iPhone', 'apple'], [/Android|okhttp/i, 'Android', 'android'], [/Windows/, 'Windows', 'windows'], [/Mac OS X/, 'Mac', 'apple'], [/Linux|CrOS/, 'Linux', 'device']];
 
 export type Named = { name: string; logo: LogoName };

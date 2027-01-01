@@ -8,9 +8,10 @@ import google from '@/assets/logos/google.svg';
 import opera from '@/assets/logos/opera.svg';
 import safari from '@/assets/logos/safari.svg';
 import samsung from '@/assets/logos/samsung.svg';
+import windows from '@/assets/logos/windows.svg';
 import { cn } from '@/lib/utils';
 
-const LOGOS = { android, apple, chrome, edge, firefox, google, opera, safari, samsung };
+const LOGOS = { android, apple, chrome, edge, firefox, google, opera, safari, samsung, windows };
 // Ways in that belong to no brand.
 const PLAIN: Record<'mail' | 'text' | 'device', LucideIcon> = { mail: Mail, text: MessageSquareText, device: MonitorSmartphone };
 export type LogoName = keyof typeof LOGOS | keyof typeof PLAIN;

@@ -4,15 +4,17 @@ type Known = [shape: RegExp, name: string, logo: LogoName];
 const APPS: Known[] = [[/okhttp/i, 'Android app', 'android'], [/CFNetwork|Darwin/, 'iPhone app', 'apple']];
 // Most browsers also call themselves Chrome or Safari, so those two come last.
 const BROWSERS: Known[] = [[/Edg/, 'Edge', 'edge'], [/SamsungBrowser/, 'Samsung Internet', 'samsung'], [/OPR\//, 'Opera', 'opera'], [/Firefox|FxiOS/, 'Firefox', 'firefox'], [/Chrome|CriOS/, 'Chrome', 'chrome'], [/Safari/, 'Safari', 'safari']];
-const SYSTEMS: [RegExp, string][] = [[/iPad/, 'iPad'], [/iPhone/, 'iPhone'], [/Android/, 'Android'], [/Windows/, 'Windows'], [/Mac OS X/, 'Mac'], [/Linux|CrOS/, 'Linux']];
+const SYSTEMS: Known[] = [[/iPad/, 'iPad', 'apple'], [/iPhone|CFNetwork|Darwin/, 'iPhone', 'apple'], [/Android|okhttp/i, 'Android', 'android'], [/Windows/, 'Windows', 'windows'], [/Mac OS X/, 'Mac', 'apple'], [/Linux|CrOS/, 'Linux', 'device']];
 
-// What the phone or browser calls itself, in words and with its logo.
-export function deviceOf(agent: string | null): { name: string; logo: LogoName } {
+export type Named = { name: string; logo: LogoName };
+const find = (list: Known[], text: string): Named | undefined => { const hit = list.find(([shape]) => shape.test(text)); return hit && { name: hit[1], logo: hit[2] }; };
+
+// What a session runs on, from what the phone or browser calls itself.
+export function deviceOf(agent: string | null) {
   const text = agent ?? '';
-  const app = APPS.find(([shape]) => shape.test(text));
-  if (app) return { name: app[1], logo: app[2] };
-  const browser = BROWSERS.find(([shape]) => shape.test(text)), system = SYSTEMS.find(([shape]) => shape.test(text))?.[1];
-  return { name: [browser?.[1], system].filter(Boolean).join(' on ') || 'Unknown device', logo: browser?.[2] ?? 'device' };
+  const app = find(APPS, text), system = find(SYSTEMS, text);
+  const browser = app ?? find(BROWSERS, text) ?? { name: 'Unknown browser', logo: 'device' as const };
+  return { browser, system, name: app || !system ? browser.name : `${browser.name} on ${system.name}` };
 }
 
 const METHODS: Record<string, [name: string, logo: LogoName]> = { google: ['Google', 'google'], apple: ['Apple', 'apple'], email: ['Email code', 'mail'], phone: ['Phone code', 'text'] };

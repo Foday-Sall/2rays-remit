@@ -1,7 +1,7 @@
 import { QueryCache, QueryClient, queryOptions, type QueryKey, type UseQueryOptions } from '@tanstack/react-query';
 import { api, ApiError } from './api';
 import { minutesBehind } from './format';
-import type { Account, AccountCounts, AccountRow, AuditRow, Balance, Customer, CustomerRow, Dispute, IdRow, Me, Overview, PaymentsPage, Payout, Pricing, SignIn, Summary, Transfer } from './types';
+import type { Account, AccountCounts, AccountRow, AuditRow, Balance, Customer, CustomerRow, Dispute, IdRow, Me, Overview, PaymentsPage, OpenSession, Payout, PeopleUse, Pricing, SignIn, Summary, Transfer } from './types';
 
 const signedOut = (e: unknown) => e instanceof ApiError && (e.status === 401 || e.status === 403);
 
@@ -24,6 +24,8 @@ export const customer = (id: string) => get<Customer>(['customer', id], `/admin/
 export const ids = (status = 'pending', after = '') => get<IdRow[]>(['kyc', status, after], `/admin/api/kyc?${search({ status, after })}`);
 export const accounts = (only = '', q = '', after = '') => get<AccountRow[]>(['accounts', only, q, after], `/admin/api/signins?${search({ q, after, only })}`);
 export const accountCounts = () => get<AccountCounts>(['accountCounts'], '/admin/api/signins/counts');
+export const peopleUse = () => get<PeopleUse>(['peopleUse'], '/admin/api/signins/use');
+export const openSessions = (after = '') => get<OpenSession[]>(['openSessions', after], `/admin/api/signins/sessions?${search({ after })}`);
 export const latestSignIns = (after = '') => get<SignIn[]>(['latestSignIns', after], `/admin/api/signins/latest?after=${after}`);
 export const account = (id: string) => get<Account>(['account', id], `/admin/api/signins/people/${encodeURIComponent(id)}`);
 export const balance = () => get<Balance>(['balance'], '/admin/api/payments/balance');
@@ -41,7 +43,7 @@ export function prefetch(view: string) {
   if (view === 'send') { fetch(payouts()); fetch(pricing()); }
   if (view === 'customers') { fetch(customers()); fetch(pricing()); }
   if (view === 'ids') fetch(ids());
-  if (view === 'signins') { fetch(accounts()); fetch(accountCounts()); }
+  if (view === 'signins') { fetch(accounts()); fetch(accountCounts()); fetch(peopleUse()); fetch(openSessions()); }
   if (view === 'payments') { fetch(balance()); fetch(disputes()); void queryClient.prefetchInfiniteQuery(payments()); }
   if (view === 'rates') fetch(pricing());
   if (view === 'activity') fetch(audit());

@@ -3,6 +3,7 @@ import type { Deps } from "../../deps.ts";
 import { BadRequest } from "../../errors.ts";
 import { audit } from "../../repositories/adminAudit.ts";
 import { after, afterMatching, like } from "../../repositories/adminSearch.ts";
+import { openSessions, whatPeopleUse } from "../../repositories/openSessions.ts";
 import { ban, countAccounts, endSessions, latestSignIns, listAccounts, oneAccount, unban } from "../../repositories/signIns.ts";
 import { parseBody } from "../../validation/parseBody.ts";
 import { endSessionInput, reasonInput } from "../../validation/schemas.ts";
@@ -13,6 +14,8 @@ export function signInRoutes({ pool, adminEmails = [], tell = () => {} }: Deps) 
 
   router.get("/signins", async (req, res) => void res.json(await listAccounts(pool, String(req.query.only ?? ""), like(req.query.q), after(req.query.after))));
   router.get("/signins/counts", async (_req, res) => void res.json(await countAccounts(pool)));
+  router.get("/signins/use", async (_req, res) => void res.json(await whatPeopleUse(pool)));
+  router.get("/signins/sessions", async (req, res) => void res.json(await openSessions(pool, after(req.query.after))));
   router.get("/signins/latest", async (req, res) => void res.json(await latestSignIns(pool, afterMatching(req.query.after, /^\d{1,18}$/))));
 
   router.use("/signins/people/:userId", async (req, res, next) => {

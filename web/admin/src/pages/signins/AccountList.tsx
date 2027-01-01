@@ -8,8 +8,6 @@ import { useCursor } from '@/hooks/useCursor';
 import { accounts } from '@/lib/queries';
 import { AccountLine } from './AccountLine';
 
-const NONE: Record<string, string> = { open: 'Nobody is signed in', banned: 'Nobody is banned' };
-
 export function AccountList({ only, q }: { only: string; q: string }) {
   const cursor = useCursor();
   const list = useQuery(accounts(only, q, cursor.after));
@@ -31,7 +29,7 @@ export function AccountList({ only, q }: { only: string; q: string }) {
                 </Table>
               </CardContent>
             </Card>
-          ) : <EmptyCard icon={only === 'banned' ? 'lock' : 'customers'} text={NONE[only] ?? 'No accounts found'} />}
+          ) : <EmptyCard icon={only === 'banned' ? 'lock' : 'customers'} text={only === 'banned' ? 'Nobody is banned' : 'No accounts found'} />}
           <Pager cursor={cursor} rows={rows} id={(a) => a.id} />
         </>
       )}

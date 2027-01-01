@@ -2,7 +2,6 @@ import type { Pool } from "pg";
 import { PAGE, PEOPLE } from "./adminSearch.ts";
 
 const OPEN = `s."expiresAt" > now()`;
-const ONLY: Record<string, string> = { open: `exists (select 1 from "session" s where s."userId" = u.id and ${OPEN})`, banned: "u.banned" };
 
 export const addSignIn = (pool: Pool, s: { userId: string; method: string; ip?: string | null; userAgent?: string | null }) =>
   pool.query("insert into sign_ins (user_id, method, ip, user_agent) values ($1, $2, left($3, 60), left($4, 300))", [s.userId, s.method, s.ip || null, s.userAgent || null]);
@@ -14,7 +13,7 @@ export async function listAccounts(pool: Pool, only: string, search: string, aft
             (select array_agg(distinct a."providerId") from "account" a where a."userId" = c.id) as providers
      from (select u.id, u.email, p.first_name || ' ' || p.last_name as name, u."createdAt" as joined, coalesce(u.banned, false) as banned
            from "user" u left join user_profiles p on p.user_id = u.id
-           where ($1 = '%%' or u.id in (${PEOPLE})) and ${Object.hasOwn(ONLY, only) ? ONLY[only] : "true"}
+           where ($1 = '%%' or u.id in (${PEOPLE})) and ${only === "banned" ? "u.banned" : "true"}
              and ($2::text is null or (u."createdAt", u.id) < (select "createdAt", id from "user" where id = $2))
            order by u."createdAt" desc, u.id desc limit ${PAGE}) c
        left join lateral (select at, method, user_agent from sign_ins where user_id = c.id order by id desc limit 1) l on true
@@ -36,7 +35,7 @@ export async function latestSignIns(pool: Pool, before: string | null) {
 
 export async function countAccounts(pool: Pool) {
   const { rows } = await pool.query(
-    `select (select count(*)::int from "user") as people, (select count(distinct s."userId")::int from "session" s where ${OPEN}) as open,
+    `select (select count(*)::int from "user") as people, (select count(*)::int from "session" s where ${OPEN}) as sessions,
             (select count(*)::int from "user" where banned) as banned`,
   );
   return rows[0];

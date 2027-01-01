@@ -1,12 +1,14 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
-import { Icon, type IconName } from '@/components/Icon';
+import { NavIcon } from '@/components/NavIcon';
 import { SidebarMenu, SidebarMenuBadge, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar-menu';
 import { SidebarGroup, SidebarGroupContent, SidebarGroupLabel } from '@/components/ui/sidebar-parts';
 import { useSidebar } from '@/components/ui/sidebar-provider';
+import type { ICONS } from '@/components/navIconShapes';
 import { go, VIEWS, type View } from '@/hooks/useRoute';
 import { prefetch } from '@/lib/queries';
 import { MENU } from './menu';
 
+type IconKey = keyof typeof ICONS;
 export type Counts = Partial<Record<View, number>>;
 
 export function NavList({ view, counts }: { view: View; counts: Counts }) {
@@ -31,7 +33,7 @@ export function NavList({ view, counts }: { view: View; counts: Counts }) {
                 <SidebarMenuItem key={key}>
                   <SidebarMenuButton isActive={current === key} aria-current={current === key ? 'page' : undefined} onClick={() => { go(key); setOpenMobile(false); }} onPointerEnter={() => prefetch(key)} onFocus={() => prefetch(key)}
                     className="h-[46px] gap-3 rounded-2xl px-3 text-[15px] font-medium text-muted-foreground data-[active=true]:bg-transparent data-[active=true]:font-semibold">
-                    <Icon name={key as IconName} on={current === key} />
+                    <NavIcon name={key as IconKey} on={current === key} />
                     <span>{VIEWS[key]}</span>
                   </SidebarMenuButton>
                   {!!counts[key] && <SidebarMenuBadge className="right-3 rounded-full bg-[#e4e4eb] px-2 font-semibold peer-data-[active=true]/menu-button:bg-card peer-data-[size=default]/menu-button:top-3">{counts[key]}</SidebarMenuBadge>}

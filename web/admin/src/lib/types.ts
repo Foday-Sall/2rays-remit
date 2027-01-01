@@ -46,7 +46,7 @@ export type Payment = {
 export type PaymentsPage = { payments: Payment[]; next: string | null };
 
 export type Payout = {
-  id: string; status: string; channel: string; phone_number: string; amount_gmd: Num; recipient_name: string | null; note: string | null; error: string | null; created_by: string; created_at: string;
+  id: string; status: string; channel: string; phone_number: string | null; account_number: string | null; amount_gmd: Num; recipient_name: string | null; note: string | null; error: string | null; created_by: string; created_at: string;
   paid_by: string | null; received_cents: Num | null; sender_name: string | null; payment_ref: string | null;
 };
 

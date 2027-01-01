@@ -17,23 +17,26 @@ export function payoutRoutes({ pool, waychit, tell = () => {} }: Deps) {
   // The dashboard makes the id once, so pressing twice pays once.
   router.post("/payouts", async (req, res) => {
     const b = parseBody(payoutInput, req.body ?? {});
-    checkRecipient(b);
+    const bank = checkRecipient(b);
+    // A bank has only an account number, a wallet only a phone number.
+    const phone = bank ? null : b.phoneNumber!, account = bank ? b.accountNumber! : null;
+    const to = `${b.channel} ...${(account ?? phone)!.slice(-3)}`;
     const { maxPayoutGmd } = await currentRules(pool);
     if (b.amountGmd > maxPayoutGmd) throw new BadRequest(`One payout can be at most D ${maxPayoutGmd.toLocaleString("en-US")}.`);
     if (!waychit) throw new BadRequest("Waychit is not set up.");
-    const p = await savePayout(pool, b, res.locals.admin);
-    if (p.channel !== b.channel || p.phone_number !== b.phoneNumber || Number(p.amount_gmd) !== b.amountGmd) {
+    const p = await savePayout(pool, { ...b, phoneNumber: phone ?? undefined, accountNumber: account ?? undefined }, res.locals.admin);
+    if (p.channel !== b.channel || p.phone_number !== phone || p.account_number !== account || Number(p.amount_gmd) !== b.amountGmd) {
       throw new BadRequest("This form was already used for another payout. Start a new one.");
     }
     if (p.status === "succeeded") return void res.json(p);
     // A failed one gave its confirmation number back, so another payout may be using it by now.
     if (p.status === "failed" || p.status === "reversed") throw new BadRequest("This payout failed. Start a new one.");
-    await audit(pool, res, "payout", b.id, `D ${b.amountGmd} ${b.channel} ...${b.phoneNumber.slice(-3)}${b.paidBy ? `, ${b.paidBy} $${b.receivedUsd}` : ""}`);
+    await audit(pool, res, "payout", b.id, `D ${b.amountGmd} ${to}${b.paidBy ? `, ${b.paidBy} $${b.receivedUsd}` : ""}`);
     // Stamped, so the retry job leaves it alone while it is being sent.
     await touchPayout(pool, b.id);
     const result = await payByHand(waychit, p);
     const saved = await finishPayout(pool, b.id, result);
-    tell(`Payout by hand from ${res.locals.admin}\nD ${b.amountGmd} to ${b.channel} ...${b.phoneNumber.slice(-3)}\nWaychit says: ${result.status}`);
+    tell(`Payout by hand from ${res.locals.admin}\nD ${b.amountGmd} to ${to}\nWaychit says: ${result.status}`);
     res.json(saved);
   });
 

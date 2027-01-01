@@ -46,8 +46,9 @@ export const kycInput = z.object({
 
 export const payoutInput = z.object({
   id: z.uuid("Start the payout again."),
-  channel: z.enum(["wave", "afrimoney", "qmoney", "yonna", "aps"], { error: "Choose a wallet." }),
-  phoneNumber: z.string({ error: "Enter the phone number." }),
+  channel: z.enum(["wave", "afrimoney", "qmoney", "yonna", "aps", "bank"], { error: "Choose a wallet or bank." }),
+  phoneNumber: z.string().optional(),
+  accountNumber: z.string().optional(),
   recipientName: typed().max(100).optional(),
   amountGmd: z.coerce.number({ error: "Enter the amount." }).int("Whole dalasi only.").min(1, "Enter the amount."),
   note: typed().max(200).optional(),

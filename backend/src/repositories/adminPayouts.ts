@@ -5,7 +5,7 @@ import type { payoutInput } from "../validation/schemas.ts";
 import { PAGE } from "./adminSearch.ts";
 import { CLAIMED_AT_ONCE } from "./transfers.ts";
 
-export type AdminPayout = { id: string; channel: string; phone_number: string; recipient_name: string | null; amount_gmd: string; status: string; payout_id: string | null };
+export type AdminPayout = { id: string; channel: string; phone_number: string | null; account_number: string | null; recipient_name: string | null; amount_gmd: string; status: string; payout_id: string | null };
 
 export const listPayouts = async (pool: Pool) => (await pool.query(`select * from admin_payouts order by created_at desc limit ${PAGE}`)).rows;
 
@@ -22,9 +22,9 @@ export async function savePayout(pool: Pool, b: z.infer<typeof payoutInput>, adm
     if (!rows[0]) {
       await underDailyTotal(db, b.amountGmd);
       await db.query(
-        `insert into admin_payouts (id, channel, phone_number, recipient_name, amount_gmd, note, status, created_by, paid_by, received_cents, sender_name, payment_ref)
-         values ($1, $2, $3, $4, $5, $6, 'sending', $7, $8, $9, $10, $11) on conflict (id) do nothing`,
-        [b.id, b.channel, b.phoneNumber, name, b.amountGmd, b.note || null, admin,
+        `insert into admin_payouts (id, channel, phone_number, account_number, recipient_name, amount_gmd, note, status, created_by, paid_by, received_cents, sender_name, payment_ref)
+         values ($1, $2, $3, $4, $5, $6, $7, 'sending', $8, $9, $10, $11, $12) on conflict (id) do nothing`,
+        [b.id, b.channel, b.phoneNumber ?? null, b.accountNumber ?? null, name, b.amountGmd, b.note || null, admin,
           ...(b.paidBy ? [b.paidBy, Math.round(b.receivedUsd! * 100), b.senderName, b.paymentRef || null] : [null, null, null, null])],
       );
       ({ rows } = await saved());

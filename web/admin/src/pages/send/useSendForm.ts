@@ -4,10 +4,10 @@ import { toast } from 'sonner';
 import { ask } from '@/components/confirm/confirm';
 import { gmd } from '@/lib/format';
 import { PAID_BY, STATUS, WALLETS } from '@/lib/words';
-import { dalasiFor, phoneOf, sendPayout, type Form } from './payout';
+import { accountOf, dalasiFor, phoneOf, sendPayout, type Form } from './payout';
 import type { Pricing } from '@/lib/types';
 
-const EMPTY: Form = { paidBy: '', dollars: '', sender: '', proof: '', channel: 'wave', phone: '', amount: '', name: '', note: '', fromDollars: false };
+const EMPTY: Form = { paidBy: '', dollars: '', sender: '', proof: '', channel: 'wave', phone: '', account: '', amount: '', name: '', note: '', fromDollars: false };
 
 export function useSendForm(price: Pricing, onSent: () => void) {
   const [f, setForm] = useState(EMPTY);
@@ -30,7 +30,7 @@ export function useSendForm(price: Pricing, onSent: () => void) {
   });
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    const who = `${WALLETS[f.channel]} · ${phoneOf(f.phone)}${f.name ? ` · ${f.name}` : ''}. `;
+    const who = `${WALLETS[f.channel]} · ${f.channel === 'bank' ? accountOf(f.account) : phoneOf(f.phone)}${f.name ? ` · ${f.name}` : ''}. `;
     const paid = f.paidBy ? `${f.sender} paid you $${Number(f.dollars).toFixed(2)} (${PAID_BY[f.paidBy]}). ` : '';
     if (await ask(`Send ${gmd(f.amount)}?`, `${who}${paid}This moves real money.`, { yes: `Send ${gmd(f.amount)}` })) send.mutate(f);
   };

@@ -18,6 +18,18 @@ describe.skipIf(!url)("payouts made by hand", () => {
     await request(now.api).post("/admin/api/payouts").set(as("u1")).send(body).expect(403);
   });
 
+  test("a bank payout needs only the account number and goes once", async () => {
+    const body = { id: crypto.randomUUID(), channel: "bank", accountNumber: "001234567890", amountGmd: 700 };
+    const post = (b: object) => request(now.api).post("/admin/api/payouts").set(boss).send(b);
+    expect((await post({ ...body, accountNumber: "12ab" })).body.error).toBe("Enter a valid account number.");
+    expect((await post(body).expect(200)).body).toMatchObject({ status: "succeeded", account_number: "001234567890", phone_number: null });
+    await post(body).expect(200);
+    await post({ ...body, accountNumber: "999999999999" }).expect(400);
+    expect(now.payout.send).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(now.payout.send).mock.calls[0][0]).toMatchObject({ channel: "bank", accountNumber: "001234567890", receiveGmd: 700 });
+    expect(told).toEqual(["Payout by hand from boss@example.com\nD 700 to bank ...890\nWaychit says: succeeded"]);
+  });
+
   test("a Zelle payment is written down and pays out once", async () => {
     const zelle = { channel: "wave", phoneNumber: "+220877001234", amountGmd: 3400, paidBy: "zelle", receivedUsd: "50", senderName: "Awa Jallow", paymentRef: "BACabc123" };
     const post = (b: object) => request(now.api).post("/admin/api/payouts").set(boss).send({ id: crypto.randomUUID(), ...b });

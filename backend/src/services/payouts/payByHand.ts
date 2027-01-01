@@ -5,7 +5,7 @@ import type { Transfer } from "../../repositories/transfers.ts";
 // Sends one payout an admin made by hand, and says how it ended.
 export async function payByHand(waychit: PayoutClient, p: AdminPayout) {
   try {
-    const made = await waychit.send({ id: p.id, channel: p.channel, phoneNumber: p.phone_number, recipientName: p.recipient_name, receiveGmd: Number(p.amount_gmd), accountNumber: null, bankName: null } as Transfer);
+    const made = await waychit.send({ id: p.id, channel: p.channel, phoneNumber: p.phone_number, recipientName: p.recipient_name, receiveGmd: Number(p.amount_gmd), accountNumber: p.account_number, bankName: null } as Transfer);
     return { status: made.status, payoutId: made.id, error: null };
   } catch (e) {
     if (!(e instanceof PayoutError)) throw e;

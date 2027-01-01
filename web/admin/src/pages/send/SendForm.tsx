@@ -24,7 +24,9 @@ export function SendForm({ price, onSent }: { price: Pricing; onSent: () => void
             <SelectField id="p-paid" label="How were you paid?" className="md:col-span-2" options={HOW} value={f.paidBy} onPick={(v) => set('paidBy', v)} />
             {f.paidBy && <PaidFields f={f} bind={bind} />}
             <WalletPicker value={f.channel} onPick={(v) => set('channel', v)} />
-            <TextField id="p-phone" label="Phone number" inputMode="numeric" required placeholder="83 or 87 and 7 more digits" maxLength={13} {...bind('phone')} />
+            {f.channel === 'bank'
+              ? <TextField id="p-account" label="Account number" inputMode="numeric" required maxLength={24} autoComplete="off" {...bind('account')} />
+              : <TextField id="p-phone" label="Phone number" inputMode="numeric" required placeholder="83 or 87 and 7 more digits" maxLength={13} {...bind('phone')} />}
             <TextField id="p-amount" label="Amount in dalasi" type="number" min="1" step="1" required inputMode="numeric" {...bind('amount')}
               note={f.fromDollars ? `At D ${price.rate} for $1, after our fee and Waychit's cost. You can change it.` : ''} />
             <TextField id="p-name" label="Name of who receives it (optional)" maxLength={100} {...bind('name')} />

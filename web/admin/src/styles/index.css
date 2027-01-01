@@ -48,6 +48,8 @@
 .ico svg * { transition: fill .3s; }
 .ico .go { transform-box: view-box; transform-origin: 16px 16px; }
 .ico.on { --a: #3d5200; --b: #6f9400; --c: #f6ffd0; }
+.ico.sm svg { width: 20px; height: 20px; }
+[data-state=on] > .ico { --a: #dcf07a; --b: #b9d45a; --c: #5b607a; }
 .ico.on .go { animation: hop .45s cubic-bezier(.2,0,0,1); }
 .ico.on.send .go { animation: fly .55s cubic-bezier(.2,0,0,1); }
 .ico.on.rates .go { animation: flip .55s cubic-bezier(.3,1.1,.5,1); }

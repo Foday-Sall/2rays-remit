@@ -15,7 +15,7 @@ export function Activity() {
     <Loading queries={[list]}>
       {(rows) => (
         <>
-          {rows.length ? <Card className="py-2 md:py-3"><CardContent className="px-3 md:px-4"><ItemList>{rows.map((a) => <ActivityRow key={a.id} a={a} />)}</ItemList></CardContent></Card> : <EmptyCard text="Nothing yet" />}
+          {rows.length ? <Card className="py-2 md:py-3"><CardContent className="px-3 md:px-4"><ItemList>{rows.map((a) => <ActivityRow key={a.id} a={a} />)}</ItemList></CardContent></Card> : <EmptyCard icon="activity" text="Nothing yet" />}
           <Pager cursor={cursor} rows={rows} id={(a) => String(a.id)} />
         </>
       )}

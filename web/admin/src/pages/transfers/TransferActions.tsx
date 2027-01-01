@@ -1,3 +1,4 @@
+import { LineIcon } from '@/components/LineIcon';
 import { ask, askText } from '@/components/confirm/confirm';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
@@ -22,9 +23,9 @@ export function TransferActions({ t, to }: { t: Transfer; to: string }) {
   };
   return (
     <>
-      <Button disabled={action.isPending} onClick={send}>{action.isPending && <Spinner />}Send with Waychit</Button>
-      <Button variant="secondary" disabled={action.isPending} onClick={byHand}>I sent it myself</Button>
-      <Button variant="secondary" className="text-destructive" disabled={action.isPending} onClick={refund}>Refund</Button>
+      <Button disabled={action.isPending} onClick={send}>{action.isPending ? <Spinner /> : <LineIcon name="plane" />}Send with Waychit</Button>
+      <Button variant="secondary" disabled={action.isPending} onClick={byHand}><LineIcon name="check" />I sent it myself</Button>
+      <Button variant="secondary" className="text-destructive" disabled={action.isPending} onClick={refund}><LineIcon name="back" />Refund</Button>
     </>
   );
 }

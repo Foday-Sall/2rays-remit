@@ -1,11 +1,11 @@
 import { whole } from './format';
-import type { IconName } from '@/components/LineIcon';
+import type { IconName } from '@/components/Icon';
 
 // How the log of admin changes is worded.
 export const DONE: Record<string, [string, IconName?]> = {
-  limits: ['Limits changed', 'limit'], block: ['Stopped from sending', 'stop'], unblock: ['Allowed to send again', 'check'],
-  'id-approve': ['ID approved', 'check'], 'id-reject': ['ID rejected', 'stop'], 'view-id': ['ID photo opened'], rates: ['Rates or limits changed'],
-  send: ['Transfer sent again'], 'sent-by-hand': ['Transfer marked as sent by hand'], refund: ['Transfer refunded'], payout: ['Money sent by hand'],
+  limits: ['Limits changed', 'gauge'], block: ['Stopped from sending', 'stop'], unblock: ['Allowed to send again', 'done'],
+  'id-approve': ['ID approved', 'done'], 'id-reject': ['ID rejected', 'stop'], 'view-id': ['ID photo opened', 'ids'], rates: ['Rates or limits changed', 'rates'],
+  send: ['Transfer sent again', 'send'], 'sent-by-hand': ['Transfer marked as sent by hand', 'done'], refund: ['Transfer refunded', 'refund'], payout: ['Money sent by hand', 'send'],
 };
 export const ON_TRANSFER = ['send', 'sent-by-hand', 'refund'];
 export function noteOf({ action, detail }: { action: string; detail: string }) {

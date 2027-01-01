@@ -16,11 +16,11 @@ export function Customers({ route }: PageProps) {
   const s = useQuery(summary()).data;
   return (
     <>
-      <Chips label="Which customers" choices={[['', 'All', s?.customers], ['ids', 'ID to review', s?.ids], ['limits', 'Own limits', s?.own_limits], ['stopped', 'Stopped', s?.stopped]]} value={only} onPick={(v) => { setOnly(v); cursor.reset(); }} />
+      <Chips label="Which customers" choices={[['', 'All', s?.customers, 'customers'], ['ids', 'ID to review', s?.ids, 'ids'], ['limits', 'Own limits', s?.own_limits, 'gauge'], ['stopped', 'Stopped', s?.stopped, 'stop']]} value={only} onPick={(v) => { setOnly(v); cursor.reset(); }} />
       <Loading queries={[list, all]}>
         {(rows, price) => (
           <>
-            {rows.length ? <CustomerTable rows={rows} price={price} /> : <EmptyCard text="No customers found" />}
+            {rows.length ? <CustomerTable rows={rows} price={price} /> : <EmptyCard icon="customers" text="No customers found" />}
             <Pager cursor={cursor} rows={rows} id={(c) => c.id} />
           </>
         )}

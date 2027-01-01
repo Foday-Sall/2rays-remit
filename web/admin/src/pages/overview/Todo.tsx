@@ -1,6 +1,6 @@
 import { ChevronRight } from 'lucide-react';
 import { ItemList } from '@/components/ItemList';
-import { NavIcon } from '@/components/NavIcon';
+import { Icon } from '@/components/Icon';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Item, ItemActions, ItemContent, ItemMedia, ItemTitle } from '@/components/ui/item';
 import { go } from '@/hooks/useRoute';
@@ -19,7 +19,7 @@ export function Todo({ counts }: { counts: Summary }) {
             {waiting.map(([n, what, todo, view, filter]) => (
               <Item key={view} asChild size="sm" className="w-full flex-nowrap gap-3 px-2 text-left hover:bg-white/25">
                 <button type="button" onClick={() => go(view, '', '', filter)}>
-                  <ItemMedia><NavIcon name={view} on /></ItemMedia>
+                  <ItemMedia><Icon name={view} on /></ItemMedia>
                   <ItemContent><ItemTitle>{n} {what}{n === 1 ? '' : 's'} {todo}</ItemTitle></ItemContent>
                   <ItemActions><ChevronRight className="size-5 opacity-50" /></ItemActions>
                 </button>

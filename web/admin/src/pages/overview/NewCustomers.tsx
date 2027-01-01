@@ -6,7 +6,7 @@ import { dayBars } from './bars';
 
 export const NewCustomers = ({ days }: { days: Day[] }) => (
   <Card>
-    <SectionHeader title="New customers" note="Sign-ups, last 14 days" />
+    <SectionHeader icon="join" title="New customers" note="Sign-ups, last 14 days" />
     <CardContent><Graph height={250} {...dayBars(days, 'customers')} /></CardContent>
   </Card>
 );

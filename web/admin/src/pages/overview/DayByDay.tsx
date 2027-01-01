@@ -12,8 +12,8 @@ export function DayByDay({ days }: { days: Day[] }) {
   const [graph, setGraph] = useState<Measure>('cents');
   return (
     <Card>
-      <SectionHeader title="Day by day" note={NOTES[graph]}>
-        <Chips onCard label="Graph" choices={[['cents', 'Money'], ['transfers', 'Transfers'], ['customers', 'Customers']]} value={graph} onPick={(v) => setGraph(v as Measure)} />
+      <SectionHeader icon="overview" title="Day by day" note={NOTES[graph]}>
+        <Chips onCard label="Graph" choices={[['cents', 'Money', undefined, 'cash'], ['transfers', 'Transfers', undefined, 'transfers'], ['customers', 'Customers', undefined, 'customers']]} value={graph} onPick={(v) => setGraph(v as Measure)} />
       </SectionHeader>
       <CardContent><Graph {...dayBars(days, graph)} /></CardContent>
     </Card>

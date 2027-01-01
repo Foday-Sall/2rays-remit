@@ -11,9 +11,9 @@ export function PaidFields({ f, bind }: { f: Form; bind: Bind }) {
   const zelle = f.paidBy === 'zelle';
   return (
     <>
-      <TextField id="p-dollars" label="Dollars you received" type="number" min="1" step="0.01" inputMode="decimal" required {...bind('dollars')} />
-      <TextField id="p-sender" label="Who paid you" maxLength={100} required {...bind('sender')} />
-      <TextField id="p-proof" label={zelle ? 'Zelle confirmation number (in your bank app)' : 'Receipt number (optional)'} className="md:col-span-2" maxLength={80} autoComplete="off" required={zelle} {...bind('proof')} />
+      <TextField icon="rates" id="p-dollars" label="Dollars you received" type="number" min="1" step="0.01" inputMode="decimal" required {...bind('dollars')} />
+      <TextField icon="person" id="p-sender" label="Who paid you" maxLength={100} required {...bind('sender')} />
+      <TextField icon="hash" id="p-proof" label={zelle ? 'Zelle confirmation number (in your bank app)' : 'Receipt number (optional)'} className="md:col-span-2" maxLength={80} autoComplete="off" required={zelle} {...bind('proof')} />
       {zelle && (
         <Alert variant="warning" className="md:col-span-2">
           <ShieldAlert />

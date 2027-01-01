@@ -4,11 +4,12 @@ import { gmd, ref, usd, when } from '@/lib/format';
 import type { Transfer } from '@/lib/types';
 import { WALLETS } from '@/lib/words';
 import { TransferActions } from './TransferActions';
+import { WalletLogo } from '@/components/WalletLogo';
 
 export function TransferCard({ t }: { t: Transfer }) {
   const to = t.account_number || t.phone_number || '';
   return (
-    <RecordCard title={t.recipient_name || to} tags={<StatusBadge status={t.status} />} amount={gmd(t.receive_gmd)} under={`paid ${usd(t.total_cents)}`}
+    <RecordCard icon={<WalletLogo id={t.channel} />} title={t.recipient_name || to} tags={<StatusBadge status={t.status} />} amount={gmd(t.receive_gmd)} under={`paid ${usd(t.total_cents)}`}
       lines={[
         `${t.bank_name || WALLETS[t.channel] || t.channel} · ${to}`,
         `From ${t.sender || 'unknown'} · ${t.email || ''}`,

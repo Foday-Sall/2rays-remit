@@ -16,8 +16,8 @@ export function History({ c }: { c: Customer }) {
   const lines = (part === 'sent' ? sent : part === 'changed' ? changed : [...sent, ...changed]).toSorted((a, b) => Date.parse(b.at) - Date.parse(a.at));
   return (
     <Card>
-      <SectionHeader title="History">
-        <Chips onCard label="History" choices={[['', 'All'], ['sent', 'Transfers'], ['changed', 'Changes']]} value={part} onPick={setPart} />
+      <SectionHeader icon="activity" title="History">
+        <Chips onCard label="History" choices={[['', 'All', undefined, 'overview'], ['sent', 'Transfers', undefined, 'transfers'], ['changed', 'Changes', undefined, 'activity']]} value={part} onPick={setPart} />
       </SectionHeader>
       <CardContent className="px-3 md:px-4">{lines.length ? <ItemList>{lines.slice(0, 50).map((line, i) => <HistoryLine key={`${line.at}-${i}`} line={line} />)}</ItemList> : <Nothing />}</CardContent>
       {sent.length === 50 && <CardFooter className="justify-center"><Button variant="secondary" onClick={() => go('transfers', '', c.email)}>See all transfers</Button></CardFooter>}

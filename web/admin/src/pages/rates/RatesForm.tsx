@@ -12,6 +12,8 @@ import { when } from '@/lib/format';
 import { fees, limits } from './fields';
 import { NumberFields } from './NumberFields';
 import type { Pricing } from '@/lib/types';
+import { IconTile } from '@/components/Icon';
+import { LineIcon } from '@/components/LineIcon';
 
 export function RatesForm({ settings: p }: { settings: Pricing }) {
   const [values, setValues] = useState<Record<string, string>>(() => Object.fromEntries([...fees(p), ...limits(p)].map(([key, , value]) => [key, String(value)])));
@@ -26,12 +28,12 @@ export function RatesForm({ settings: p }: { settings: Pricing }) {
   return (
     <form onSubmit={submit}>
       <Card className="gap-5">
-        <SectionHeader title="Rate and fees" note={`Last changed ${when(p.updatedAt)}`} />
+        <SectionHeader icon="rates" title="Rate and fees" note={`Last changed ${when(p.updatedAt)}`} />
         <CardContent className="grid gap-6">
           <FieldGroup className="grid grid-cols-1 gap-5 md:grid-cols-2"><NumberFields fields={fees(p)} values={values} onChange={set} /></FieldGroup>
           <Separator />
           <FieldSet className="gap-0">
-            <FieldLegend>Limits for every customer</FieldLegend>
+            <FieldLegend className="flex items-center gap-3"><IconTile name="gauge" />Limits for every customer</FieldLegend>
             <FieldDescription className="mb-4">To give one person a different limit, open them in Customers and press Change limits.</FieldDescription>
             <FieldGroup className="grid grid-cols-1 gap-5 md:grid-cols-2"><NumberFields fields={limits(p)} values={values} onChange={set} /></FieldGroup>
           </FieldSet>
@@ -40,7 +42,7 @@ export function RatesForm({ settings: p }: { settings: Pricing }) {
             <FieldLabel htmlFor="r-block">Stop a customer from sending when they dispute a payment</FieldLabel>
           </Field>
         </CardContent>
-        <CardFooter><Button type="submit" disabled={save.isPending}>{save.isPending && <Spinner />}Save</Button></CardFooter>
+        <CardFooter><Button type="submit" disabled={save.isPending}>{save.isPending ? <Spinner /> : <LineIcon name="check" />}Save</Button></CardFooter>
       </Card>
     </form>
   );

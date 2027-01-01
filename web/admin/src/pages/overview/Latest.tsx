@@ -10,7 +10,7 @@ import type { LatestTransfer } from '@/lib/types';
 
 export const Latest = ({ rows }: { rows: LatestTransfer[] }) => (
   <Card>
-    <SectionHeader title="Latest transfers" />
+    <SectionHeader icon="transfers" title="Latest transfers" />
     <CardContent className="px-3 md:px-4">
       {rows.length ? (
         <ItemList>

@@ -16,7 +16,7 @@ export function Limits({ c }: { c: Customer }) {
   const l = c.limits, own = c.max_usd || c.daily_usd || c.monthly_usd;
   return (
     <Card>
-      <SectionHeader title="Limits" note={own ? 'Only for this person' : 'Same as everyone'} />
+      <SectionHeader icon="gauge" title="Limits" note={own ? 'Only for this person' : 'Same as everyone'} />
       <CardContent className="grid gap-5">
         <Limit label="Last 24 hours" used={l.dayCents} most={l.dailyCents} />
         <Limit label="Last 30 days" used={l.monthCents} most={l.monthlyCents} />

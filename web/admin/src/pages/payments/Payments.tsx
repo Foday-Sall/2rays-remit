@@ -7,6 +7,7 @@ import { Balance } from './Balance';
 import { Dispute } from './Dispute';
 import { PaymentList } from './PaymentList';
 import type { PageProps } from '..';
+import { IconTile } from '@/components/Icon';
 
 export function Payments({ route }: PageProps) {
   const money = useQuery(balance()), open = useQuery(disputes());
@@ -16,7 +17,7 @@ export function Payments({ route }: PageProps) {
         <>
           {b.test && <Alert variant="warning"><FlaskConical /><AlertTitle>Stripe is in test mode</AlertTitle><AlertDescription>These are test payments, no real money moved.</AlertDescription></Alert>}
           <Balance balance={b} />
-          {list.length > 0 && <h2 className="mt-3 text-lg font-semibold">Disputes</h2>}
+          {list.length > 0 && <h2 className="mt-3 flex items-center gap-3 text-lg font-semibold"><IconTile name="shield" />Disputes</h2>}
           {list.map((d) => <Dispute key={d.id} d={d} test={b.test} />)}
           <PaymentList start={route.filter} />
         </>

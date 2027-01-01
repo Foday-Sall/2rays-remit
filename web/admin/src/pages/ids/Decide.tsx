@@ -1,3 +1,4 @@
+import { LineIcon } from '@/components/LineIcon';
 import { ask, askText } from '@/components/confirm/confirm';
 import { Button } from '@/components/ui/button';
 import { useAction } from '@/hooks/useAction';
@@ -15,8 +16,8 @@ export function Decide({ k, name }: { k: IdRow; name: string }) {
   };
   return (
     <>
-      {k.status === 'pending' && <Button disabled={action.isPending} onClick={approve}>Approve</Button>}
-      {k.status !== 'rejected' && <Button variant="secondary" className="text-destructive" disabled={action.isPending} onClick={reject}>{k.status === 'approved' ? 'Withdraw approval' : 'Reject'}</Button>}
+      {k.status === 'pending' && <Button disabled={action.isPending} onClick={approve}><LineIcon name="check" />Approve</Button>}
+      {k.status !== 'rejected' && <Button variant="secondary" className="text-destructive" disabled={action.isPending} onClick={reject}><LineIcon name="stop" />{k.status === 'approved' ? 'Withdraw approval' : 'Reject'}</Button>}
     </>
   );
 }

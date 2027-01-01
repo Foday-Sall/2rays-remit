@@ -1,9 +1,6 @@
-// a is the deep shade, b the main one, c the pale one. The "go" part moves when its section is picked.
-const [A, B, C] = ['a', 'b', 'c'].map((s) => `var(--${s})`);
-const rect = (x: number, y: number, w: number, h: number, r: number, fill: string, more = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}" ${more}/>`;
-const disc = (x: number, y: number, r: number, fill: string) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}"/>`;
-const shape = (d: string, fill: string) => `<path d="${d}" fill="${fill}"/>`;
-const go = (body: string) => `<g class="go">${body}</g>`;
+// The side menu's icons.
+import { A, B, C, disc, go, rect, shape } from './iconParts';
+
 export const ICONS = {
   overview: rect(3.5, 3.5, 11.5, 15, 3.5, B) + rect(17, 3.5, 11.5, 9, 3.5, C) + go(rect(17, 14.5, 11.5, 14, 3.5, A)) + rect(3.5, 20.5, 11.5, 8, 3.5, C),
   transfers: go(shape('M5 8h14V4.6c0-1 1.1-1.5 1.9-.9l7.4 6.1c.6.5.6 1.4 0 1.9l-7.4 6.1c-.8.6-1.9.1-1.9-.9V13.5H5a2.75 2.75 0 0 1 0-5.5Z', B))

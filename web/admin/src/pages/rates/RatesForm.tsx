@@ -1,49 +1,44 @@
 import { useState, type FormEvent } from 'react';
 import { ask } from '@/components/confirm/confirm';
+import { LineIcon } from '@/components/LineIcon';
 import { Button } from '@/components/ui/button';
-import { SectionHeader } from '@/components/SectionHeader';
-import { Card, CardContent, CardFooter } from '@/components/ui/card';
-import { Field, FieldDescription, FieldGroup, FieldLabel, FieldLegend, FieldSet } from '@/components/ui/field';
-import { Separator } from '@/components/ui/separator';
+import { Field, FieldLabel } from '@/components/ui/field';
 import { Spinner } from '@/components/ui/spinner';
 import { Switch } from '@/components/ui/switch';
 import { useAction } from '@/hooks/useAction';
 import { when } from '@/lib/format';
-import { fees, limits } from './fields';
-import { NumberFields } from './NumberFields';
 import type { Pricing } from '@/lib/types';
-import { IconTile } from '@/components/Icon';
-import { LineIcon } from '@/components/LineIcon';
+import { ExampleCard } from './ExampleCard';
+import { changed, COSTS, LIMITS, PRICE, SAFETY, startValues } from './fields';
+import { SettingsCard } from './SettingsCard';
 
 export function RatesForm({ settings: p }: { settings: Pricing }) {
-  const [values, setValues] = useState<Record<string, string>>(() => Object.fromEntries([...fees(p), ...limits(p)].map(([key, , value]) => [key, String(value)])));
+  const [values, setValues] = useState(() => startValues(p));
   const [block, setBlock] = useState(p.blockOnDispute);
   const save = useAction();
   const set = (key: string, value: string) => setValues((v) => ({ ...v, [key]: value }));
+  const changes = [...changed(p, values), ...(block === p.blockOnDispute ? [] : [`Stop a customer after a dispute: ${block ? 'on' : 'off'}`])];
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    const summary = `Customers get them at once. $1 = D ${values.rate}, our fee ${values.feePercent}%, up to $${values.maxUsd} a send, $${values.dailyUsd} in 24 hours and $${values.monthlyUsd} in 30 days.`;
-    if (await ask('Change the live settings?', summary, { yes: 'Save' })) save.mutate({ path: '/admin/api/pricing', method: 'PUT', body: { ...values, blockOnDispute: block }, message: 'Saved' });
+    if (await ask('Save these changes?', `${changes.join('. ')}. Customers get them at once.`, { yes: 'Save' })) save.mutate({ path: '/admin/api/pricing', method: 'PUT', body: { ...values, blockOnDispute: block }, message: 'Saved' });
   };
   return (
-    <form onSubmit={submit}>
-      <Card className="gap-5">
-        <SectionHeader icon="rates" title="Rate and fees" note={`Last changed ${when(p.updatedAt)}`} />
-        <CardContent className="grid gap-6">
-          <FieldGroup className="grid grid-cols-1 gap-5 md:grid-cols-2"><NumberFields fields={fees(p)} values={values} onChange={set} /></FieldGroup>
-          <Separator />
-          <FieldSet className="gap-0">
-            <FieldLegend className="flex items-center gap-3"><IconTile name="gauge" />Limits for every customer</FieldLegend>
-            <FieldDescription className="mb-4">To give one person a different limit, open them in Customers and press Change limits.</FieldDescription>
-            <FieldGroup className="grid grid-cols-1 gap-5 md:grid-cols-2"><NumberFields fields={limits(p)} values={values} onChange={set} /></FieldGroup>
-          </FieldSet>
-          <Field orientation="horizontal">
-            <Switch id="r-block" checked={block} onCheckedChange={setBlock} />
-            <FieldLabel htmlFor="r-block">Stop a customer from sending when they dispute a payment</FieldLabel>
-          </Field>
-        </CardContent>
-        <CardFooter><Button type="submit" disabled={save.isPending}>{save.isPending ? <Spinner /> : <LineIcon name="check" />}Save</Button></CardFooter>
-      </Card>
+    <form onSubmit={submit} className="grid gap-3">
+      <ExampleCard values={values} />
+      <SettingsCard group={PRICE} values={values} onChange={set} />
+      <SettingsCard group={COSTS} values={values} onChange={set} wide />
+      <SettingsCard group={LIMITS} values={values} onChange={set} />
+      <SettingsCard group={SAFETY} values={values} onChange={set}>
+        <Field orientation="horizontal">
+          <Switch id="r-block" checked={block} onCheckedChange={setBlock} />
+          <FieldLabel htmlFor="r-block">Stop a customer from sending when they dispute a payment</FieldLabel>
+        </Field>
+      </SettingsCard>
+      <div className="sticky bottom-0 z-10 flex flex-wrap items-center gap-3 rounded-3xl bg-card px-5 py-3.5 shadow-[0_-4px_24px_rgb(20_23_43/0.08)]">
+        <p className="flex-1 text-sm text-muted-foreground">{changes.length ? `${changes.length} ${changes.length === 1 ? 'change' : 'changes'} not saved yet` : `Last changed ${when(p.updatedAt)}`}</p>
+        {!!changes.length && <Button type="button" variant="secondary" onClick={() => { setValues(startValues(p)); setBlock(p.blockOnDispute); }}>Undo</Button>}
+        <Button type="submit" disabled={save.isPending || !changes.length}>{save.isPending ? <Spinner /> : <LineIcon name="check" />}Save</Button>
+      </div>
     </form>
   );
 }

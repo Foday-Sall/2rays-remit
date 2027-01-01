@@ -38,35 +38,6 @@ describe.skipIf(!url)("PIN with a real database", () => {
     await request(app).get("/pin").expect(401);
   });
 
-  test("a PIN from before still works, and its owner can make it longer without signing in again", async () => {
-    const before = await hashPin("4821");
-    await pool.query("insert into user_pins (user_id, salt, pin_hash) values ('binta', $1, $2)", [before.salt, before.hash]);
-    await pool.query(`insert into "session" values ('other', 'binta')`);
-    const longer = async (body: object) => (await request(app).post("/pin/longer").set("x-user", "binta").set("x-old", "1").send(body).expect(200)).body;
-    expect((await request(app).get("/pin").set("x-user", "binta")).body).toEqual({ set: true, digits: 4, approved: expect.any(Boolean) });
-    expect(await check("4821", "binta")).toEqual({ ok: true });
-    await request(app).put("/pin").set("x-user", "binta").send({ pin: "4821" }).expect(400);
-    await request(app).post("/pin/longer").set("x-user", "binta").send({ old: "4821", pin: "5555" }).expect(400);
-    expect(await longer({ old: "1111", pin: "739164" })).toEqual({ ok: false, digits: 4 });
-    expect(await check("4821", "binta")).toEqual({ ok: true });
-    expect(await longer({ old: "4821", pin: "739164" })).toEqual({ ok: true });
-    expect((await request(app).get("/pin").set("x-user", "binta")).body).toEqual({ set: true, digits: 6, approved: expect.any(Boolean) });
-    expect(await check("739164", "binta")).toEqual({ ok: true });
-    expect(await check("4821", "binta")).toEqual({ ok: false });
-    expect(await longer({ old: "4821", pin: "111222" })).toEqual({ ok: false, digits: 6 }); // once only
-    expect(await check("739164", "binta")).toEqual({ ok: true });
-    expect((await pool.query(`select 1 from "session" where "userId" = 'binta'`)).rowCount).toBe(0);
-    expect(mails.at(-1)).toMatchObject({ user: "binta", text: expect.stringContaining("Your secret code was changed") });
-  });
-
-  test("guessing the old PIN through the longer-PIN door locks it the same way", async () => {
-    const before = await hashPin("4821");
-    await pool.query("insert into user_pins (user_id, salt, pin_hash) values ('omar', $1, $2)", [before.salt, before.hash]);
-    const guess = (old: string) => request(app).post("/pin/longer").set("x-user", "omar").send({ old, pin: "739164" });
-    await Promise.all(Array.from({ length: 12 }, (_, i) => guess(String(1000 + i))));
-    expect((await guess("4821")).body.waitSeconds).toBeGreaterThan(0);
-  });
-
   test("an old sign-in can set a first PIN but cannot replace or remove it", async () => {
     await request(app).put("/pin").set("x-user", "isa").set("x-old", "1").send({ pin: "111111" }).expect(204);
     await request(app).put("/pin").set("x-user", "isa").set("x-old", "1").send({ pin: "222222" }).expect(403);
@@ -122,7 +93,7 @@ describe.skipIf(!url)("PIN with a real database", () => {
     for (let i = 0; i < 5; i++) expect(await check("000000")).toEqual({ ok: false });
     expect((await check("123412")).waitSeconds).toBeGreaterThan(0);
     await request(app).delete("/pin").set("x-user", "awa").expect(204);
-    expect((await request(app).get("/pin").set("x-user", "awa")).body).toEqual({ set: false, digits: null, approved: expect.any(Boolean) });
+    expect((await request(app).get("/pin").set("x-user", "awa")).body).toEqual({ set: false, approved: expect.any(Boolean) });
   });
 
   test("a changed PIN signs out the other devices only", async () => {

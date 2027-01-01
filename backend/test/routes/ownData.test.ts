@@ -35,15 +35,14 @@ describe.skipIf(!url)("each customer reaches only their own data", () => {
     const left = async (user: User) => (await ask(user, "get", "/transfers/limits")).body.leftUsd;
     expect(await left("u2") - await left("u1")).toBe(50);
     await ask("u1", "put", "/pin").send({ pin: "482193" }).expect(204);
-    expect((await ask("u2", "get", "/pin")).body).toEqual({ set: false, digits: null, approved: false });
+    expect((await ask("u2", "get", "/pin")).body).toEqual({ set: false, approved: false });
     expect((await ask("u2", "post", "/pin/check").send({ pin: "482193" })).body).toEqual({ ok: false, missing: true });
     expect((await ask("u2", "get", "/devices")).body.devices.map((d: { name: string }) => d.name)).toEqual(["Phone of u2"]);
   });
 
   test("an id sent by the app never decides whose data it is", async () => {
-    expect((await ask("u2", "post", "/pin/longer").send({ old: "4821", pin: "739164", userId: "u1" })).body).toEqual({ ok: false, missing: true, digits: null });
     await ask("u2", "put", "/pin").send({ pin: "111122", userId: "u1", user_id: "u1" }).expect(204);
-    expect((await ask("u1", "get", "/pin")).body).toEqual({ set: false, digits: null, approved: false });
+    expect((await ask("u1", "get", "/pin")).body).toEqual({ set: false, approved: false });
     expect((await ask("u2", "get", "/transfers?userId=u1&user_id=u1")).body).toEqual([]);
     const { body } = await create("u2", { sendUsd: 50, channel: "wave", phoneNumber: "+220877001234", userId: "u1", user_id: "u1" }).expect(201);
     expect((await pool.query("select user_id from transfers where id = $1", [body.id])).rows[0].user_id).toBe("u2");

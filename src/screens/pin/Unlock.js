@@ -12,7 +12,7 @@ import { colors, fonts } from '../../theme';
 
 export default function Unlock() {
   const nav = useNavigation();
-  const check = usePinCheck({ prompt: 'Unlock 2Rays', onPass: (old) => nav.reset({ index: 0, routes: [old ? { name: 'CreatePin', params: { old } } : { name: 'Main' }] }) });
+  const check = usePinCheck({ prompt: 'Unlock 2Rays', onPass: () => nav.reset({ index: 0, routes: [{ name: 'Main' }] }) });
   const { compact } = useResponsive();
   const { big } = useAppWindow();
   const logo = compact || big ? { width: 112, height: 125 } : { width: 176, height: 196 };

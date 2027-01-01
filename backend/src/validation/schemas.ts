@@ -25,10 +25,7 @@ const adultBy = () => {
 };
 const legalName = typed("Enter your legal name.").min(1, "Enter your legal name.").max(60, "That name is too long.");
 
-// Older apps still send 4 digits.
-export const pinInput = z.object({ pin: z.string().regex(/^\d{6}$/, "PINs now have 6 digits. Update the app to choose yours.") });
-export const pinCheckInput = z.object({ pin: z.string().regex(/^(\d{4}|\d{6})$/, "Enter your PIN.") });
-export const pinLongerInput = pinInput.extend({ old: z.string().regex(/^\d{4}$/, "Enter your 4-digit PIN.") });
+export const pinInput = z.object({ pin: z.string().regex(/^\d{6}$/, "Enter your 6-digit PIN.") });
 
 export const pinCodeInput = z.object({ code: z.string().regex(/^\d{6}$/, "Enter the 6-digit code.") });
 export const pinResetInput = pinCodeInput.extend(pinInput.shape);

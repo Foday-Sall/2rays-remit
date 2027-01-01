@@ -4,14 +4,14 @@ import { makeUserLimiter } from "../middleware/rateLimit.ts";
 import { requireSignIn } from "../middleware/requireSignIn.ts";
 import { codeWait } from "../repositories/codeWait.ts";
 import { countCodeTry, giveTryBack, saveCode, useCode } from "../repositories/pinCodes.ts";
-import { allowSending, clearTries, countTry, maySend, pinDigits, removePin, savePin, secondsLocked } from "../repositories/pins.ts";
+import { allowSending, clearTries, countTry, maySend, hasPin, removePin, savePin, secondsLocked } from "../repositories/pins.ts";
 import { addSignIn } from "../repositories/signIns.ts";
 import { signOutOthers, verifiedEmail } from "../repositories/users.ts";
 import { allowCode } from "../services/security/codeLimit.ts";
 import { pinCodeMessage, securityMessages } from "../services/messages/emails.ts";
 import { hashCode, hashPin, isCode, matchPin, newCode } from "../services/security/pinHash.ts";
 import { parseBody } from "../validation/parseBody.ts";
-import { pinCheckInput, pinCodeInput, pinInput, pinLongerInput, pinResetInput } from "../validation/schemas.ts";
+import { pinCodeInput, pinInput, pinResetInput } from "../validation/schemas.ts";
 
 // Changing a PIN needs a sign-in from the last few minutes, so a stolen session cannot set its own.
 const SIGN_IN_AGAIN = "For your security, log out and sign in again to change your PIN.";
@@ -49,34 +49,20 @@ export const pinRoutes = ({ pool, getUser, limiter: makeLimiter = makeUserLimite
   return Router()
     .use("/pin", requireSignIn({ getUser }))
     .get("/pin", async (_req, res) => {
-      const digits = await pinDigits(pool, res.locals.userId);
-      res.json({ set: !!digits, digits, approved: await maySend(pool, res.locals.userId, res.locals.sessionId) });
+      res.json({ set: await hasPin(pool, res.locals.userId), approved: await maySend(pool, res.locals.userId, res.locals.sessionId) });
     })
     .put("/pin", limiter, async (req, res) => {
       const { pin } = parseBody(pinInput, req.body ?? {});
       const userId = res.locals.userId;
-      const had = await pinDigits(pool, userId);
+      const had = await hasPin(pool, userId);
       if (!(await savePin(pool, userId, await hashPin(pin), res.locals.freshSignIn))) return void res.status(403).json({ error: SIGN_IN_AGAIN });
       if (had) await changed(userId, res.locals.sessionId);
       if (res.locals.freshSignIn) await allowSending(pool, userId, res.locals.sessionId);
       res.status(204).end();
     })
     .post("/pin/check", limiter, async (req, res) => {
-      const { pin } = parseBody(pinCheckInput, req.body ?? {});
+      const { pin } = parseBody(pinInput, req.body ?? {});
       res.json(await rightPin(req, res.locals.userId, pin, res.locals.sessionId));
-    })
-    // From 4 digits to 6. The old PIN stands in for a fresh sign-in, and only for a PIN that still has 4.
-    .post("/pin/longer", limiter, async (req, res) => {
-      const { old, pin } = parseBody(pinLongerInput, req.body ?? {});
-      const userId = res.locals.userId;
-      const digits = await pinDigits(pool, userId);
-      if (digits === 6) return void res.json({ ok: false, digits });
-      const result = await rightPin(req, userId, old, res.locals.sessionId);
-      if (!result.ok) return void res.json({ ...result, digits });
-      await savePin(pool, userId, await hashPin(pin), true);
-      await allowSending(pool, userId, res.locals.sessionId);
-      await changed(userId, res.locals.sessionId);
-      res.json({ ok: true });
     })
     .post("/pin/code", limiter, async (_req, res) => {
       const userId = res.locals.userId;
@@ -110,7 +96,7 @@ export const pinRoutes = ({ pool, getUser, limiter: makeLimiter = makeUserLimite
     })
     .delete("/pin", async (_req, res) => {
       const userId = res.locals.userId;
-      if (!res.locals.freshSignIn && (await pinDigits(pool, userId))) return void res.status(403).json({ error: SIGN_IN_AGAIN });
+      if (!res.locals.freshSignIn && (await hasPin(pool, userId))) return void res.status(403).json({ error: SIGN_IN_AGAIN });
       if (await removePin(pool, userId)) notify(userId, securityMessages.pinReset());
       res.status(204).end();
     });

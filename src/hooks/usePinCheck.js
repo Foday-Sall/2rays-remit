@@ -1,20 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
 import { useStore } from '../store';
-import { pinDigits, verifyPin } from '../services/pin/pinVault';
+import { verifyPin } from '../services/pin/pinVault';
 import { canUseFingerprint, askFingerprint } from '../services/pin/fingerprint';
 import { failure as hapticFailure } from '../utils/haptics';
 import { PIN_DIGITS } from '../utils/pinLength';
 
-const ASK_AGAIN_MS = 3000;
 
-// onPass gets the PIN when it still has 4 digits, so a longer one can be chosen.
 export default function usePinCheck({ prompt, onPass }) {
   const { state, dispatch } = useStore();
   const [pin, setPin] = useState('');
   const [error, setError] = useState(false);
   const [note, setNote] = useState('');
   const [now, setNow] = useState(Date.now());
-  const [digits, setDigits] = useState(state.pin ? String(state.pin).length : null); // null until known
   const [hasFingerprint, setHasFingerprint] = useState(false);
   const alive = useRef(true); // a late answer must not pay after the person cancelled
   const passed = useRef(false);
@@ -26,23 +23,11 @@ export default function usePinCheck({ prompt, onPass }) {
     return () => { alive.current = false; };
   }, []);
 
-  useEffect(() => {
-    if (digits) return undefined;
-    let timer;
-    const ask = () => pinDigits().then((n) => alive.current && setDigits(n), (e) => {
-      if (!alive.current) return;
-      setNote(e.message);
-      timer = setTimeout(ask, ASK_AGAIN_MS);
-    });
-    ask();
-    return () => clearTimeout(timer);
-  }, [digits]);
-
-  const pass = (old) => {
+  const pass = () => {
     if (!alive.current || passed.current) return;
     passed.current = true;
     dispatch({ type: 'PIN_OK' });
-    onPass(old);
+    onPass();
   };
 
   const useFingerprint = async () => {
@@ -58,8 +43,7 @@ export default function usePinCheck({ prompt, onPass }) {
   }, [locked]);
 
   useEffect(() => {
-    // An old PIN must be typed once more before it can be replaced.
-    if (locked || digits !== PIN_DIGITS) return undefined;
+    if (locked) return undefined;
     let current = true;
     canUseFingerprint().then((usable) => {
       if (!current || !usable) return;
@@ -68,10 +52,10 @@ export default function usePinCheck({ prompt, onPass }) {
     });
     return () => { current = false; };
     // ask once on open or when a lockout ends
-  }, [locked, digits]);
+  }, [locked]);
 
   useEffect(() => {
-    if (!digits || pin.length < digits || locked) return undefined;
+    if (pin.length < PIN_DIGITS || locked) return undefined;
     let current = true;
     (async () => {
       let ok = false;
@@ -85,7 +69,7 @@ export default function usePinCheck({ prompt, onPass }) {
       }
       if (!ok && state.pin) ok = pin === state.pin; // only if migration to secure storage failed
       if (!current) return;
-      if (ok) return pass(digits < PIN_DIGITS ? pin : undefined);
+      if (ok) return pass();
       dispatch({ type: 'PIN_FAIL' });
       hapticFailure();
       setNow(Date.now());
@@ -93,16 +77,16 @@ export default function usePinCheck({ prompt, onPass }) {
       setTimeout(() => { setPin(''); setError(false); }, 650);
     })();
     return () => { current = false; };
-  }, [pin, locked, digits]);
+  }, [pin, locked]);
 
   const wait = lockedFor >= 60 ? `${Math.ceil(lockedFor / 60)} min` : `${lockedFor}s`;
   return {
-    digits: digits || PIN_DIGITS,
+    digits: PIN_DIGITS,
     filled: pin.length,
     error,
     message: locked ? `Too many tries. Try again in ${wait}` : error ? 'Wrong PIN — try again' : note || ' ',
     keypad: {
-      onDigit: (digit) => { setNote(''); if (!locked) setPin((value) => (value + digit).slice(0, digits || PIN_DIGITS)); },
+      onDigit: (digit) => { setNote(''); if (!locked) setPin((value) => (value + digit).slice(0, PIN_DIGITS)); },
       onBackspace: () => setPin((value) => value.slice(0, -1)),
       onFingerprint: hasFingerprint && !locked ? useFingerprint : undefined,
     },

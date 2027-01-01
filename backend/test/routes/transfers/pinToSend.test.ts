@@ -9,7 +9,7 @@ describe.skipIf(!url)("sending needs the PIN", () => {
 
   test("a signed-in call cannot send until that same sign-in gave the PIN", async () => {
     const pin = await hashPin("481516");
-    await pool.query("update user_pins set salt = $1, pin_hash = $2, digits = 6, ok_session = null, ok_until = null", [pin.salt, pin.hash]);
+    await pool.query("update user_pins set salt = $1, pin_hash = $2, ok_session = null, ok_until = null", [pin.salt, pin.hash]);
     const app = createApp({
       pool, payments, payouts: now.service, requirePhoneVerified: true,
       getUser: async (h) => ({ id: "u1", phoneVerified: true, freshSignIn: false, sessionId: String(h["x-session"]) }),

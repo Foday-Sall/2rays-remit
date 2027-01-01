@@ -13,7 +13,7 @@ const hashWith = async (pin: string, salt: string, key?: string) => (await deriv
 
 export async function hashPin(pin: string) {
   const salt = randomBytes(16).toString("hex");
-  return { salt, hash: await hashWith(pin, salt), digits: pin.length };
+  return { salt, hash: await hashWith(pin, salt) };
 }
 
 // "old" is a PIN saved before it had its own secret. It is saved again once typed right.

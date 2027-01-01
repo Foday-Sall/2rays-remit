@@ -5,7 +5,7 @@ import { useNavigation } from '@react-navigation/native';
 import { useStore } from '../../store';
 import { signInWithGoogle, signInWithApple, resumeSignIn } from '../../services/signin/socialSignIn';
 import { savedProfileName } from '../../services/account/legalProfile';
-import { serverPinDigits } from '../../services/pin/serverPin';
+import { hasServerPin } from '../../services/pin/serverPin';
 
 export default function useSignIn() {
   const nav = useNavigation();
@@ -22,15 +22,15 @@ export default function useSignIn() {
     }
     // Someone who already gave their details on another phone is not asked again.
     let savedName = null;
-    let digits = null;
+    let hasPin = false;
     try {
       savedName = await savedProfileName();
-      if (savedName) digits = await serverPinDigits();
+      if (savedName) hasPin = await hasServerPin();
     } catch (e) {
       return Alert.alert('Sign-in failed', e.message);
     }
     if (savedName) {
-      return nav.navigate(digits ? 'EnterPin' : 'CreatePin', { profile: { name: savedName }, auth, digits });
+      return nav.navigate(hasPin ? 'EnterPin' : 'CreatePin', { profile: { name: savedName }, auth });
     }
     nav.navigate('LegalDetails', { name, auth });
   };

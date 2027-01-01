@@ -77,7 +77,7 @@ export default function useConfirmSend() {
     const secret = await pinState().catch(() => null);
     if (secret?.approved === false) {
       setBusy(false);
-      return nav.navigate('SendPin', { digits: secret.digits });
+      return nav.navigate('SendPin', { noPin: !secret.set });
     }
     const recipient = {
       sendUsd: quote.sendUsd,

@@ -9,6 +9,7 @@ import { overviewRoutes } from "./overview.ts";
 import { paymentRoutes } from "./payments.ts";
 import { payoutRoutes } from "./payouts.ts";
 import { pricingRoutes } from "./pricing.ts";
+import { signoutRoutes } from "./signout.ts";
 import { summaryRoutes } from "./summary.ts";
 import { transferRoutes } from "./transfers.ts";
 
@@ -17,4 +18,4 @@ import { transferRoutes } from "./transfers.ts";
 export const dashboardRoutes = (deps: Deps) =>
   Router().use("/admin/api", requireAdmin(deps),
     summaryRoutes(deps), overviewRoutes(deps), transferRoutes(deps), kycRoutes(deps), customersRoutes(deps), customerRoutes(deps),
-    paymentRoutes(deps), payoutRoutes(deps), pricingRoutes(deps), activityRoutes(deps));
+    paymentRoutes(deps), payoutRoutes(deps), pricingRoutes(deps), activityRoutes(deps), signoutRoutes(deps));

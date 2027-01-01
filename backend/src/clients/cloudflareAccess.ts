@@ -1,7 +1,8 @@
 import { createRemoteJWKSet, jwtVerify, type JWTVerifyGetKey } from "jose";
 
-// The email Cloudflare Access proved, or null when the pass is missing, old or not ours.
-export type AccessCheck = (pass: string) => Promise<string | null>;
+// Who Cloudflare Access proved and when, or null when the pass is missing, old or not ours.
+export type AccessPass = { email: string; issuedAt: number };
+export type AccessCheck = (pass: string) => Promise<AccessPass | null>;
 
 export function cloudflareAccess(team: string, audience: string, keys?: JWTVerifyGetKey): AccessCheck {
   const issuer = `https://${team}`;
@@ -9,7 +10,7 @@ export function cloudflareAccess(team: string, audience: string, keys?: JWTVerif
   return async (pass) => {
     try {
       const { payload } = await jwtVerify(pass, signers, { issuer, audience, algorithms: ["RS256"] });
-      return typeof payload.email === "string" ? payload.email.toLowerCase() : null;
+      return typeof payload.email === "string" ? { email: payload.email.toLowerCase(), issuedAt: payload.iat ?? 0 } : null;
     } catch {
       return null;
     }

@@ -1,4 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
+import { toast } from 'sonner';
+import { ask } from '@/components/confirm/confirm';
 import { ConfirmDialog } from '@/components/confirm/ConfirmDialog';
 import { Toaster } from '@/components/ui/sonner';
 import { api } from '@/lib/api';
@@ -11,7 +13,12 @@ export function App() {
   const { data: signedOut } = useQuery({ queryKey: ['signedOut'], queryFn: () => null, staleTime: Infinity, gcTime: Infinity });
   const error = signedOut || who.error;
   const signOut = async () => {
-    if (who.data?.access) return leaveAccess();
+    if (!await ask('Sign out?', 'Are you sure you want to sign out of 2Rays Admin?', { yes: 'Sign out' })) return;
+    if (who.data?.access) {
+      // The server forgets this login first, so a copied one is useless.
+      try { await api('/admin/api/sign-out', 'POST', {}); } catch { return void toast.error('Could not sign out. Try again.'); }
+      return leaveAccess();
+    }
     await api('/api/auth/sign-out', 'POST', {}).catch(() => {});
     location.reload();
   };

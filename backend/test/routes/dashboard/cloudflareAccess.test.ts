@@ -10,13 +10,14 @@ import express from "express";
 const team = "team.cloudflareaccess.com", aud = "our-dashboard";
 const ours = await generateKeyPair("RS256"), theirs = await generateKeyPair("RS256");
 const pass = (email: string, { key = ours.privateKey, audience = aud, issuer = `https://${team}`, expires = "1h" } = {}) =>
-  new SignJWT({ email }).setProtectedHeader({ alg: "RS256" }).setIssuer(issuer).setAudience(audience).setExpirationTime(expires).sign(key);
+  new SignJWT({ email }).setProtectedHeader({ alg: "RS256" }).setIssuedAt().setIssuer(issuer).setAudience(audience).setExpirationTime(expires).sign(key);
 const access = cloudflareAccess(team, aud, async () => ours.publicKey);
+const pool = { query: async () => ({ rowCount: 0 }) } as unknown as Deps["pool"]; // nobody has signed out
 
 describe("the dashboard behind Cloudflare Access", () => {
   // A Google session for the admin, to show it is no longer enough on its own.
   const getUser: Deps["getUser"] = async () => ({ id: "boss", email: "boss@example.com", emailVerified: true, phoneVerified: true, signedInAt: Date.now() });
-  const app = express().use(requireAdmin({ getUser, access, adminEmails: ["boss@example.com"] }), (_req, res) => void res.json({ admin: res.locals.admin }));
+  const app = express().use(requireAdmin({ getUser, access, pool, adminEmails: ["boss@example.com"] }), (_req, res) => void res.json({ admin: res.locals.admin }));
   const enter = async (value?: string) => (value ? request(app).get("/").set("cf-access-jwt-assertion", value) : request(app).get("/"));
 
   test("lets in the listed email with our own pass", async () => {

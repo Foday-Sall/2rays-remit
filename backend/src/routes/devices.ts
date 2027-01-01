@@ -4,7 +4,7 @@ import { deviceOf } from "../middleware/deviceGate.ts";
 import { makeUserLimiter } from "../middleware/rateLimit.ts";
 import { requireSignIn } from "../middleware/requireSignIn.ts";
 import { securityMessages } from "../services/messages/emails.ts";
-import { approveDevice, listDevices, lockHolder, lockTo, seeDevice, unlock } from "../repositories/devices.ts";
+import { approveDevice, isNewcomer, listDevices, lockHolder, lockTo, seeDevice, unlock } from "../repositories/devices.ts";
 
 const NOT_HERE = "Only the phone this account is locked to can do that.";
 
@@ -41,6 +41,8 @@ export const deviceRoutes = ({ pool, getUser, notify = () => {}, limiter: makeLi
       const holder = await lockHolder(pool, userId);
       if (holder && holder !== id) return void res.status(403).json({ error: NOT_HERE });
       if (req.body?.locked === true) {
+        // Or someone with a stolen sign-in could shut the owner out.
+        if (!holder && !res.locals.freshSignIn && (await isNewcomer(pool, userId, id))) return void res.status(403).json({ error: "For your security, log out and sign in again, then lock your account to this phone." });
         await seeDevice(pool, userId, id, name);
         await lockTo(pool, userId, id);
         if (!holder) notify(userId, securityMessages.accountLocked(name));

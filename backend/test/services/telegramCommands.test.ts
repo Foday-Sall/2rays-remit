@@ -4,7 +4,7 @@ import { handleCommand, parseCommand } from "../../src/services/telegram/command
 function fakePool() {
   const row: Record<string, string> = { rate: "72", profit_pct: "0.01", payout_pct: "0.016", stripe_pct: "0.029", stripe_flat_usd: "0.3", min_usd: "5", max_usd: "1000", updated_at: new Date(0) as never };
   const admins = new Set<string>();
-  const writes: { sql: string; params: unknown[] }[] = [];
+  const writes: { sql: string; params: unknown[] }[] = [], recorded: unknown[][] = [];
   const pool = {
     query: async (sql: string, params: unknown[] = []) => {
       if (sql.includes("telegram_admins")) {
@@ -13,11 +13,12 @@ function fakePool() {
         if (sql.startsWith("select 1")) return { rows: admins.has(String(params[0])) ? [{}] : [] };
         return { rows: [...admins].map((chat_id) => ({ chat_id })) };
       }
+      if (sql.includes("admin_audit")) { recorded.push(params.slice(0, 3)); return { rows: [] }; }
       if (sql.startsWith("update")) { writes.push({ sql, params }); for (const [, col, n] of sql.matchAll(/(\w+) = \$(\d)/g)) row[col] = String(params[Number(n) - 1]); return { rows: [] }; }
       return { rows: [row] };
     },
   };
-  return { pool: pool as never, writes, admins };
+  return { pool: pool as never, writes, admins, recorded };
 }
 const owner = { chatId: "1", ownerChatId: "1", fromName: "foday", text: "" };
 const say = (text: string, chatId = "1") => ({ ...owner, text, chatId });
@@ -42,6 +43,12 @@ describe("rate and fee", () => {
     expect(writes[0].params[0]).toBe(0);
     await handleCommand(pool, say("/fee 1.5"));
     expect(writes[1].params[0] as number).toBeCloseTo(0.015);
+  });
+
+  test("each change is written down for the dashboard, a refused one is not", async () => {
+    const { pool, recorded } = fakePool();
+    for (const text of ["/rate 70", "/rate 720", "/admin add 55", "/admin remove 99", "/status"]) await handleCommand(pool, say(text));
+    expect(recorded).toEqual([["foday on Telegram", "rates", "pricing"], ["foday on Telegram", "telegram-add", "55"]]);
   });
 
   test("values outside the range change nothing", async () => {

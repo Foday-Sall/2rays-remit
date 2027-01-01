@@ -1,4 +1,5 @@
 import type { Pool } from "pg";
+import { record } from "../../repositories/adminAudit.ts";
 import { currentPricing } from "../../repositories/pricing.ts";
 import { setPricing, type PricingField } from "../../repositories/pricingControl.ts";
 import { makeQuote } from "../payments/quote.ts";
@@ -38,6 +39,8 @@ export function parseCommand(text: string) {
   return { name: word.toLowerCase().replace(/@\S+$/, ""), arg: rest.join(" ") };
 }
 
+const author = (msg: Incoming) => `${msg.fromName} on Telegram`;
+
 async function statusText(pool: Pool) {
   const p = await currentPricing(pool);
   const percent = (fraction: number) => `${(fraction * 100).toFixed(2)}%`;
@@ -58,11 +61,14 @@ async function adminCommand(pool: Pool, msg: Incoming, arg: string) {
   const [action, id = ""] = arg.split(/\s+/);
   if (action === "add" && /^-?\d+$/.test(id)) {
     await addTelegramAdmin(pool, id, msg.fromName);
+    await record(pool, author(msg), "telegram-add", id, `Chat ${id}`);
     return `Added chat ${id}. It can now change the rate and fee.`;
   }
   if (action === "remove" && /^-?\d+$/.test(id)) {
     if (id === msg.ownerChatId) return "The owner can't be removed.";
-    return (await removeTelegramAdmin(pool, id)) ? `Removed chat ${id}.` : `Chat ${id} was not an admin.`;
+    if (!(await removeTelegramAdmin(pool, id))) return `Chat ${id} was not an admin.`;
+    await record(pool, author(msg), "telegram-remove", id, `Chat ${id}`);
+    return `Removed chat ${id}.`;
   }
   return "Use /admin add <chat id> or /admin remove <chat id>. Get a chat id from the bot's getUpdates.";
 }
@@ -76,8 +82,10 @@ export async function handleCommand(pool: Pool, msg: Incoming, notify: Notify = 
   if (name === "/unlock") {
     if (msg.chatId !== msg.ownerChatId) return "Only the owner can unlock an account.";
     const unlocked = await unlockByEmail(pool, arg.trim());
-    if (unlocked) notify(unlocked, securityMessages.accountUnlocked());
-    return unlocked ? "Unlocked. Be sure it was really them asking." : "No account has that email. Use /unlock name@example.com";
+    if (!unlocked) return "No account has that email. Use /unlock name@example.com";
+    await record(pool, author(msg), "unlock-device", unlocked);
+    notify(unlocked, securityMessages.accountUnlocked());
+    return "Unlocked. Be sure it was really them asking.";
   }
   const command = Object.hasOwn(commands, name) ? commands[name] : undefined;
   if (!command) return help;
@@ -91,5 +99,6 @@ export async function handleCommand(pool: Pool, msg: Incoming, notify: Notify = 
 
   const values = Object.fromEntries(settings.map((s, i) => [s.field, s.percent ? numbers[i] / 100 : numbers[i]]));
   await setPricing(pool, values, `telegram:${msg.fromName}`.slice(0, 100));
+  await record(pool, author(msg), "rates", "pricing", `${label} is now ${typed.join(" ")}`);
   return `Done. ${label} is now ${typed.join(" ")}.\n\n${await statusText(pool)}`;
 }

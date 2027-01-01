@@ -11,7 +11,7 @@ describe.skipIf(!url)("Device lock with a real database", () => {
   const pool = new pg.Pool({ connectionString: url, options: "-c search_path=device_test" });
   const mails: string[] = [];
   const notify = (user: string, m: { subject: string }) => void mails.push(`${user}: ${m.subject}`);
-  const app = createApp({ pool, notify, getUser: async (h: Record<string, unknown>) => (h["x-user"] ? { id: String(h["x-user"]), freshSignIn: true, sessionId: h["x-session"] } : null) } as never);
+  const app = createApp({ pool, notify, getUser: async (h: Record<string, unknown>) => (h["x-user"] ? { id: String(h["x-user"]), freshSignIn: !h["x-old"], sessionId: h["x-session"] } : null) } as never);
   const phone = "a".repeat(32), thief = "b".repeat(32);
   const as = (r: request.Test, device?: string, user = "awa") => {
     r.set("x-user", user);
@@ -102,6 +102,16 @@ describe.skipIf(!url)("Device lock with a real database", () => {
     expect(mails).toEqual(["ebrima: New sign-in to your account"]);
     await as(request(app).put("/devices/lock"), phone, "ebrima").send({ locked: true }).expect(200);
     await hidden().expect(403);
+  });
+
+  test("a stolen old sign-in cannot lock the owner out from a new phone", async () => {
+    const lockOld = (device: string) => as(request(app).put("/devices/lock"), device, "fanta").set("x-old", "1").send({ locked: true });
+    await pin(phone, "fanta").expect(200);
+    await pool.query("update user_devices set first_seen = now() - interval '9 days' where user_id = 'fanta'");
+    await pin(thief, "fanta").expect(200);
+    expect((await lockOld(thief).expect(403)).body.error).toMatch(/sign in again/);
+    await pin(phone, "fanta").expect(200);
+    expect((await lockOld(phone).expect(200)).body.lockedHere).toBe(true);
   });
 
   test("the lock cannot be switched endlessly, since each change writes an email", async () => {

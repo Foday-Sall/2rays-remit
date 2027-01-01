@@ -85,8 +85,9 @@ export async function createAuth({ pool, background, mail }: AuthDeps) {
       window: 60,
       max: 60,
       customRules: {
-        "/email-otp/send-verification-otp": { window: 60, max: 3 }, "/sign-in/email-otp": { window: 60, max: 10 },
-        "/phone-number/send-otp": { window: 60, max: 3 }, "/phone-number/verify": { window: 60, max: 10 } },
+        // By the hour, or one address could use up the codes of everyone.
+        "/email-otp/send-verification-otp": { window: 3600, max: 30 }, "/sign-in/email-otp": { window: 60, max: 10 },
+        "/phone-number/send-otp": { window: 3600, max: 30 }, "/phone-number/verify": { window: 60, max: 10 } },
     },
   });
 }

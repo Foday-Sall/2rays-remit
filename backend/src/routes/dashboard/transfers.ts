@@ -3,6 +3,7 @@ import type { Deps } from "../../deps.ts";
 import { BadRequest } from "../../errors.ts";
 import { audit } from "../../repositories/adminAudit.ts";
 import { afterMatching, idRange, like, MANY, PAGE, PEOPLE, RECIPIENT, UUID } from "../../repositories/adminSearch.ts";
+import { approve } from "../../repositories/misuse.ts";
 import { findTransfer, isDisputed, type Transfer } from "../../repositories/transfers.ts";
 import { parseBody } from "../../validation/parseBody.ts";
 import { reasonInput, referenceInput } from "../../validation/schemas.ts";
@@ -39,6 +40,7 @@ export function transferRoutes({ pool, payouts }: Deps) {
   router.post("/transfers/:id/send", async (req, res) => {
     const t = await paid(req.params.id);
     await audit(pool, res, "send", t.id);
+    await approve(pool, t.id);
     if (!(await payouts.send(t))) throw new BadRequest("This transfer is being sent right now. Look again in a minute.");
     res.json({ status: (await findTransfer(pool, t.id))!.status });
   });

@@ -64,10 +64,10 @@ export async function setStatus(pool: Pool, id: string, status: string, payoutId
 }
 
 // One payer at a time: an admin cannot pay or refund while Waychit is still paying the same transfer.
-// Disputed money is never sent on. The hold ends by itself after a minute.
+// Disputed money is never sent on. The hold ends by itself after two minutes, longer than Stripe and Waychit can take together.
 export async function holdTransfer(pool: Pool, id: string) {
   const { rowCount } = await pool.query(
-    `update transfers set held_until = now() + interval '1 minute' where id = $1 and status = 'PAID' and (held_until is null or held_until < now()) and not ${DISPUTED}`,
+    `update transfers set held_until = now() + interval '2 minutes' where id = $1 and status = 'PAID' and (held_until is null or held_until < now()) and not ${DISPUTED}`,
     [id],
   );
   return rowCount === 1;
@@ -131,9 +131,9 @@ export async function createTransfer(pool: Pool, t: Pick<Transfer, "id" | "userI
   return rows[0] ? toTransfer(rows[0]) : null;
 }
 
-export async function attachPaymentIntent(pool: Pool, id: string, paymentIntentId: string) {
-  await pool.query("update transfers set stripe_payment_intent_id = $2, updated_at = now() where id = $1", [id, paymentIntentId]);
-}
+// False when the transfer was closed meanwhile.
+export const attachPaymentIntent = async (pool: Pool, id: string, paymentIntentId: string) =>
+  (await pool.query("update transfers set stripe_payment_intent_id = $2, updated_at = now() where id = $1 and status = 'CREATED'", [id, paymentIntentId])).rowCount === 1;
 
 export const closeLost = (pool: Pool, paymentIntentId: string) => pool.query(
   "update transfers set status = 'REFUNDED', updated_at = now() where stripe_payment_intent_id = $1 and status in ('PAID', 'PAYOUT_FAILED') and (held_until is null or held_until < now())",

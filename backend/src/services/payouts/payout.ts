@@ -5,7 +5,8 @@ import { BadRequest } from "../../errors.ts";
 import { PayoutError, type PayoutClient } from "../../clients/waychit.ts";
 import { describe, usd } from "../telegram/send.ts";
 import { followPayouts } from "./followPayouts.ts";
-import { matches, paymentProblem } from "./paymentProblem.ts";
+import { matches } from "./paymentProblem.ts";
+import { whyWait } from "./whyWait.ts";
 import { transferMessage } from "../messages/emails.ts";
 import { logger } from "../system/logger.ts";
 import type { Notify } from "../messages/notify.ts";
@@ -21,9 +22,13 @@ export function payoutService(pool: Pool, payments: Payments, payouts: PayoutCli
   // A notice from Stripe is only a hint. Stripe is asked again with our own key, and the money must match the transfer.
   async function confirmPaid(paymentIntentId: string) {
     const t = await findByPaymentIntent(pool, paymentIntentId);
-    if (t?.status !== "CREATED") return null; // unknown, or a repeated notice
+    if (t && t.status !== "CREATED") return null; // a repeated notice
     const p = await payments.check(paymentIntentId);
     if (p.status !== "succeeded") return null;
+    if (!t) {
+      if (p.transferId) tell(`CHECK THIS: a customer paid ${usd(p.amountCents)} but their transfer is gone. Refund it in Stripe: ${paymentIntentId}`);
+      return null;
+    }
     if (!matches(p, t)) {
       log.error(`Payment for transfer ${t.id} does not match it, nothing was sent`);
       tell(`CHECK THIS: a payment does not match its transfer. Nothing was sent.\n${describe(t)}`);
@@ -54,15 +59,8 @@ export function payoutService(pool: Pool, payments: Payments, payouts: PayoutCli
     else await setStatus(pool, t.id, "PAYOUT_PENDING", t.payoutId ?? undefined);
   }
 
-  // Asked every time, right before the money leaves: a payment can be refunded or disputed while the transfer waits.
   async function stillPaid(t: Transfer) {
-    let problem;
-    try {
-      problem = paymentProblem(await payments.check(t.stripePaymentIntentId!), t);
-    } catch (e) {
-      log.warn({ err: e }, `Stripe could not be asked about ${t.id}, waiting`);
-      problem = { reason: "Stripe could not be asked if this is still paid. Trying again.", refunded: false };
-    }
+    const problem = await whyWait(pool, payments, log, t);
     if (!problem) return true;
     if (problem.refunded) await settleRefused(t, problem.reason);
     else if (await noteWaiting(pool, t.id, problem.reason)) tell(`Not sent: ${problem.reason}\n${describe(t)}`);

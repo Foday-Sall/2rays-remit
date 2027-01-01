@@ -1,6 +1,7 @@
 import type { Pool } from "pg";
 import { BadRequest } from "../errors.ts";
 import { limitsOf, OPEN, overLimit } from "./limits.ts";
+import { misuse } from "./misuse.ts";
 import { samePerson } from "./person.ts";
 import { setStatus, type Transfer } from "./transfers.ts";
 
@@ -11,14 +12,14 @@ async function tryReserve(pool: Pool, t: Transfer): Promise<{ id: string; stripe
   try {
     await db.query("begin");
     await db.query(`select 1 from user_profiles where user_id = ${samePerson("$1")} order by user_id for update`, [t.userId]);
-    const over = overLimit(await limitsOf(db, t.userId), t.sendCents);
+    const over = (await misuse(db, t.userId)) ?? overLimit(await limitsOf(db, t.userId), t.sendCents);
     if (over) throw new BadRequest(over);
     let inTheWay = [];
     if (overLimit(await limitsOf(db, t.userId, t.id), t.sendCents)) {
       inTheWay = (await db.query(`select id, stripe_payment_intent_id from transfers where user_id = $1 and id <> $2 and ${OPEN}`, [t.userId, t.id])).rows;
     } else {
       // The account may have been closed a moment ago, and a card must never be charged for a transfer that is gone.
-      const { rowCount } = await db.query("update transfers set paying_since = now() where id = $1 and status = 'CREATED'", [t.id]);
+      const { rowCount } = await db.query("update transfers set paying_since = now(), card_tries = card_tries + 1 where id = $1 and status = 'CREATED'", [t.id]);
       if (!rowCount) throw new BadRequest("This transfer is closed. Start again.");
     }
     await db.query("commit");

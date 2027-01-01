@@ -7,6 +7,7 @@ import { requireSignIn } from "../middleware/requireSignIn.ts";
 import { requireVerified } from "../middleware/requireVerified.ts";
 import { currentPricing } from "../repositories/pricing.ts";
 import { leftCents, limitsOf, overLimit } from "../repositories/limits.ts";
+import { misuse } from "../repositories/misuse.ts";
 import { reserve } from "../repositories/reservePayment.ts";
 import { attachPaymentIntent, createTransfer, findByClientKey, findTransfer, listTransfers, publicTransfer } from "../repositories/transfers.ts";
 import { makeQuote } from "../services/payments/quote.ts";
@@ -43,9 +44,9 @@ export const transferRoutes = (deps: Deps) => {
       if (!rowCount) return void res.status(403).json({ error: "Add your legal name and date of birth first." });
       const b = parseBody(transferInput, req.body ?? {});
       const bank = checkRecipient(b);
-      const [pricing, limits] = await Promise.all([currentPricing(pool), limitsOf(pool, userId)]);
+      const [pricing, limits, refused] = await Promise.all([currentPricing(pool), limitsOf(pool, userId), misuse(pool, userId)]);
       const quote = makeQuote(b.sendUsd, { ...pricing, maxUsd: limits.maxCents / 100 });
-      const over = overLimit(limits, quote.sendCents);
+      const over = refused ?? overLimit(limits, quote.sendCents);
       if (over) throw new BadRequest(over);
       const id = randomUUID();
       const made = await createTransfer(pool, {
@@ -66,7 +67,10 @@ export const transferRoutes = (deps: Deps) => {
       const { paymentMethodId } = parseBody(paymentMethodInput, req.body ?? {});
       await reserve(pool, t, payments.closeUnpaid);
       const intent = await payments.createPaymentIntent(t, paymentMethodId);
-      await attachPaymentIntent(pool, t.id, intent.id);
+      if (!(await attachPaymentIntent(pool, t.id, intent.id))) {
+        await payments.closeUnpaid(intent.id);
+        throw new BadRequest("This transfer is closed. Start again.");
+      }
       res.json({ clientSecret: intent.clientSecret });
     })
     .get("/transfers", async (_req, res) => void res.json(await listTransfers(pool, res.locals.userId)))

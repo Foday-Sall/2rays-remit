@@ -4,7 +4,7 @@ import type { Transfer } from "../repositories/transfers.ts";
 import { logger } from "../services/system/logger.ts";
 
 // feeCents is null until Stripe has worked it out.
-export type PaymentCheck = { status: string; amountCents: number; currency: string; transferId?: string; feeCents: number | null; live: boolean; refundedCents: number; disputed: boolean };
+export type PaymentCheck = { status: string; amountCents: number; currency: string; transferId?: string; feeCents: number | null; live: boolean; refundedCents: number; disputed: boolean; risky?: boolean };
 type WebhookEvent = { type: string; paymentIntentId?: string; disputeId?: string };
 export type Dispute = { id: string; paymentIntentId: string | null; amountCents: number; currency: string; reason: string; status: string; dueBy: string | null; createdAt: string };
 
@@ -81,14 +81,14 @@ export function stripePayments(secretKey: string, webhookSecret: string): Paymen
       // Stripe keeps "disputed" on a payment even after the dispute is won, so the dispute itself is read.
       const disputes = charge?.disputed ? (await stripe.disputes.list({ payment_intent: p.id, limit: 10 }, QUICK)).data : [];
       return { status: p.status, amountCents: p.amount_received, currency: p.currency, transferId: p.metadata.transferId, feeCents: settled?.fee ?? null, live: p.livemode,
-        refundedCents: charge?.amount_refunded ?? 0, disputed: disputes.some((d) => !["won", "warning_closed"].includes(d.status)) };
+        risky: ["elevated", "highest"].includes(charge?.outcome?.risk_level ?? ""), refundedCents: charge?.amount_refunded ?? 0, disputed: disputes.some((d) => !["won", "warning_closed"].includes(d.status)) };
     },
     async closeUnpaid(paymentIntentId) {
       try {
-        return (await stripe.paymentIntents.cancel(paymentIntentId)).status;
+        return (await stripe.paymentIntents.cancel(paymentIntentId, {}, QUICK)).status;
       } catch (e: any) {
         if (e?.code !== "payment_intent_unexpected_state") throw e;
-        return (await stripe.paymentIntents.retrieve(paymentIntentId)).status;
+        return (await stripe.paymentIntents.retrieve(paymentIntentId, {}, QUICK)).status;
       }
     },
     async refund(t) {

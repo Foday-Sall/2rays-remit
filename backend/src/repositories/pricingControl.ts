@@ -5,6 +5,7 @@ const columns = {
   stripePercent: "stripe_pct", stripeFlat: "stripe_flat_usd", minUsd: "min_usd", maxUsd: "max_usd",
   dailyUsd: "daily_usd", monthlyUsd: "monthly_usd", maxPayoutGmd: "max_payout_gmd", dailyPayoutGmd: "daily_payout_gmd", blockOnDispute: "block_on_dispute",
   codesPerAddress: "codes_per_address", codesPerHour: "codes_per_hour",
+  refundsPerDay: "refunds_per_day", cardTriesPerDay: "card_tries_per_day", holdRisky: "hold_risky",
 } as const;
 export type PricingField = keyof typeof columns;
 

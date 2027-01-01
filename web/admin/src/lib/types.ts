@@ -52,7 +52,7 @@ export type Payout = {
 
 export type Pricing = {
   rate: number; profitPct: number; payoutPct: number; stripePct: number; stripeFlatUsd: number; minUsd: number; maxUsd: number; dailyUsd: number; monthlyUsd: number;
-  maxPayoutGmd: number; dailyPayoutGmd: number; codesPerAddress: number; codesPerHour: number; blockOnDispute: boolean; updatedAt: string;
+  maxPayoutGmd: number; dailyPayoutGmd: number; codesPerAddress: number; codesPerHour: number; refundsPerDay: number; cardTriesPerDay: number; holdRisky: boolean; blockOnDispute: boolean; updatedAt: string;
 };
 
 export type AuditRow = Change & { id: Num; target: string; name: string | null };

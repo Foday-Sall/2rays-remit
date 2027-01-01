@@ -12,6 +12,7 @@ const SETTINGS: Record<string, string> = {
   minUsd: "Smallest amount", maxUsd: "Largest amount", dailyUsd: "Daily limit", monthlyUsd: "Monthly limit",
   maxPayoutGmd: "Largest payout by hand", dailyPayoutGmd: "Paid by hand in 24 hours", blockOnDispute: "Block on a dispute",
   codesPerAddress: "Codes per email or number", codesPerHour: "Codes in one hour",
+  refundsPerDay: "Refunds per person in a day", cardTriesPerDay: "Cards per person in a day", holdRisky: "Hold risky cards",
 };
 const shown = (key: string, value: unknown) => (key.endsWith("Pct") ? `${+(Number(value) * 100).toFixed(3)}%` : String(value));
 const changesOf = (before: Record<string, unknown>, after: Record<string, unknown>) =>
@@ -28,7 +29,7 @@ export function pricingRoutes({ pool, tell = () => {} }: Deps) {
       rate: b.rate, feePercent: b.feePercent / 100, payoutPercent: b.payoutPercent / 100, stripePercent: b.stripePercent / 100,
       stripeFlat: b.stripeFlat, minUsd: b.minUsd, maxUsd: b.maxUsd,
       dailyUsd: b.dailyUsd, monthlyUsd: b.monthlyUsd, maxPayoutGmd: b.maxPayoutGmd, dailyPayoutGmd: b.dailyPayoutGmd, blockOnDispute: b.blockOnDispute,
-      codesPerAddress: b.codesPerAddress, codesPerHour: b.codesPerHour,
+      codesPerAddress: b.codesPerAddress, codesPerHour: b.codesPerHour, refundsPerDay: b.refundsPerDay, cardTriesPerDay: b.cardTriesPerDay, holdRisky: b.holdRisky,
     };
     const before = await settings();
     await setPricing(pool, values, `admin:${res.locals.admin}`.slice(0, 100));

@@ -27,6 +27,8 @@ export const SAFETY: Group = { title: 'Safety', note: 'Protects your money if so
   { key: 'dailyPayoutGmd', label: 'Send money page: most in 24 hours (dalasi)', note: 'All admins added up', icon: 'clock', read: (p) => p.dailyPayoutGmd },
   { key: 'codesPerAddress', label: 'Login and PIN codes per person in an hour', note: 'Stops someone flooding a customer', icon: 'lock', read: (p) => p.codesPerAddress },
   { key: 'codesPerHour', label: 'Login and PIN codes for everyone in an hour', note: 'Stops a bot using up your emails', icon: 'lock', read: (p) => p.codesPerHour },
+  { key: 'refundsPerDay', label: 'Refunds per person in 24 hours', note: 'Stripe keeps its fee each time you refund', icon: 'refund', read: (p) => p.refundsPerDay },
+  { key: 'cardTriesPerDay', label: 'Failed cards per person in 24 hours', note: 'Stops a thief testing stolen cards', icon: 'payments', read: (p) => p.cardTriesPerDay },
 ] };
 
 const ALL = [PRICE, COSTS, LIMITS, SAFETY].flatMap((g) => g.fields);

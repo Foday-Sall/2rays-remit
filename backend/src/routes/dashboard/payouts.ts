@@ -2,7 +2,7 @@ import { Router } from "express";
 import type { Deps } from "../../deps.ts";
 import { BadRequest } from "../../errors.ts";
 import { audit } from "../../repositories/adminAudit.ts";
-import { finishPayout, listPayouts, savePayout, touchPayout } from "../../repositories/adminPayouts.ts";
+import { claimPayout, finishPayout, listPayouts, savePayout } from "../../repositories/adminPayouts.ts";
 import { currentRules } from "../../repositories/rules.ts";
 import { payByHand } from "../../services/payouts/payByHand.ts";
 import { checkRecipient } from "../../services/payments/recipient.ts";
@@ -31,9 +31,8 @@ export function payoutRoutes({ pool, waychit, tell = () => {} }: Deps) {
     if (p.status === "succeeded") return void res.json(p);
     // A failed one gave its confirmation number back, so another payout may be using it by now.
     if (p.status === "failed" || p.status === "reversed") throw new BadRequest("This payout failed. Start a new one.");
+    if (!(await claimPayout(pool, b.id))) throw new BadRequest("This payout is being sent right now. Look again in a minute.");
     await audit(pool, res, "payout", b.id, `D ${b.amountGmd} ${to}${b.paidBy ? `, ${b.paidBy} $${b.receivedUsd}` : ""}`);
-    // Stamped, so the retry job leaves it alone while it is being sent.
-    await touchPayout(pool, b.id);
     const result = await payByHand(waychit, p);
     const saved = await finishPayout(pool, b.id, result);
     tell(`Payout by hand from ${res.locals.admin}\nD ${b.amountGmd} to ${to}\nWaychit says: ${result.status}`);

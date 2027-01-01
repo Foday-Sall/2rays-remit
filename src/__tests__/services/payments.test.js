@@ -76,3 +76,22 @@ test('an expired transfer is started again at the new price', async () => {
   api.mockResolvedValueOnce({ ok: true, body: { id: 'old', status: 'EXPIRED' } }).mockResolvedValue({ ok: true, body: { id: 't2', status: 'CREATED', totalCents: 5315, receiveGmd: 3600 } });
   expect(await pay()).toMatchObject({ ok: true, transferId: 't2' });
 });
+
+test('when the payment never opened, the next try is a clean new transfer', async () => {
+  let refuse = true;
+  stripe.initPaymentSheet.mockImplementation(async ({ intentConfiguration }) => { stripe.confirmPaymentSheetPayment.mockImplementation(async () => {
+    let answer; await intentConfiguration.confirmHandler({ id: 'pm_1' }, false, (r) => { answer = r; });
+    return answer.error ? { error: { code: 'Failed', declineCode: 'x', message: answer.error.message } } : { error: { code: 'Failed', declineCode: 'x', message: 'declined' } };
+  }); return {}; });
+  api.mockImplementation(async (path, options) => {
+    if (path.endsWith('/payment-intent')) return refuse ? { ok: false, body: { error: 'Payment could not be started. Try again.' } } : { ok: true, body: { clientSecret: 's' } };
+    return { ok: true, body: options?.method === 'POST' ? { id: 't1', status: 'CREATED', totalCents: 5315, receiveGmd: 3600 } : { status: 'CREATED' } };
+  });
+  const started = () => new Set(api.mock.calls.filter(([p]) => p === '/transfers').map(([, o]) => o.headers['Idempotency-Key'])).size;
+  await pay();
+  refuse = false;
+  await pay();
+  expect(started()).toBe(2);
+  await pay(); // the second one opened, so it is continued
+  expect(started()).toBe(2);
+});

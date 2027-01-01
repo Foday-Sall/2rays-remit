@@ -16,9 +16,19 @@ function startTransfer({ sendUsd, channel, phone, accountNumber, bankName, recip
   });
 }
 
+// The server holds a price for 30 minutes.
+const TRY_AGAIN_MS = 25 * 60_000;
+let unfinished = null;
+export const transferDone = () => { unfinished = null; };
+
 export async function createIntent(transferId, paymentMethodId, done) {
   const res = await api(`/transfers/${transferId}/payment-intent`, { method: 'POST', body: { paymentMethodId } });
-  if (res.ok) return done({ clientSecret: res.body.clientSecret });
+  if (res.ok) {
+    if (unfinished) unfinished.opened = true;
+    return done({ clientSecret: res.body.clientSecret });
+  }
+  // Nothing could be charged yet, so the next try may start clean.
+  if (!unfinished?.opened) transferDone();
   done({ error: { code: 'Failed', message: res.body.error || 'Could not reach the payment server.' } });
 }
 
@@ -59,11 +69,6 @@ export async function wasPaidAnyway(transferId) {
   }
   return false;
 }
-
-// The server holds a price for 30 minutes.
-const TRY_AGAIN_MS = 25 * 60_000;
-let unfinished = null;
-export const transferDone = () => { unfinished = null; };
 
 // Trying the same send again continues the same transfer, so a payment that went through unseen is not taken twice.
 async function startOrContinue(recipient, totalUsd) {

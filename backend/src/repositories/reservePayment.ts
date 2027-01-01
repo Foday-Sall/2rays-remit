@@ -17,7 +17,9 @@ async function tryReserve(pool: Pool, t: Transfer): Promise<{ id: string; stripe
     if (overLimit(await limitsOf(db, t.userId, t.id), t.sendCents)) {
       inTheWay = (await db.query(`select id, stripe_payment_intent_id from transfers where user_id = $1 and id <> $2 and ${OPEN}`, [t.userId, t.id])).rows;
     } else {
-      await db.query("update transfers set paying_since = now() where id = $1", [t.id]);
+      // The account may have been closed a moment ago, and a card must never be charged for a transfer that is gone.
+      const { rowCount } = await db.query("update transfers set paying_since = now() where id = $1 and status = 'CREATED'", [t.id]);
+      if (!rowCount) throw new BadRequest("This transfer is closed. Start again.");
     }
     await db.query("commit");
     return inTheWay;

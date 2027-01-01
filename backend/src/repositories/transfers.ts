@@ -54,9 +54,10 @@ const allowedFrom: Record<string, string[]> = {
 };
 
 // Returns false when the transfer had already moved on.
+// A delivered one fails only when that same payout is reversed, never one an admin sent by hand.
 export async function setStatus(pool: Pool, id: string, status: string, payoutId?: string) {
   const { rowCount } = await pool.query(
-    "update transfers set status = $2, payout_id = coalesce($3, payout_id), updated_at = now() where id = $1 and status = any($4)",
+    "update transfers set status = $2, payout_id = coalesce($3, payout_id), updated_at = now() where id = $1 and status = any($4) and ($2 <> 'PAYOUT_FAILED' or status <> 'DELIVERED' or payout_id = $3)",
     [id, status, payoutId ?? null, allowedFrom[status]],
   );
   return rowCount === 1;

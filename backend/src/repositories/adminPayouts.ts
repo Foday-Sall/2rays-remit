@@ -22,8 +22,8 @@ export async function savePayout(pool: Pool, b: z.infer<typeof payoutInput>, adm
     if (!rows[0]) {
       await underDailyTotal(db, b.amountGmd);
       await db.query(
-        `insert into admin_payouts (id, channel, phone_number, account_number, recipient_name, amount_gmd, note, status, created_by, paid_by, received_cents, sender_name, payment_ref)
-         values ($1, $2, $3, $4, $5, $6, $7, 'sending', $8, $9, $10, $11, $12) on conflict (id) do nothing`,
+        `insert into admin_payouts (id, channel, phone_number, account_number, recipient_name, amount_gmd, note, status, created_by, paid_by, received_cents, sender_name, payment_ref, updated_at)
+         values ($1, $2, $3, $4, $5, $6, $7, 'sending', $8, $9, $10, $11, $12, 'epoch') on conflict (id) do nothing`,
         [b.id, b.channel, b.phoneNumber ?? null, b.accountNumber ?? null, name, b.amountGmd, b.note || null, admin,
           ...(b.paidBy ? [b.paidBy, Math.round(b.receivedUsd! * 100), b.senderName, b.paymentRef || null] : [null, null, null, null])],
       );
@@ -51,7 +51,10 @@ async function underDailyTotal(db: PoolClient, amountGmd: number) {
   if (amountGmd > left) throw new BadRequest(`Payouts by hand can total D ${Number(r.limit).toLocaleString("en-US")} in 24 hours. D ${Math.max(0, left).toLocaleString("en-US")} is left.`);
 }
 
-export const touchPayout = (pool: Pool, id: string) => pool.query("update admin_payouts set updated_at = now() where id = $1", [id]);
+// One request sends it, and the time stamp keeps the retry job away meanwhile. False when it is being sent already.
+export const claimPayout = async (pool: Pool, id: string) => (await pool.query(
+  "update admin_payouts set status = 'sending', updated_at = now() where id = $1 and (status <> 'sending' or updated_at < now() - interval '1 minute')", [id],
+)).rowCount === 1;
 
 export async function finishPayout(pool: Pool, id: string, r: { status: string; payoutId: string | null; error: string | null }) {
   const { rows } = await pool.query(

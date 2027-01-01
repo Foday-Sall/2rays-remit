@@ -30,7 +30,7 @@ export type Payments = {
 };
 
 const PAGE = 50;
-// A transfer is held for one minute while it is sent, so Stripe must answer well within that.
+// A transfer is held for one minute while it is paid or sent, so Stripe must answer well within that.
 const QUICK = { timeout: 8_000, maxNetworkRetries: 1 };
 const iso = (seconds: number) => new Date(seconds * 1000).toISOString();
 const idOf = (x: string | { id: string } | null | undefined) => (typeof x === "string" ? x : x?.id ?? null);
@@ -60,10 +60,10 @@ export function stripePayments(secretKey: string, webhookSecret: string): Paymen
       try {
         // Another card changes the same payment instead of making a second one.
         const intent = t.stripePaymentIntentId
-          ? await stripe.paymentIntents.update(t.stripePaymentIntentId, { payment_method: paymentMethodId })
+          ? await stripe.paymentIntents.update(t.stripePaymentIntentId, { payment_method: paymentMethodId }, QUICK)
           : await stripe.paymentIntents.create(
               { amount: t.totalCents, currency: "usd", payment_method: paymentMethodId, allowed_payment_method_types: ["card"], metadata: { transferId: t.id } },
-              { idempotencyKey: `pi-${t.id}` },
+              { idempotencyKey: `pi-${t.id}`, ...QUICK },
             );
         return { id: intent.id, clientSecret: intent.client_secret! };
       } catch (e: any) {

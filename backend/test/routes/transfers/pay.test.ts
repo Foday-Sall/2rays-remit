@@ -1,6 +1,8 @@
 import request from "supertest";
 import { describe, expect, test, vi } from "vitest";
 import { PayoutError } from "../../../src/clients/waychit.ts";
+import { reserve } from "../../../src/repositories/reservePayment.ts";
+import { findTransfer } from "../../../src/repositories/transfers.ts";
 import { customers, url } from "../../helpers/customers.ts";
 
 describe.skipIf(!url)("paying for a transfer", () => {
@@ -104,5 +106,15 @@ describe.skipIf(!url)("paying for a transfer", () => {
     now.payout.send = vi.fn(async () => ({ id: "po_2", status: "succeeded" }));
     await now.service.retryStuck();
     expect(await statusOf(body.id)).toBe("DELIVERED");
+  });
+
+  test("a card is never charged for a transfer that was closed a moment before", async () => {
+    const { body } = await create();
+    const t = (await findTransfer(pool, body.id))!;
+    await pool.query("delete from transfers where id = $1", [body.id]); // the account was closed
+    await expect(reserve(pool, t, async () => "canceled")).rejects.toThrow(/closed/);
+    const other = (await findTransfer(pool, (await create()).body.id))!;
+    await pool.query("update transfers set status = 'EXPIRED' where id = $1", [other.id]);
+    await expect(reserve(pool, other, async () => "canceled")).rejects.toThrow(/closed/);
   });
 });

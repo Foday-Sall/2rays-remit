@@ -68,4 +68,12 @@ describe.skipIf(!url)("payouts made by hand", () => {
     expect((await post(1)).body.error).toBe("Payouts by hand can total D 12,000 in 24 hours. D 0 is left.");
     expect(now.payout.send).toHaveBeenCalledTimes(4);
   });
+
+  test("the same payout pressed many times at once is sent once", async () => {
+    const body = { id: crypto.randomUUID(), channel: "wave", phoneNumber: "+220877001234", amountGmd: 100 };
+    const answers = await Promise.all(Array.from({ length: 8 }, () => request(now.api).post("/admin/api/payouts").set(boss).send(body)));
+    expect(now.payout.send).toHaveBeenCalledTimes(1);
+    expect(answers.filter((r) => r.status === 200).length).toBeGreaterThan(0);
+    expect(answers.every((r) => r.status === 200 || /being sent right now/.test(r.body.error))).toBe(true);
+  });
 });

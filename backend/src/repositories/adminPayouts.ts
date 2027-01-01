@@ -51,9 +51,9 @@ async function underDailyTotal(db: PoolClient, amountGmd: number) {
   if (amountGmd > left) throw new BadRequest(`Payouts by hand can total D ${Number(r.limit).toLocaleString("en-US")} in 24 hours. D ${Math.max(0, left).toLocaleString("en-US")} is left.`);
 }
 
-// One request sends it, and the time stamp keeps the retry job away meanwhile. False when it is being sent already.
+// One request sends it, and the time stamp keeps the retry job away meanwhile. False when it is being sent already, or is over.
 export const claimPayout = async (pool: Pool, id: string) => (await pool.query(
-  "update admin_payouts set status = 'sending', updated_at = now() where id = $1 and (status <> 'sending' or updated_at < now() - interval '1 minute')", [id],
+  "update admin_payouts set status = 'sending', updated_at = now() where id = $1 and status not in ('succeeded', 'failed', 'reversed') and (status <> 'sending' or updated_at < now() - interval '1 minute')", [id],
 )).rowCount === 1;
 
 export async function finishPayout(pool: Pool, id: string, r: { status: string; payoutId: string | null; error: string | null }) {

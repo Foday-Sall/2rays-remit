@@ -1,6 +1,7 @@
 import request from "supertest";
 import { describe, expect, test, vi } from "vitest";
 import { PayoutError } from "../../../src/clients/waychit.ts";
+import { claimPayout } from "../../../src/repositories/adminPayouts.ts";
 import { as, boss, dashboard, url } from "../../helpers/dashboard.ts";
 
 describe.skipIf(!url)("payouts made by hand", () => {
@@ -67,6 +68,16 @@ describe.skipIf(!url)("payouts made by hand", () => {
     await post(2000, id).expect(200);
     expect((await post(1)).body.error).toBe("Payouts by hand can total D 12,000 in 24 hours. D 0 is left.");
     expect(now.payout.send).toHaveBeenCalledTimes(4);
+  });
+
+  test("a payout that is over, or being sent, cannot be taken again", async () => {
+    const id = crypto.randomUUID();
+    await pool.query("insert into admin_payouts (id, channel, phone_number, amount_gmd, status, created_by, updated_at) values ($1, 'wave', '+220877001234', 100, 'sending', 'boss', 'epoch')", [id]);
+    expect([await claimPayout(pool, id), await claimPayout(pool, id)]).toEqual([true, false]);
+    for (const [status, free] of [["succeeded", false], ["failed", false], ["reversed", false], ["unknown", true]] as const) {
+      await pool.query("update admin_payouts set status = $2 where id = $1", [id, status]);
+      expect([status, await claimPayout(pool, id)]).toEqual([status, free]);
+    }
   });
 
   test("the same payout pressed many times at once is sent once", async () => {

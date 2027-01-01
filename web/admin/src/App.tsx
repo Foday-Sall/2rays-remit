@@ -14,7 +14,7 @@ export function App() {
   const { data: signedOut } = useQuery({ queryKey: ['signedOut'], queryFn: () => null, staleTime: Infinity, gcTime: Infinity });
   const error = signedOut || who.error;
   const signOut = async () => {
-    if (!await ask('Sign out?', 'Are you sure you want to sign out of 2Rays Admin?', { yes: 'Sign out' })) return;
+    if (!await ask('Sign out?', 'You will need to sign in again to use 2Rays Admin.', { yes: 'Sign out', no: 'Stay', art: 'leave' })) return;
     if (who.data?.access) {
       // The server forgets this login first, so a copied one is useless.
       try { await api('/admin/api/sign-out', 'POST', {}); } catch { return void toast.error('Could not sign out. Try again.'); }

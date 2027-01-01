@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { AlertDialog, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { connectConfirm, type Answer, type Request } from './confirm';
 import { ConfirmForm } from './ConfirmForm';
+import { LeaveArt } from './LeaveArt';
 
 export function ConfirmDialog() {
   const [request, setRequest] = useState<(Request & { key: number }) | null>(null);
@@ -13,7 +14,8 @@ export function ConfirmDialog() {
     <AlertDialog key={request?.key} open={shown} onOpenChange={(open) => !open && answer(null)}>
       {request && (
         <AlertDialogContent className="max-h-[90dvh] overflow-y-auto rounded-3xl">
-          <AlertDialogHeader>
+          <AlertDialogHeader className={request.art && 'place-items-center! text-center!'}>
+            {request.art === 'leave' && <LeaveArt />}
             <AlertDialogTitle className="text-xl leading-tight tracking-tight">{request.title}</AlertDialogTitle>
             <AlertDialogDescription>{request.message}</AlertDialogDescription>
           </AlertDialogHeader>

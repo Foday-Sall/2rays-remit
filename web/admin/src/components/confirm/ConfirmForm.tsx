@@ -5,7 +5,7 @@ import { TextField } from '@/components/TextField';
 import type { Answer, Request, Typed } from './confirm';
 
 export function ConfirmForm({ request, onAnswer }: { request: Request; onAnswer: (answer: Answer) => void }) {
-  const { yes = 'Confirm', danger, input, fields = [] } = request;
+  const { yes = 'Confirm', no = 'Cancel', danger, input, fields = [] } = request;
   const [text, setText] = useState('');
   const [typed, setTyped] = useState<Typed>(() => Object.fromEntries(fields.map(([key, , value]) => [key, value ?? ''])));
   const set = (key: string, value: string | number) => setTyped((t) => ({ ...t, [key]: value }));
@@ -22,7 +22,7 @@ export function ConfirmForm({ request, onAnswer }: { request: Request; onAnswer:
       ))}
       {input && <TextField id="answer" label={input} required maxLength={200} value={text} onChange={(e) => setText(e.target.value)} />}
       <AlertDialogFooter>
-        <AlertDialogCancel>Cancel</AlertDialogCancel>
+        <AlertDialogCancel>{no}</AlertDialogCancel>
         <Button type="submit" variant={danger ? 'destructive' : 'default'}>{yes}</Button>
       </AlertDialogFooter>
     </form>

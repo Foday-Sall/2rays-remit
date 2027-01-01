@@ -7,8 +7,8 @@ import { round, total } from '@/lib/format';
 import type { Wallet } from '@/lib/types';
 import { WALLETS } from '@/lib/words';
 
-// Each wallet keeps its colour, whatever its rank.
-const COLOURS: Record<string, string> = { wave: '#2a62c9', afrimoney: '#8a4fc0', qmoney: '#d9541e', aps: '#5d8a00', yonna: '#0a8fa3', bank: '#b07d00' };
+// Each wallet's own logo colour. Some are close, so the list under the circle names each one too.
+const COLOURS: Record<string, string> = { wave: '#1dc8ff', afrimoney: '#9f2276', qmoney: '#f18f27', aps: '#d1413e', yonna: '#6b15a8', bank: '#14172b' };
 
 export function Wallets({ wallets }: { wallets: Wallet[] }) {
   const slices = wallets.map((w) => ({ key: w.channel, label: WALLETS[w.channel] || w.channel, value: w.cents, shown: round(w.cents), fill: COLOURS[w.channel] || '#6d788c' }));

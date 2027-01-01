@@ -62,6 +62,7 @@ export const payoutInput = z.object({
   .refine((v) => v.paidBy !== "zelle" || (v.paymentRef ?? "").length >= 4, "Enter the Zelle confirmation number.");
 
 export const referenceInput = z.object({ reference: typed("Enter the receipt number.").min(4, "Enter the receipt number.").max(80) });
+export const endSessionInput = z.object({ sessionId: z.string().min(1).max(100).optional() });
 export const reasonInput = z.object({ reason: typed("Say why.").min(3, "Say why.").max(200) });
 
 // Same ranges as the Telegram commands.

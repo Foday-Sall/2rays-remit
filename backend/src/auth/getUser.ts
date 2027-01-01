@@ -10,7 +10,7 @@ export type GetUser = (headers: IncomingHttpHeaders) => Promise<SignedInUser | n
 export const makeGetUser = (auth: Awaited<ReturnType<typeof createAuth>>): GetUser => {
   const ask = async (headers: IncomingHttpHeaders): Promise<SignedInUser | null> => {
     const found = await auth.api.getSession({ headers: fromNodeHeaders(headers) });
-    if (!found) return null;
+    if (!found || (found.user as { banned?: boolean | null }).banned) return null;
     const { user, session } = found;
     return {
       id: user.id,

@@ -2,6 +2,8 @@
 import { authClient } from '../../../../src/services/signin/authClient';
 
 const PENDING = 'tworays_signin';
+// Read at once, before the app changes the address.
+const banned = new URLSearchParams(window.location.search).get('error') === 'BANNED_USER';
 
 async function leaveFor(provider) {
   const here = `${window.location.origin}${window.location.pathname}`;
@@ -23,6 +25,7 @@ export async function resumeSignIn() {
   const method = window.sessionStorage.getItem(PENDING);
   if (!method) return null;
   window.sessionStorage.removeItem(PENDING);
+  if (banned) return { ok: false, message: 'This account cannot sign in. Write to info@2raysremit.com.' };
   const user = (await authClient.getSession()).data?.user;
   return user ? { ok: true, method, name: user.name, email: user.email, userId: user.id } : { ok: false, message: 'Sign-in was not completed.' };
 }

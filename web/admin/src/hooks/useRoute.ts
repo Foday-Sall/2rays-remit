@@ -1,6 +1,6 @@
 import { useMemo, useSyncExternalStore } from 'react';
 
-export const VIEWS = { overview: 'Dashboard', transfers: 'Transfers', send: 'Send money', customers: 'Customers', ids: 'ID checks', payments: 'Payments', rates: 'Rates and limits', activity: 'Activity', customer: 'Customer' };
+export const VIEWS = { overview: 'Dashboard', transfers: 'Transfers', send: 'Send money', customers: 'Customers', ids: 'ID checks', signins: 'Sign-ins', payments: 'Payments', rates: 'Rates and limits', activity: 'Activity', customer: 'Customer' };
 export type View = keyof typeof VIEWS;
 export type Route = { view: View; id: string; q: string; filter: string };
 

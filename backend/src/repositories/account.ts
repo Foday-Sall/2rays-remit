@@ -32,7 +32,7 @@ export async function closeAccount(pool: Pool, userId: string, closeUnpaid: (pay
       "delete from user_profiles where user_id = $1 and not exists (select 1 from transfers where user_id = $1) and not exists (select 1 from blocked_users where user_id = $1)",
       [userId],
     );
-    for (const table of ["kyc_submissions", "user_pins", "pin_codes", "user_devices", "device_locks", "customer_limits"]) {
+    for (const table of ["kyc_submissions", "user_pins", "pin_codes", "user_devices", "device_locks", "customer_limits", "sign_ins"]) {
       await db.query(`delete from ${table} where user_id = $1`, [userId]);
     }
     await db.query(`delete from "verification" v using "user" u where u.id = $1 and position(u.email in v.identifier) > 0`, [userId]);

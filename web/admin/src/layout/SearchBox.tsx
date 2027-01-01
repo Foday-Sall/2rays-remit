@@ -9,7 +9,7 @@ export function SearchBox({ route }: { route: Route }) {
   const value = typed.for === key ? typed.text : route.q;
   const find = (e: FormEvent) => {
     e.preventDefault();
-    go(['customers', 'customer'].includes(route.view) ? 'customers' : 'transfers', '', value.trim());
+    go(route.view === 'signins' ? 'signins' : ['customers', 'customer'].includes(route.view) ? 'customers' : 'transfers', '', value.trim());
   };
   return (
     <form role="search" onSubmit={find} className="order-9 flex-[1_0_100%] lg:order-none lg:flex-[0_1_310px]">

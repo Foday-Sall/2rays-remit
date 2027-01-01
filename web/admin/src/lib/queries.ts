@@ -1,7 +1,7 @@
 import { QueryCache, QueryClient, queryOptions, type QueryKey, type UseQueryOptions } from '@tanstack/react-query';
 import { api, ApiError } from './api';
 import { minutesBehind } from './format';
-import type { AuditRow, Balance, Customer, CustomerRow, Dispute, IdRow, Me, Overview, PaymentsPage, Payout, Pricing, Summary, Transfer } from './types';
+import type { Account, AccountCounts, AccountRow, AuditRow, Balance, Customer, CustomerRow, Dispute, IdRow, Me, Overview, PaymentsPage, Payout, Pricing, SignIn, Summary, Transfer } from './types';
 
 const signedOut = (e: unknown) => e instanceof ApiError && (e.status === 401 || e.status === 403);
 
@@ -22,6 +22,10 @@ export const transfers = (status = '', q = '', after = '') => get<Transfer[]>(['
 export const customers = (only = '', q = '', after = '') => get<CustomerRow[]>(['customers', only, q, after], `/admin/api/customers?${search({ q, after, only })}`);
 export const customer = (id: string) => get<Customer>(['customer', id], `/admin/api/customers/${encodeURIComponent(id)}?offset=${minutesBehind()}`);
 export const ids = (status = 'pending', after = '') => get<IdRow[]>(['kyc', status, after], `/admin/api/kyc?${search({ status, after })}`);
+export const accounts = (only = '', q = '', after = '') => get<AccountRow[]>(['accounts', only, q, after], `/admin/api/signins?${search({ q, after, only })}`);
+export const accountCounts = () => get<AccountCounts>(['accountCounts'], '/admin/api/signins/counts');
+export const latestSignIns = (after = '') => get<SignIn[]>(['latestSignIns', after], `/admin/api/signins/latest?after=${after}`);
+export const account = (id: string) => get<Account>(['account', id], `/admin/api/signins/people/${encodeURIComponent(id)}`);
 export const balance = () => get<Balance>(['balance'], '/admin/api/payments/balance');
 export const disputes = () => get<Dispute[]>(['disputes'], '/admin/api/payments/disputes');
 export const payments = (filter = '') => ({ queryKey: ['payments', filter], queryFn: ({ pageParam }: { pageParam: string }) => api<PaymentsPage>(`/admin/api/payments?${search({ filter, after: pageParam })}`), initialPageParam: '', getNextPageParam: (page: PaymentsPage) => page.next || undefined });
@@ -37,6 +41,7 @@ export function prefetch(view: string) {
   if (view === 'send') { fetch(payouts()); fetch(pricing()); }
   if (view === 'customers') { fetch(customers()); fetch(pricing()); }
   if (view === 'ids') fetch(ids());
+  if (view === 'signins') { fetch(accounts()); fetch(accountCounts()); }
   if (view === 'payments') { fetch(balance()); fetch(disputes()); void queryClient.prefetchInfiniteQuery(payments()); }
   if (view === 'rates') fetch(pricing());
   if (view === 'activity') fetch(audit());

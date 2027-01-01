@@ -47,7 +47,7 @@ describe.skipIf(!url)("the Worker's database connections", () => {
 describe.skipIf(!url)("clearing old sign-in rows", () => {
   const pool = new pg.Pool({ connectionString: url, options: "-c search_path=clear_test" });
   beforeAll(() => pool.query(`drop schema if exists clear_test cascade; create schema clear_test;
-    create table "rateLimit" (key text, "lastRequest" bigint); create table "session" (id text, "expiresAt" timestamptz); create table "verification" (id text, "expiresAt" timestamptz); create table code_sends (sent_at timestamptz);`));
+    create table "rateLimit" (key text, "lastRequest" bigint); create table "session" (id text, "expiresAt" timestamptz); create table "verification" (id text, "expiresAt" timestamptz); create table code_sends (sent_at timestamptz); create table sign_ins (at timestamptz);`));
   afterAll(() => pool.end());
 
   test("only ended ones go", async () => {

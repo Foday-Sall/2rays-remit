@@ -50,9 +50,11 @@
 .ico.on { --a: #3d5200; --b: #6f9400; --c: #f6ffd0; }
 .ico.on .go { animation: hop .45s cubic-bezier(.2,0,0,1); }
 .ico.on.send .go { animation: fly .55s cubic-bezier(.2,0,0,1); }
+.ico.on.signins .go { animation: unlock .6s cubic-bezier(.2,0,0,1); }
 .ico.on.rates .go { animation: flip .55s cubic-bezier(.3,1.1,.5,1); }
 @keyframes hop { from { transform: translateY(4px) scale(.85); } }
 @keyframes fly { from { transform: translate(-10px, 8px) scale(.7); opacity: 0; } }
+@keyframes unlock { 0%, 100% { transform: none; } 45% { transform: translateY(-3.5px); } }
 @keyframes flip { from { transform: rotateY(180deg); } }
 
 /* The icons inside the pages keep their own colours and make a small move. */

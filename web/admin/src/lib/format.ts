@@ -11,3 +11,4 @@ export const total = <K extends string>(rows: Record<K, number>[], key: K) => ro
 export const minutesBehind = () => new Date().getTimezoneOffset();
 export const dayName = (d: string, options: Intl.DateTimeFormatOptions) => new Date(`${d}T12:00:00Z`).toLocaleDateString(undefined, { timeZone: 'UTC', ...options });
 export const place = (t: { bank_name?: string | null; channel: string }) => t.bank_name || WALLETS[t.channel] || t.channel;
+export const day = (s: string) => new Date(s).toLocaleDateString(undefined, { dateStyle: 'medium' });

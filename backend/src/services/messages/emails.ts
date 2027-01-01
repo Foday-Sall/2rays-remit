@@ -19,8 +19,8 @@ export function welcomeMessage(fullName: string) {
 }
 
 export const securityMessages = {
-  pinChanged: () => security("lock", "Your secret code was changed", "The 4-digit code that opens 2Rays was just changed, and your other devices were signed out."),
-  pinReset: () => security("lock", "Your secret code was reset", "The old 4-digit code was removed so a new one can be chosen."),
+  pinChanged: () => security("lock", "Your secret code was changed", "The code that opens 2Rays was just changed, and your other devices were signed out."),
+  pinReset: () => security("lock", "Your secret code was reset", "The old code was removed so a new one can be chosen."),
   pinLocked: () => security("lock", "Wrong secret code, five times", "Someone entered a wrong code five times. It is paused for a short while."),
   newDevice: (device: string) => security("phone", "New sign-in to your account", `Your account was just opened on ${device}.`),
   deviceWaiting: (device: string) => security("phone", "A new phone is waiting", `${device} tried to open your locked account. To allow it, open Your connected devices on your locked phone and tap Approve.`),

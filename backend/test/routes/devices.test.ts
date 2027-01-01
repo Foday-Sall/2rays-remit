@@ -22,7 +22,7 @@ describe.skipIf(!url)("Device lock with a real database", () => {
 
   beforeAll(async () => {
     await pool.query("drop schema if exists device_test cascade; create schema device_test");
-    for (const file of ["007_pin.sql", "010_devices.sql"]) await pool.query(await readFile(new URL(`../../migrations/${file}`, import.meta.url), "utf8"));
+    for (const file of ["007_pin.sql", "010_devices.sql", "029_six_digit_pins.sql"]) await pool.query(await readFile(new URL(`../../migrations/${file}`, import.meta.url), "utf8"));
     await pool.query('create table "user" (id text primary key, email text)');
     await pool.query(`insert into "user" values ('awa', 'awa@example.com')`);
   });

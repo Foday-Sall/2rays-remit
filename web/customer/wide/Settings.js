@@ -39,7 +39,7 @@ export default function Settings() {
           <Group title="Security">
             <Row first icon="assignment" label="Verify your identity" note="With your driver's license, passport or state ID" onPress={() => nav.navigate('VerifyIdentity')} />
             <Row icon="smartphone" label="Your connected devices" note="See where you are signed in" onPress={() => nav.navigate('Devices')} />
-            <Row icon="security" label="Reset secret code" note="Choose a new 4-digit code" onPress={() => nav.navigate('ResetPin')} />
+            <Row icon="security" label="Reset secret code" note="Choose a new 6-digit code" onPress={() => nav.navigate('ResetPin')} />
           </Group>
           <Card style={styles.card}><Row first icon="logout" label="Log out" note="Your transfers stay safe in your account" onPress={logout} /></Card>
         </View>

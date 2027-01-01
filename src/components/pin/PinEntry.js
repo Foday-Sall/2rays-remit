@@ -2,16 +2,17 @@ import React from 'react';
 import { Text, StyleSheet } from 'react-native';
 import Keypad from '../ui/Keypad';
 import PinDots from './PinDots';
+import { PIN_DIGITS } from '../../utils/pinLength';
 import { colors, fonts } from '../../theme';
 
-export default function PinEntry({ title, hint, value, setValue, error, leftAux, leftAuxPress, leftAuxLabel }) {
+export default function PinEntry({ title, hint, value, setValue, error, digits = PIN_DIGITS, leftAux, leftAuxPress, leftAuxLabel }) {
   return (
     <>
       <Text style={styles.title}>{title}</Text>
-      <PinDots filled={value.length} error={error} />
+      <PinDots count={digits} filled={value.length} error={error} />
       <Text style={[styles.hint, error && styles.errorText]}>{error ? 'Wrong PIN — try again' : hint}</Text>
       <Keypad
-        onDigit={(digit) => setValue((current) => (current + digit).slice(0, 4))}
+        onDigit={(digit) => setValue((current) => (current + digit).slice(0, digits))}
         onBackspace={() => setValue((current) => current.slice(0, -1))}
         leftAux={leftAux}
         leftAuxPress={leftAuxPress}

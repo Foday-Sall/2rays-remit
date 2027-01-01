@@ -10,24 +10,26 @@ import { useStore } from '../../store';
 import { savePin } from '../../services/pin/pinVault';
 import { checkServerPin } from '../../services/pin/serverPin';
 import { failure as hapticFailure } from '../../utils/haptics';
+import { PIN_DIGITS } from '../../utils/pinLength';
 import { colors, fonts } from '../../theme';
 
 const HINT = 'The PIN you already use for 2Rays';
 
 export default function EnterPin() {
   const nav = useNavigation();
-  const { profile, auth } = useRoute().params;
+  const { profile, auth, digits = PIN_DIGITS } = useRoute().params;
   const { dispatch } = useStore();
   const [pin, setPin] = useState('');
   const [error, setError] = useState(false);
   const [hint, setHint] = useState(HINT);
 
   useEffect(() => {
-    if (pin.length !== 4) return;
+    if (pin.length !== digits) return;
     (async () => {
       try {
         const res = await checkServerPin(pin);
         if (res.ok) {
+          if (digits < PIN_DIGITS) return nav.replace('CreatePin', { profile, auth, old: pin });
           await savePin(pin);
           return finishSignIn({ dispatch, nav, profile, auth });
         }
@@ -40,7 +42,7 @@ export default function EnterPin() {
       }
       setPin('');
     })();
-  }, [pin, profile, auth, dispatch, nav]);
+  }, [pin, profile, auth, digits, dispatch, nav]);
 
   const type = (change) => { setError(false); setHint(HINT); setPin(change); };
 
@@ -49,7 +51,7 @@ export default function EnterPin() {
   return (
     <PinLayout showBack>
       <PinLogo />
-      <PinEntry title="Enter your 4-digit PIN" hint={hint} value={pin} setValue={type} error={error} />
+      <PinEntry title={`Enter your ${digits}-digit PIN`} digits={digits} hint={hint} value={pin} setValue={type} error={error} />
       <Pressable style={styles.forgot} onPress={forgot} hitSlop={8} accessibilityRole="button" accessibilityLabel="Forgot PIN">
         <Text style={styles.forgotText}>Forgot PIN?</Text>
       </Pressable>

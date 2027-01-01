@@ -1,8 +1,10 @@
-// A stored hash of 4 digits is guessed in moments, so on the web the server checks the PIN and nothing is kept here.
-import { checkServerPin } from '../../../../src/services/pin/serverPin';
+// A stored hash of a PIN is guessed in moments, so on the web the server checks the PIN and nothing is kept here.
+import { checkServerPin, serverPinDigits } from '../../../../src/services/pin/serverPin';
+import { PIN_DIGITS } from '../../../../src/utils/pinLength';
 
 export const savePin = async () => {};
 export const clearPin = async () => {};
+export const pinDigits = async () => (await serverPinDigits()) ?? PIN_DIGITS;
 
 export async function verifyPin(pin) {
   // No connection, or a pause after wrong tries, must not count as a wrong PIN.

@@ -1,14 +1,16 @@
 import type { Pool } from "pg";
 
-type Hashed = { salt: string; hash: string };
+type Hashed = { salt: string; hash: string; digits: number };
 
-export const hasPin = async (pool: Pool, userId: string) => !!(await pool.query("select 1 from user_pins where user_id = $1", [userId])).rowCount;
+// Null when there is no PIN.
+export const pinDigits = async (pool: Pool, userId: string): Promise<number | null> =>
+  (await pool.query("select digits from user_pins where user_id = $1", [userId])).rows[0]?.digits ?? null;
 
 // False when there is a PIN already and it may not be replaced.
 export async function savePin(pool: Pool, userId: string, pin: Hashed, mayReplace: boolean) {
   const { rowCount } = await pool.query(
-    "insert into user_pins (user_id, salt, pin_hash) values ($1, $2, $3) on conflict (user_id) do update set salt = $2, pin_hash = $3, fails = 0, locked_until = null where $4::boolean",
-    [userId, pin.salt, pin.hash, mayReplace],
+    "insert into user_pins (user_id, salt, pin_hash, digits) values ($1, $2, $3, $5) on conflict (user_id) do update set salt = $2, pin_hash = $3, digits = $5, fails = 0, locked_until = null where $4::boolean",
+    [userId, pin.salt, pin.hash, mayReplace, pin.digits],
   );
   return !!rowCount;
 }
@@ -22,7 +24,7 @@ export async function countTry(pool: Pool, userId: string): Promise<(Hashed & { 
     `update user_pins set fails = fails + 1,
        locked_until = case when (fails + 1) % 5 = 0 then now() + make_interval(secs => least(30 * power(2, least((fails + 1) / 5 - 1, 10)), 900)) end
      where user_id = $1 and (locked_until is null or locked_until <= now())
-     returning salt, pin_hash as hash, fails`,
+     returning salt, pin_hash as hash, digits, fails`,
     [userId],
   );
   return rows[0] ?? null;

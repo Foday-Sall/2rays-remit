@@ -106,8 +106,8 @@ export function SafeArt({ width }) {
   return (
     <View style={[styles.card, { width }]}>
       <FadeIn delay={80} style={styles.pinRow}>
-        {[0, 1, 2, 3].map((i) => (
-          <FadeIn key={i} delay={200 + i * 160}><View style={styles.pinDot} /></FadeIn>
+        {[0, 1, 2, 3, 4, 5].map((i) => (
+          <FadeIn key={i} delay={200 + i * 110}><View style={styles.pinDot} /></FadeIn>
         ))}
       </FadeIn>
       {SAFETY.map((s, i) => (
@@ -141,7 +141,7 @@ const styles = StyleSheet.create({
   badge: { width: 62, height: 42, borderRadius: 10, borderWidth: 1, borderColor: colors.hairline, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' },
   badgeBare: { borderWidth: 0 },
   badgeDark: { backgroundColor: '#000000', borderColor: '#000000' },
-  pinRow: { flexDirection: 'row', justifyContent: 'center', gap: 18, paddingVertical: 10, marginBottom: 8 },
+  pinRow: { flexDirection: 'row', justifyContent: 'center', gap: 16, paddingVertical: 10, marginBottom: 8 },
   pinDot: { width: 18, height: 18, borderRadius: 9, backgroundColor: colors.pinFilled },
   safeRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 9 },
   safeIcon: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.paleCyan, alignItems: 'center', justifyContent: 'center' },

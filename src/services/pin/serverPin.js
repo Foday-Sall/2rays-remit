@@ -7,9 +7,11 @@ async function call(path, options) {
   return res.body;
 }
 
-export const hasServerPin = async () => (await call('/pin')).set;
+// Null when the account has no PIN yet.
+export const serverPinDigits = async () => (await call('/pin')).digits;
 export const saveServerPin = (pin) => call('/pin', { method: 'PUT', body: { pin } });
 export const checkServerPin = (pin) => call('/pin/check', { method: 'POST', body: { pin } });
+export const makePinLonger = (old, pin) => call('/pin/longer', { method: 'POST', body: { old, pin } });
 export const sendPinCode = () => call('/pin/code', { method: 'POST' });
 export const checkPinCode = (code) => call('/pin/code/check', { method: 'POST', body: { code } });
 export const resetPin = (code, pin) => call('/pin/reset', { method: 'POST', body: { code, pin } });

@@ -6,6 +6,7 @@ import { migrate } from "../../src/db/migrate.ts";
 import { allowCode } from "../../src/services/security/codeLimit.ts";
 import { securityMessages } from "../../src/services/messages/emails.ts";
 import { makeNotify } from "../../src/services/messages/notify.ts";
+import { hashPin } from "../../src/services/security/pinHash.ts";
 
 const url = process.env.TEST_DATABASE_URL;
 
@@ -26,22 +27,51 @@ describe.skipIf(!url)("PIN with a real database", () => {
   afterAll(() => pool.end());
 
   test("is saved hashed and checked for its own account only", async () => {
-    await request(app).put("/pin").set("x-user", "awa").send({ pin: "1234" }).expect(204);
+    await request(app).put("/pin").set("x-user", "awa").send({ pin: "123412" }).expect(204);
     const { rows } = await pool.query("select pin_hash from user_pins");
     expect(rows[0].pin_hash).toHaveLength(64);
-    expect(await check("1234")).toEqual({ ok: true });
-    expect(await check("1234", "modou")).toEqual({ ok: false, missing: true });
-    expect(await check("9999")).toEqual({ ok: false });
+    expect(await check("123412")).toEqual({ ok: true });
+    expect(await check("123412", "modou")).toEqual({ ok: false, missing: true });
+    expect(await check("999999")).toEqual({ ok: false });
     expect((await pool.query("select user_id, method, refused from sign_ins")).rows).toEqual([{ user_id: "awa", method: "pin", refused: "pin" }]);
-    expect(await check("1234")).toEqual({ ok: true });
+    expect(await check("123412")).toEqual({ ok: true });
     await request(app).get("/pin").expect(401);
   });
 
+  test("a PIN from before still works, and its owner can make it longer without signing in again", async () => {
+    const before = await hashPin("4821");
+    await pool.query("insert into user_pins (user_id, salt, pin_hash) values ('binta', $1, $2)", [before.salt, before.hash]);
+    await pool.query(`insert into "session" values ('other', 'binta')`);
+    const longer = async (body: object) => (await request(app).post("/pin/longer").set("x-user", "binta").set("x-old", "1").send(body).expect(200)).body;
+    expect((await request(app).get("/pin").set("x-user", "binta")).body).toEqual({ set: true, digits: 4 });
+    expect(await check("4821", "binta")).toEqual({ ok: true });
+    await request(app).put("/pin").set("x-user", "binta").send({ pin: "4821" }).expect(400);
+    await request(app).post("/pin/longer").set("x-user", "binta").send({ old: "4821", pin: "5555" }).expect(400);
+    expect(await longer({ old: "1111", pin: "739164" })).toEqual({ ok: false, digits: 4 });
+    expect(await check("4821", "binta")).toEqual({ ok: true });
+    expect(await longer({ old: "4821", pin: "739164" })).toEqual({ ok: true });
+    expect((await request(app).get("/pin").set("x-user", "binta")).body).toEqual({ set: true, digits: 6 });
+    expect(await check("739164", "binta")).toEqual({ ok: true });
+    expect(await check("4821", "binta")).toEqual({ ok: false });
+    expect(await longer({ old: "4821", pin: "111222" })).toEqual({ ok: false, digits: 6 }); // once only
+    expect(await check("739164", "binta")).toEqual({ ok: true });
+    expect((await pool.query(`select 1 from "session" where "userId" = 'binta'`)).rowCount).toBe(0);
+    expect(mails.at(-1)).toMatchObject({ user: "binta", text: expect.stringContaining("Your secret code was changed") });
+  });
+
+  test("guessing the old PIN through the longer-PIN door locks it the same way", async () => {
+    const before = await hashPin("4821");
+    await pool.query("insert into user_pins (user_id, salt, pin_hash) values ('omar', $1, $2)", [before.salt, before.hash]);
+    const guess = (old: string) => request(app).post("/pin/longer").set("x-user", "omar").send({ old, pin: "739164" });
+    await Promise.all(Array.from({ length: 12 }, (_, i) => guess(String(1000 + i))));
+    expect((await guess("4821")).body.waitSeconds).toBeGreaterThan(0);
+  });
+
   test("an old sign-in can set a first PIN but cannot replace or remove it", async () => {
-    await request(app).put("/pin").set("x-user", "isa").set("x-old", "1").send({ pin: "1111" }).expect(204);
-    await request(app).put("/pin").set("x-user", "isa").set("x-old", "1").send({ pin: "2222" }).expect(403);
+    await request(app).put("/pin").set("x-user", "isa").set("x-old", "1").send({ pin: "111111" }).expect(204);
+    await request(app).put("/pin").set("x-user", "isa").set("x-old", "1").send({ pin: "222222" }).expect(403);
     await request(app).delete("/pin").set("x-user", "isa").set("x-old", "1").expect(403);
-    expect(await check("1111", "isa")).toEqual({ ok: true });
+    expect(await check("111111", "isa")).toEqual({ ok: true });
   });
 
   const post = (path: string, body: object, user = "fatou") => request(app).post(path).set("x-user", user).set("x-old", "1").send(body);
@@ -49,15 +79,15 @@ describe.skipIf(!url)("PIN with a real database", () => {
   const wrong = (code: string) => (code === "000000" ? "000001" : "000000");
 
   test("a forgotten PIN is replaced with an emailed code, without signing in again", async () => {
-    await request(app).put("/pin").set("x-user", "fatou").send({ pin: "1234" }).expect(204);
+    await request(app).put("/pin").set("x-user", "fatou").send({ pin: "123412" }).expect(204);
     expect((await post("/pin/code", {}).expect(200)).body).toEqual({ sentTo: "f***@example.com" });
     const code = lastCode();
     await post("/pin/code", {}).expect(429); // one a minute
     expect((await post("/pin/code/check", { code: wrong(code) })).body).toEqual({ ok: false });
     expect((await post("/pin/code/check", { code })).body).toEqual({ ok: true });
-    expect((await post("/pin/reset", { code, pin: "9876" })).body).toEqual({ ok: true });
-    expect(await check("9876", "fatou")).toEqual({ ok: true });
-    expect((await post("/pin/reset", { code, pin: "1111" })).body).toEqual({ ok: false, expired: true }); // once only
+    expect((await post("/pin/reset", { code, pin: "987698" })).body).toEqual({ ok: true });
+    expect(await check("987698", "fatou")).toEqual({ ok: true });
+    expect((await post("/pin/reset", { code, pin: "111111" })).body).toEqual({ ok: false, expired: true }); // once only
     expect(mails.at(-1)!.text).toContain("Your secret code was changed");
     await post("/pin/code", {}, "nomail").expect(400);
   });
@@ -68,26 +98,26 @@ describe.skipIf(!url)("PIN with a real database", () => {
     await post("/pin/code", {}).expect(200);
     const code = lastCode();
     for (let i = 0; i < 5; i++) await post("/pin/code/check", { code: wrong(code) }).expect(200);
-    expect((await post("/pin/reset", { code, pin: "5555" })).body).toEqual({ ok: false, expired: true });
-    expect(await check("9876", "fatou")).toEqual({ ok: true });
+    expect((await post("/pin/reset", { code, pin: "555555" })).body).toEqual({ ok: false, expired: true });
+    expect(await check("987698", "fatou")).toEqual({ ok: true });
     await pool.query("update pin_codes set sends = 5 where user_id = 'fatou'");
     await again();
     await post("/pin/code", {}).expect(429);
   });
 
   test("locks after 5 wrong tries, and a reset clears it", async () => {
-    for (let i = 0; i < 5; i++) expect(await check("0000")).toEqual({ ok: false });
-    expect((await check("1234")).waitSeconds).toBeGreaterThan(0);
+    for (let i = 0; i < 5; i++) expect(await check("000000")).toEqual({ ok: false });
+    expect((await check("123412")).waitSeconds).toBeGreaterThan(0);
     await request(app).delete("/pin").set("x-user", "awa").expect(204);
-    expect((await request(app).get("/pin").set("x-user", "awa")).body).toEqual({ set: false });
+    expect((await request(app).get("/pin").set("x-user", "awa")).body).toEqual({ set: false, digits: null });
   });
 
   test("a changed PIN signs out the other devices only", async () => {
     await pool.query(`insert into "session" values ('here', 'sira'), ('there', 'sira'), ('mine', 'kaddy')`);
     const own = createApp({ pool, limiter: () => (_req: unknown, _res: unknown, next: () => void) => next(), getUser: async () => ({ id: "sira", sessionId: "here", freshSignIn: true }) } as never);
-    await request(own).put("/pin").send({ pin: "1111" }).expect(204);
+    await request(own).put("/pin").send({ pin: "111111" }).expect(204);
     expect((await pool.query('select id from "session"')).rowCount).toBe(3); // a first PIN signs nobody out
-    await request(own).put("/pin").send({ pin: "2222" }).expect(204);
+    await request(own).put("/pin").send({ pin: "222222" }).expect(204);
     expect((await pool.query('select id from "session" order by id')).rows.map((r) => r.id)).toEqual(["here", "mine"]);
   });
 

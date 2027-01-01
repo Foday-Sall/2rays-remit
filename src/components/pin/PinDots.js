@@ -1,11 +1,12 @@
 import React, { useEffect, useRef } from 'react';
 import { View, Animated, StyleSheet } from 'react-native';
 import useReduceMotion from '../../hooks/useReduceMotion';
+import { PIN_DIGITS } from '../../utils/pinLength';
 import { colors } from '../../theme';
 
 const SWING = 6;
 
-export default function PinDots({ count = 4, filled = 0, error = false }) {
+export default function PinDots({ count = PIN_DIGITS, filled = 0, error = false }) {
   const reduce = useReduceMotion();
   const x = useRef(new Animated.Value(0)).current;
 

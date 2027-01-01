@@ -19,7 +19,7 @@ the app, and without a connection it says so.
 
 ## How a customer uses it
 
-1. Sign in with Google or Apple, give a legal name and birth date, choose a 4-digit PIN.
+1. Sign in with Google or Apple, give a legal name and birth date, choose a 6-digit PIN.
 2. Pick a Gambian number (83 or 87) or a bank account, and an amount. The server sets the price.
 3. The first time, send a photo of an ID. An admin approves it in the dashboard.
 4. Pay by card. The card number goes straight to Stripe, never to us.

@@ -10,9 +10,10 @@ import { useStore } from '../../store';
 import { savePin } from '../../services/pin/pinVault';
 import { sendPinCode, checkPinCode, resetPin } from '../../services/pin/serverPin';
 import { failure as hapticFailure } from '../../utils/haptics';
+import { PIN_DIGITS } from '../../utils/pinLength';
 import { colors, fonts } from '../../theme';
 
-const TITLES = { code: 'Check your email', new: 'Choose a new 4-digit PIN', again: 'Confirm your PIN' };
+const TITLES = { code: 'Check your email', new: 'Choose a new 6-digit PIN', again: 'Confirm your PIN' };
 const EXPIRED = 'That code has expired. Tap "Send a new code".';
 
 export default function ForgotPin() {
@@ -28,7 +29,7 @@ export default function ForgotPin() {
   const [error, setError] = useState('');
   const [sentTo, setSentTo] = useState('');
   const busy = useRef(false);
-  const length = step === 'code' ? 6 : 4;
+  const length = step === 'code' ? 6 : PIN_DIGITS;
 
   const send = useCallback(async () => {
     setError('');
@@ -54,7 +55,7 @@ export default function ForgotPin() {
     dispatch({ type: 'PIN_OK' });
     dispatch({ type: 'SET_PIN' });
     if (!fromSettings) return nav.reset({ index: 0, routes: [{ name: 'Main' }] });
-    Alert.alert('PIN updated', 'Your new 4-digit PIN is saved.', [{ text: 'Done', onPress: () => nav.goBack() }], { cancelable: false });
+    Alert.alert('PIN updated', 'Your new 6-digit PIN is saved.', [{ text: 'Done', onPress: () => nav.goBack() }], { cancelable: false });
   };
 
   const done = async (value) => {
@@ -91,7 +92,7 @@ export default function ForgotPin() {
   };
 
   const hint = step === 'code' ? (sentTo ? `Enter the 6-digit code we sent to ${sentTo}` : 'Sending a code to your email...')
-    : step === 'new' ? 'Used to unlock 2Rays and confirm transfers' : 'Re-enter the same 4 digits';
+    : step === 'new' ? 'Used to unlock 2Rays' : 'Re-enter the same 6 digits';
 
   return (
     <PinLayout showBack compact>

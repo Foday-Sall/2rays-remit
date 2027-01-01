@@ -8,12 +8,12 @@ const secret = () => env("PIN_SECRET") || env("BETTER_AUTH_SECRET");
 const keyed = (key = secret()) => createHmac("sha256", key);
 const same = (a: string, b: string) => timingSafeEqual(Buffer.from(a, "hex"), Buffer.from(b, "hex"));
 
-// 4 digits are quick to guess, so the server secret is mixed in: a stolen database alone is not enough.
+// A PIN is quick to guess, so the server secret is mixed in: a stolen database alone is not enough.
 const hashWith = async (pin: string, salt: string, key?: string) => (await derive(keyed(key).update(pin).digest(), salt, 32)).toString("hex");
 
 export async function hashPin(pin: string) {
   const salt = randomBytes(16).toString("hex");
-  return { salt, hash: await hashWith(pin, salt) };
+  return { salt, hash: await hashWith(pin, salt), digits: pin.length };
 }
 
 // "old" is a PIN saved before it had its own secret. It is saved again once typed right.

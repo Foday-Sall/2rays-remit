@@ -85,5 +85,5 @@ const styles = StyleSheet.create({
   field: { height: 58, flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 16, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.bg, paddingHorizontal: 16 },
   code: { fontFamily: fonts.bold, fontSize: 16, color: colors.ink },
   input: { flex: 1, minWidth: 0, height: '100%', fontFamily: fonts.bold, fontSize: 17, color: colors.ink, outlineStyle: 'none' },
-  bad: { fontFamily: fonts.bold, fontSize: 13, color: colors.brandRed, marginTop: 8 },
+  bad: { fontFamily: fonts.bold, fontSize: 13, color: colors.error, marginTop: 8 },
 });

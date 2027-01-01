@@ -1,5 +1,5 @@
 import React from 'react';
-import { ScrollView, StyleSheet, Text } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { colors, fonts } from '../../theme';
 import { isGambianPhone } from '../../utils/phone';
 import { hasRealName } from '../../utils/recipients';
@@ -15,7 +15,7 @@ export default function RecentPeople({ people, onChoose }) {
         {people.map((person, i) => (
           <FadeIn key={person.id} delay={120 + i * 50}>
             <PressScale style={styles.recent} scaleTo={0.92} onPress={() => onChoose(person)} accessibilityLabel={`Send again to ${person.name}`}>
-              <ContactAvatar name={person.name} gambian={isGambianPhone(person.phone)} size={60} />
+              <View aria-hidden><ContactAvatar name={person.name} gambian={isGambianPhone(person.phone)} size={60} /></View>
               <Text style={styles.recentName} numberOfLines={1}>{hasRealName(person.name) ? person.name.split(' ')[0] : person.name.replace('+220 ', '')}</Text>
             </PressScale>
           </FadeIn>

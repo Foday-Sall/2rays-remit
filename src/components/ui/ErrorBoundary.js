@@ -14,7 +14,7 @@ export default class ErrorBoundary extends React.Component {
     return (
       <View style={styles.wrap} accessibilityRole="alert">
         <Text style={styles.title}>Something went wrong</Text>
-        <Text style={styles.body}>Your money is safe. Please try again.</Text>
+        <Text style={styles.body}>Please try again. Your transfers are listed in History.</Text>
         <Pressable
           style={styles.button}
           onPress={() => this.setState({ failed: false })}

@@ -8,7 +8,7 @@ import { colors, fonts } from '../../theme';
 export default function PinEntry({ title, hint, value, setValue, error, digits = PIN_DIGITS, leftAux, leftAuxPress, leftAuxLabel }) {
   return (
     <>
-      <Text style={styles.title}>{title}</Text>
+      <Text style={styles.title} accessibilityRole="header">{title}</Text>
       <PinDots count={digits} filled={value.length} error={error} />
       <Text style={[styles.hint, error && styles.errorText]}>{error ? 'Wrong PIN — try again' : hint}</Text>
       <Keypad
@@ -25,5 +25,5 @@ export default function PinEntry({ title, hint, value, setValue, error, digits =
 const styles = StyleSheet.create({
   title: { fontFamily: fonts.regular, fontSize: 28, lineHeight: 35, color: colors.inkDark, textAlign: 'center', marginBottom: 30 },
   hint: { minHeight: 20, marginTop: 15, marginBottom: 0, fontFamily: fonts.regular, fontSize: 13, color: colors.grayBlue, textAlign: 'center' },
-  errorText: { color: colors.brandRed },
+  errorText: { color: colors.error },
 });

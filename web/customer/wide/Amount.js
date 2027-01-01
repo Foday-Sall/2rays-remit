@@ -79,7 +79,7 @@ const styles = StyleSheet.create({
   chipOn: { backgroundColor: colors.blue },
   chipText: { fontFamily: fonts.bold, fontSize: 17, color: colors.ink },
   hint: { fontFamily: fonts.regular, fontSize: 15, color: colors.gray, marginTop: 24, textAlign: 'center' },
-  warn: { fontFamily: fonts.bold, color: colors.brandRed },
+  warn: { fontFamily: fonts.bold, color: colors.error },
   side: { gap: 18 },
   gets: { fontFamily: fonts.regular, fontSize: 16, color: colors.white },
   rate: { fontFamily: fonts.regular, fontSize: 14, color: 'rgba(255,255,255,0.9)', marginTop: 4 },

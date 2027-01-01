@@ -89,7 +89,7 @@ export default function useConfirmSend() {
 
   const rows = quote ? [
     ['Exchange rate', `$1 = D ${quote.rate.toFixed(2)}`],
-    ['Arrives', 'Usually within minutes'],
+    ['Arrives', 'Time depends on the wallet or bank'],
     ['You send', fmtUsd(quote.sendUsd)],
     ['Fee', fmtUsd(quote.feeUsd)],
   ] : [];

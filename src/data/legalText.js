@@ -25,7 +25,8 @@ export const LEGAL = {
   privacy: {
     title: 'Privacy Policy',
     sections: [
-      ['What we collect', 'Your name and email from your sign-in, your legal name and date of birth, a photo of your ID and of your face (to check who you are before your first transfer, stored encrypted), the recipient’s name and phone or account number, your transfer history, and technical details such as your IP address and device type.'],
+      ['What we collect', 'Your name and email from your sign-in, your legal name and date of birth, a photo of your ID and of your face (if we ask you to prove who you are, stored encrypted), the recipient’s name and phone or account number, your transfer history, and technical details such as your IP address and device type.'],
+      ['Your ID and face photos', 'A member of our staff looks at them to check you are the person on the ID. We do not use face recognition software on them, sell them or use them for anything else.'],
       ['Contacts, fingerprint and PIN', 'If you allow contacts, they are read on your phone so you can pick a recipient. Only the person you choose is sent with a transfer. Your fingerprint or face used to unlock the app never leaves your phone. Your PIN is stored only in scrambled form.'],
       ['How we protect it', 'Connections are encrypted with HTTPS. ID photos are stored encrypted, your PIN only in scrambled form, and only approved staff can open the admin dashboard.'],
       ['Why we use it', 'To sign you in, send your money, stop fraud, help you with problems and meet legal duties.'],
@@ -34,11 +35,14 @@ export const LEGAL = {
       ['Delivery in The Gambia', 'A payout partner delivers the money. It receives the recipient’s name, phone or account number, bank name and the amount.'],
       ['Hosting and email', 'Service providers host our website and our data, and send our emails.'],
       ['Staff alerts', 'A messaging service sends alerts to our staff: amounts, the last digits of the recipient’s number, and your name when your ID is waiting to be checked.'],
-      ['Authorities', 'We share information when the law requires it. We do not sell your information, show ads or use analytics trackers.'],
-      ['Cookies and storage', 'We keep you signed in with a cookie on the web, and save your settings on your device. The card payment company sets its own cookies when you pay.'],
+      ['Authorities', 'We share information when the law requires it. We do not sell your information, show ads or follow you on other websites.'],
+      ['Cookies and storage', 'We keep you signed in with a cookie on the web, and save your settings on your device. The card payment company can set its own cookies, used to take payments and stop fraud, when you start a transfer. We count visits and measure page speed on our website with a tool that sets no cookies. None of this is for advertising.'],
       ['How long', 'While your account is open. Records of money you sent are kept as long as money transfer laws require, usually five years.'],
       ['Deleting your account', 'Open Settings and choose Delete my 2Rays Remit account. Your sign-in, ID photos, PIN and devices are deleted at once. If you have sent money, those transfers and your legal name and date of birth are kept for the time the law requires. If we had stopped or limited your sending, your name and date of birth are kept too, to prevent fraud.'],
+      ['Children', 'The service is only for people aged 18 and over. We do not knowingly collect information from children. If you think a child has signed up, write to us and we will delete it.'],
       ['Your choices', 'You can ask to see, correct or delete your information. Write to info@2raysremit.com.'],
+      ['Screen readers and keyboards', 'We want everyone to be able to use 2Rays Remit. If something is hard to read, hear or reach, write to info@2raysremit.com and tell us which page.'],
+      ['Changes', 'We may update this policy. The date at the top shows the latest version.'],
     ],
   },
 };

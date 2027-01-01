@@ -24,12 +24,12 @@ export default function Frame({ children }) {
   return (
     <View style={[{ flex: 1 }, wide && styles.page, plain && (GREY.includes(route) ? styles.grey : styles.white)]}>
       {menu ? <SideMenu route={route} /> : laptop && !signIn && !opening && !SOLO_SCREENS.includes(route) ? (
-        <View style={styles.intro}>
+        <View role="complementary" style={styles.intro}>
           <RemitLogo width={72} />
           <Text style={styles.sub}>From the USA to Wave, Afrimoney, QMoney, APS, Yonna, banks and cash pickup.</Text>
         </View>
       ) : null}
-      <View style={wide ? styles.stage : { flex: 1 }}>
+      <View role="main" style={wide ? styles.stage : { flex: 1 }}>
         <View style={wide ? [styles.card, { width, height }, plain && styles.plain] : { flex: 1 }}>{children}</View>
       </View>
     </View>

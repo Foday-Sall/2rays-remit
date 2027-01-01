@@ -32,7 +32,7 @@ export default function buildForm(amountCents, label, drop) {
   const waiting = placeholder();
   const holder = el('div', `position:relative;min-height:${big ? 300 : 240}px`);
   holder.append(card, waiting);
-  const error = el('p', `color:${colors.brandRed};margin:10px 0 0;font-size:14px;text-align:center`);
+  const error = el('p', `color:${colors.error};margin:10px 0 0;font-size:14px;text-align:center`);
   const pay = el('button', `width:100%;height:${big ? 64 : 56}px;border:0;border-radius:32px;margin-top:${big ? 24 : 14}px;background:${colors.blue};color:#fff;font:700 ${big ? 20 : 17}px GTWalsheimBold,sans-serif;cursor:pointer;transition:opacity .2s`, `Pay ${label}`);
   const cancel = el('button', 'width:100%;border:0;background:none;padding:14px;color:#6B7280;font:16px GTWalsheimRegular,sans-serif;cursor:pointer', 'Cancel');
   const close = sheet([el('h2', `margin:0 0 ${big ? 24 : 14}px;font:700 ${big ? 28 : 20}px GTWalsheimBold,sans-serif`, 'Pay securely'), holder, error, pay, cancel],

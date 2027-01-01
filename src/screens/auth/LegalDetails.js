@@ -95,7 +95,7 @@ export default function LegalDetails() {
               </Svg>
               <GambiaFlag size={44 * ui} />
             </View>
-            <Text style={[styles.title, { fontSize: 30 * ui }]}>Your legal name</Text>
+            <Text style={[styles.title, { fontSize: 30 * ui }]} accessibilityRole="header">Your legal name</Text>
             <Text style={[styles.sub, { fontSize: 15 * ui, lineHeight: 22 * ui }]}>Type it exactly as it appears on your ID. Money transfers require it.</Text>
           </FadeIn>
           <FadeIn delay={300} style={[styles.group, short && { marginTop: 14, gap: 8 }]}>
@@ -162,7 +162,7 @@ const styles = StyleSheet.create({
   dim: { flex: 1, backgroundColor: 'rgba(16, 25, 56, 0.45)', justifyContent: 'center', padding: 20 },
   sheet: { width: '100%', maxWidth: 360, alignSelf: 'center', gap: 12 },
   section: { fontFamily: fonts.bold, fontSize: 16, color: colors.ink, marginTop: 26, marginBottom: 10 },
-  error: { fontFamily: fonts.regular, fontSize: 13, color: colors.brandRed, marginTop: 8, minHeight: 18 },
+  error: { fontFamily: fonts.regular, fontSize: 13, color: colors.error, marginTop: 8, minHeight: 18 },
   spacer: { flex: 1, minHeight: 8 },
   agree: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 14 },
   box: { width: 24, height: 24, borderRadius: 7, borderWidth: 1.5, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },

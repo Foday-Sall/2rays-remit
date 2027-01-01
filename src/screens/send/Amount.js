@@ -83,7 +83,7 @@ const styles = StyleSheet.create({
   recName: { fontFamily: fonts.bold, color: colors.ink },
   recSub: { fontFamily: fonts.regular, color: colors.gray, marginTop: 1 },
   hint: { fontFamily: fonts.regular, color: colors.gray, textAlign: 'center', marginTop: 2 },
-  warn: { fontFamily: fonts.bold, color: colors.brandRed },
+  warn: { fontFamily: fonts.bold, color: colors.error },
   chips: { flexDirection: 'row', justifyContent: 'center', gap: 8 },
   chip: { borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.fieldBg },
   chipOn: { backgroundColor: colors.blue },

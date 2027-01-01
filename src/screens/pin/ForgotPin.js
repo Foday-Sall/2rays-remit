@@ -97,7 +97,7 @@ export default function ForgotPin() {
   return (
     <PinLayout showBack compact>
       <PinLogo />
-      <Text style={styles.title}>{TITLES[step]}</Text>
+      <Text style={styles.title} accessibilityRole="header">{TITLES[step]}</Text>
       <PinDots count={length} filled={typed.length} error={!!error} />
       <Text style={[styles.hint, error && styles.error]} accessibilityLiveRegion="polite">{error || hint}</Text>
       <Keypad onDigit={digit} onBackspace={() => setTyped((now) => now.slice(0, -1))} />
@@ -113,7 +113,7 @@ export default function ForgotPin() {
 const styles = StyleSheet.create({
   title: { fontFamily: fonts.regular, fontSize: 28, lineHeight: 35, color: colors.inkDark, textAlign: 'center', marginBottom: 30 },
   hint: { minHeight: 36, maxWidth: 320, marginTop: 15, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.grayBlue, textAlign: 'center' },
-  error: { color: colors.brandRed },
+  error: { color: colors.error },
   again: { paddingVertical: 12, paddingHorizontal: 24 },
   againText: { fontFamily: fonts.bold, fontSize: 15, color: colors.blue },
 });

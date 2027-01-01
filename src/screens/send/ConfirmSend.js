@@ -95,7 +95,7 @@ const styles = StyleSheet.create({
   rowLabel: { fontFamily: fonts.regular, color: colors.gray },
   rowValue: { flexShrink: 1, textAlign: 'right', fontFamily: fonts.bold, color: colors.ink },
   totalLabel: { fontFamily: fonts.bold, color: colors.ink },
-  error: { fontFamily: fonts.bold, fontSize: 14, color: colors.brandRed, textAlign: 'center', marginBottom: 10 },
+  error: { fontFamily: fonts.bold, fontSize: 14, color: colors.error, textAlign: 'center', marginBottom: 10 },
   note: { fontFamily: fonts.regular, lineHeight: 19, color: colors.gray, textAlign: 'center', marginTop: 14 },
   footer: { paddingHorizontal: 20, paddingTop: 10, paddingBottom: 10 },
 });

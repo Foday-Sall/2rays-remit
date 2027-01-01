@@ -40,7 +40,7 @@ export default function Register() {
           </FadeIn>
         </View>
         <View style={[styles.heading, { bottom: 40 * unit }]}>
-          <FadeIn delay={300}><Text style={[styles.title, type(30)]}>Sign in to 2Rays</Text></FadeIn>
+          <FadeIn delay={300}><Text style={[styles.title, type(30)]} accessibilityRole="header">Sign in to 2Rays</Text></FadeIn>
           <FadeIn delay={400}><Text style={[styles.sub, type(15), { lineHeight: 22 * ui }]}>New or returning, it is the same one tap.</Text></FadeIn>
         </View>
       </View>

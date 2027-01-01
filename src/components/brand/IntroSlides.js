@@ -99,7 +99,7 @@ export function PayArt({ width }) {
 const SAFETY = [
   { icon: 'lock', text: 'Your PIN or fingerprint opens the app' },
   { icon: 'security', text: 'We never store your card number' },
-  { icon: 'fingerprint', text: 'Only you can sign in, with Google or Apple' },
+  { icon: 'fingerprint', text: 'Sign in with your own Google or Apple account' },
 ];
 
 export function SafeArt({ width }) {

@@ -35,7 +35,7 @@ export default function Blue({ laptop }) {
       </View>
       <RemitLogo width={laptop ? 84 : 68} onDark />
       <Text style={[styles.title, laptop ? styles.titleBig : null]}>SEND MONEY HOME TO THE GAMBIA</Text>
-      <Text style={[styles.text, laptop ? styles.textBig : null]}>From the USA to the people who matter, in minutes.</Text>
+      <Text style={[styles.text, laptop ? styles.textBig : null]}>From the USA to the people who matter.</Text>
       <View style={styles.places}>
         <Place Flag={USFlag} label="Send from" name="USA" shades={['#14235C', '#1E3A78']} />
         <Place Flag={GambiaFlag} label="Receive in" name="The Gambia" shades={['#2D7BE8', '#1FB3EA']} style={styles.to} />

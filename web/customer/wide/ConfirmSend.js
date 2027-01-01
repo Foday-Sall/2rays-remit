@@ -43,6 +43,6 @@ const styles = StyleSheet.create({
   card: { minHeight: 390, borderRadius: 28, justifyContent: 'space-between' },
   gets: { fontFamily: fonts.regular, fontSize: 18, color: colors.white, marginBottom: 4 },
   lines: { marginBottom: 20 },
-  error: { fontFamily: fonts.bold, fontSize: 15, color: colors.brandRed, textAlign: 'center', marginBottom: 12 },
+  error: { fontFamily: fonts.bold, fontSize: 15, color: colors.error, textAlign: 'center', marginBottom: 12 },
   note: { fontFamily: fonts.regular, fontSize: 14, color: colors.gray, textAlign: 'center', marginTop: 16 },
 });

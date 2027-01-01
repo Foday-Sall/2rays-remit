@@ -83,9 +83,9 @@ export default function VerifyIdentity() {
           <View>
             <Text style={styles.text}>The law asks us to know who is sending money. You only do this once.</Text>
             {status === 'rejected' && check.reason ? <Text style={styles.error} accessibilityLiveRegion="polite">We could not approve it: {check.reason}</Text> : null}
-            <View style={styles.chips} accessibilityRole="radiogroup">
+            <View style={styles.chips} accessibilityRole="radiogroup" accessibilityLabel="Kind of ID">
               {DOCS.map(([value, label]) => (
-                <PressScale key={value} onPress={() => setDocType(value)} accessibilityLabel={label} style={[styles.chip, docType === value && styles.chipOn]}>
+                <PressScale key={value} onPress={() => setDocType(value)} accessibilityLabel={label} accessibilityRole="radio" accessibilityState={{ checked: docType === value }} aria-checked={docType === value} style={[styles.chip, docType === value && styles.chipOn]}>
                   <Text style={[styles.chipText, docType === value && styles.chipTextOn]}>{label}</Text>
                 </PressScale>
               ))}
@@ -95,6 +95,7 @@ export default function VerifyIdentity() {
               <PhotoBox label="Photo of your face" hint="Face the camera in good light" photo={selfie} onPress={() => add(setSelfie, 'Photo of your face', { front: true })} />
             </View>
             {error ? <Text style={styles.error} accessibilityLiveRegion="polite">{error}</Text> : null}
+            <Text style={styles.agree}>By sending these, you agree that our staff may look at them to check who you are.</Text>
             <PrimaryButton label={busy ? 'Sending…' : 'Send for review'} onPress={submit} disabled={busy} style={styles.send} />
             <Text style={styles.privacy} accessibilityRole="link" onPress={() => nav.navigate('Legal', { doc: 'privacy' })}>How we use and protect your photos</Text>
           </View>
@@ -108,7 +109,7 @@ const styles = StyleSheet.create({
   scroll: { paddingHorizontal: 20, paddingTop: 16, paddingBottom: 32 },
   wait: { marginTop: 48 },
   text: { fontFamily: fonts.regular, fontSize: 16, lineHeight: 24, color: colors.gray, marginTop: 12 },
-  error: { fontFamily: fonts.regular, fontSize: 15, lineHeight: 22, color: colors.brandRed, marginTop: 14 },
+  error: { fontFamily: fonts.regular, fontSize: 15, lineHeight: 22, color: colors.error, marginTop: 14 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 20 },
   chip: { paddingHorizontal: 16, paddingVertical: 12, borderRadius: 99, backgroundColor: colors.white, borderWidth: 1, borderColor: 'transparent' },
   chipOn: { borderColor: colors.blue },
@@ -120,6 +121,7 @@ const styles = StyleSheet.create({
   preview: { width: '100%', height: 170, borderRadius: 12, resizeMode: 'cover' },
   boxLabel: { fontFamily: fonts.bold, fontSize: 16, color: colors.ink },
   boxHint: { fontFamily: fonts.regular, fontSize: 14, color: colors.grayBlue },
+  agree: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 20, color: colors.gray, marginTop: 20 },
   send: { marginTop: 24 },
   privacy: { fontFamily: fonts.regular, fontSize: 14, color: colors.blue, textAlign: 'center', marginTop: 14, paddingVertical: 6 },
   notice: { alignItems: 'stretch', marginTop: 32 },

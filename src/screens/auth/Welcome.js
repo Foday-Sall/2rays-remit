@@ -26,10 +26,10 @@ function SendArt({ width }) {
 }
 
 const SLIDES = [
-  { id: 'send', Art: SendArt, title: 'SEND MONEY HOME TO THE GAMBIA', text: 'From the USA to the people who matter, in minutes.' },
+  { id: 'send', Art: SendArt, title: 'SEND MONEY HOME TO THE GAMBIA', text: 'From the USA to the people who matter.' },
   { id: 'wallet', Art: WalletArt, title: 'STRAIGHT TO THEIR WALLET', text: 'Wave, Afrimoney, QMoney, APS Wallet, Yonna, a bank or cash pickup.' },
   { id: 'pay', Art: PayArt, title: 'PAY YOUR WAY', text: 'Card, Apple Pay or Google Pay. No balance to top up.' },
-  { id: 'safe', Art: SafeArt, title: 'SAFE BY DESIGN', text: 'Built so only you can move your money.' },
+  { id: 'safe', Art: SafeArt, title: 'LOCKED TO YOU', text: 'Your own sign-in, PIN and fingerprint.' },
 ];
 
 export default function Welcome() {

@@ -41,7 +41,7 @@ export default function TransactionRow({ tx, compact = false, onPress }) {
 
   if (!onPress) return body;
   return (
-    <PressScale onPress={onPress} scaleTo={0.98} ripple="#EAF0F8" accessibilityLabel={`View receipt: ${prettyTitle(tx.title)}, ${label}`}>
+    <PressScale onPress={onPress} scaleTo={0.98} ripple="#EAF0F8" accessibilityLabel={`${prettyTitle(tx.title)}, ${fmtTxDate(tx.date)}, ${label}. View receipt`}>
       {body}
     </PressScale>
   );

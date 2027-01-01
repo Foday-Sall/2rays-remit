@@ -17,7 +17,7 @@ export default function Legal() {
         <Text style={styles.date}>Last updated {LEGAL_DATE}</Text>
         {sections.map(([heading, body]) => (
           <View key={heading}>
-            <Text style={styles.heading}>{heading}</Text>
+            <Text style={styles.heading} accessibilityRole="header" aria-level={2}>{heading}</Text>
             <Text style={styles.body}>{body}</Text>
           </View>
         ))}

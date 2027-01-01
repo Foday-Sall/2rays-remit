@@ -9,7 +9,7 @@ import { WidePage, Columns, Card } from './parts';
 
 function Row({ icon, label, note, first, onPress }) {
   return (
-    <PressScale onPress={onPress} accessibilityLabel={label} style={[styles.row, !first && styles.line]}>
+    <PressScale onPress={onPress} accessibilityLabel={`${label}, ${note}`} style={[styles.row, !first && styles.line]}>
       <WIcon name={icon} size={26} color={colors.ink} />
       <View style={styles.words}>
         <Text style={styles.label}>{label}</Text>

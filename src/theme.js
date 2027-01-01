@@ -26,6 +26,7 @@ export const colors = {
   pinFilled: '#1A54C0',
 
   brandRed: '#E8262A',
+  error: '#D42025', // dark enough to read as small text
   brandBlue: '#1A54C0',
 
   positive: '#1FBF3B',

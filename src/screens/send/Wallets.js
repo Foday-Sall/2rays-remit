@@ -134,7 +134,7 @@ const styles = StyleSheet.create({
   radioOn: { backgroundColor: colors.ink, borderColor: colors.ink },
   country: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, backgroundColor: colors.white },
   countryText: { fontFamily: fonts.bold, fontSize: 12, color: colors.ink },
-  badNumber: { fontFamily: fonts.bold, fontSize: 13, color: colors.brandRed, marginTop: 8 },
+  badNumber: { fontFamily: fonts.bold, fontSize: 13, color: colors.error, marginTop: 8 },
   numberOk: { borderColor: colors.positive },
   methodText: { flex: 1, marginLeft: 14, marginRight: 8 },
   methodName: { fontFamily: fonts.bold, fontSize: 16, color: colors.ink },

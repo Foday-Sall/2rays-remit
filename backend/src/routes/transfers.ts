@@ -7,7 +7,7 @@ import { requireSignIn } from "../middleware/requireSignIn.ts";
 import { requireVerified } from "../middleware/requireVerified.ts";
 import { currentPricing } from "../repositories/pricing.ts";
 import { leftCents, limitsOf, overLimit } from "../repositories/limits.ts";
-import { misuse } from "../repositories/misuse.ts";
+import { misuse, tooManyUnpaid } from "../repositories/misuse.ts";
 import { reserve } from "../repositories/reservePayment.ts";
 import { attachPaymentIntent, createTransfer, findByClientKey, findTransfer, listTransfers, publicTransfer, type Transfer } from "../repositories/transfers.ts";
 import { makeQuote } from "../services/payments/quote.ts";
@@ -44,9 +44,9 @@ export const transferRoutes = (deps: Deps) => {
       const again = (t: Transfer) => (isSame(t, b) ? res.json(publicTransfer(t)) : res.status(409).json({ error: "The details changed. Start again." }));
       const earlier = clientKey && (await findByClientKey(pool, userId, clientKey));
       if (earlier) return void again(earlier);
-      const [pricing, limits, refused] = await Promise.all([currentPricing(pool), limitsOf(pool, userId), misuse(pool, userId)]);
+      const [pricing, limits, refused, unpaid] = await Promise.all([currentPricing(pool), limitsOf(pool, userId), misuse(pool, userId), tooManyUnpaid(pool, userId)]);
       const quote = makeQuote(b.sendUsd, { ...pricing, maxUsd: limits.maxCents / 100 });
-      const over = refused ?? overLimit(limits, quote.sendCents);
+      const over = refused ?? unpaid ?? overLimit(limits, quote.sendCents);
       if (over) throw new BadRequest(over);
       const id = randomUUID();
       const made = await createTransfer(pool, {

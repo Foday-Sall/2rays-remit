@@ -1,4 +1,5 @@
 import type { Pool } from "pg";
+import { keepCardTries } from "./misuse.ts";
 
 // Money that moved. The law requires these records to be kept.
 const MONEY_MOVED = "status in ('DELIVERED', 'REFUNDED')";
@@ -26,6 +27,7 @@ export async function closeAccount(pool: Pool, userId: string, closeUnpaid: (pay
       await db.query("rollback");
       return "A transfer is still on its way. You can close your account once it is finished.";
     }
+    await keepCardTries(db, userId);
     await db.query(`delete from transfers where user_id = $1 and not ${MONEY_MOVED}`, [userId]);
     // A limit an admin lowered stays, or a new account would undo it.
     await db.query(

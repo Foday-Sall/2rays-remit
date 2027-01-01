@@ -22,10 +22,3 @@ export function vault(keyHex: string) {
   };
 }
 export type Vault = ReturnType<typeof vault>;
-
-// Only real JPEG or PNG bytes are kept, whatever the sender calls them.
-export function imageType(b: Buffer) {
-  if (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return "image/jpeg";
-  if (b.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))) return "image/png";
-  return null;
-}

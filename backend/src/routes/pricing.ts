@@ -14,9 +14,11 @@ const forEveryone = (p: Awaited<ReturnType<typeof currentPricing>>) => ({
 const KEEP_MS = 5000;
 
 export const pricingRoutes = ({ pool }: Deps) => {
-  let kept: { at: number; pricing: Awaited<ReturnType<typeof currentPricing>> } | undefined;
-  const live = async () => {
-    if (!kept || Date.now() - kept.at > KEEP_MS) kept = { at: Date.now(), pricing: await currentPricing(pool) };
+  let kept: { at: number; pricing: ReturnType<typeof currentPricing> } | undefined;
+  // The question is kept, not the answer, so a crowd arriving together still asks the database once.
+  const live = () => {
+    if (!kept || Date.now() - kept.at > KEEP_MS) kept = { at: Date.now(), pricing: currentPricing(pool) };
+    kept.pricing.catch(() => { kept = undefined; });
     return kept.pricing;
   };
   return Router()

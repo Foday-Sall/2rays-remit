@@ -4,7 +4,7 @@ import { BadRequest } from "../../errors.ts";
 import { audit } from "../../repositories/adminAudit.ts";
 import { after, PAGE } from "../../repositories/adminSearch.ts";
 import { kycMessages } from "../../services/messages/emails.ts";
-import { imageType } from "../../services/security/vault.ts";
+import { imageType } from "../../services/security/photo.ts";
 import { parseBody } from "../../validation/parseBody.ts";
 import { approveIdInput, reasonInput } from "../../validation/schemas.ts";
 

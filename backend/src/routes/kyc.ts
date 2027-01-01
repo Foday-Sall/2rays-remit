@@ -3,7 +3,8 @@ import type { Deps } from "../deps.ts";
 import { BadRequest } from "../errors.ts";
 import { makeUserLimiter } from "../middleware/rateLimit.ts";
 import { requireSignIn } from "../middleware/requireSignIn.ts";
-import { imageType } from "../services/security/vault.ts";
+import { uploadSlots } from "../middleware/uploadSlots.ts";
+import { isPhoto } from "../services/security/photo.ts";
 import { parseBody } from "../validation/parseBody.ts";
 import { kycInput } from "../validation/schemas.ts";
 
@@ -12,7 +13,7 @@ const MAX_BYTES = 4 * 1024 * 1024; // per photo
 function photo(base64: string, what: string) {
   const bytes = Buffer.from(base64, "base64");
   if (bytes.length > MAX_BYTES) throw new BadRequest(`The ${what} is too large. Take it again.`);
-  if (!imageType(bytes)) throw new BadRequest(`The ${what} must be a photo (JPEG or PNG).`);
+  if (!isPhoto(bytes)) throw new BadRequest(`The ${what} must be a photo (JPEG or PNG).`);
   return bytes;
 }
 
@@ -37,7 +38,7 @@ export function kycRoutes(deps: Deps) {
       if (who.status && who.status !== "rejected") throw new BadRequest("Your ID was already sent.");
       res.locals.who = `${who.first_name} ${who.last_name}`;
       next();
-    }, express.json({ limit: "12mb" }), async (req, res) => {
+    }, uploadSlots(), express.json({ limit: "12mb" }), async (req, res) => {
       const userId = res.locals.userId as string;
       const b = parseBody(kycInput, req.body ?? {});
       const id = vault!.seal(photo(b.idImage, "ID photo"), `${userId}:id`);

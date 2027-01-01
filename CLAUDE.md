@@ -2,6 +2,8 @@
 
 People in the USA pay by card (Stripe). Family in The Gambia receives dalasi in a wallet or bank (Waychit).
 
+Lessons learned and traps: @AGENTS.md
+
 ## Rules
 
 - **One job per file.** When something breaks, its file name should say where to look.

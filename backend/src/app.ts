@@ -40,7 +40,7 @@ export function createApp(deps: Deps, auth?: AuthHandler) {
   app.use(logRefusals);
   if (deps.adminOrigin) app.use("/admin/api", onlyFrom(deps.adminOrigin));
   if (deps.allowedOrigins) app.use(cors(deps.allowedOrigins));
-  if (auth) app.all(SIGN_IN_CALLS, smallBody, toNodeHandler(auth));
+  if (auth) app.route(SIGN_IN_CALLS).get(toNodeHandler(auth)).post(smallBody, toNodeHandler(auth));
   app.use(healthRoutes(), pricingRoutes(deps), webhookRoutes(deps));
   if (deps.adminDir) app.use("/admin", express.static(deps.adminDir, { setHeaders: keepBuilt }));
   if (deps.allowedOrigins) app.use(checkOrigin(deps.allowedOrigins));

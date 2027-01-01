@@ -50,6 +50,8 @@ describe.skipIf(!url)("the doors of the API, with the real sign-in library", () 
 
   test("only the sign-in calls our apps use are open", async () => {
     const cookie = await session("awa");
+    // A strange kind of request must not reach the sign-in library, which fails on some of them.
+    for (const kind of ["trace", "put", "delete", "patch"] as const) await request(api)[kind]("/api/auth/get-session").expect(404);
     for (const path of ["list-sessions", "list-accounts", "account-info"]) await request(api).get(`/api/auth/${path}`).set("Cookie", cookie).expect(404);
     for (const path of ["update-user", "link-social", "get-access-token", "sign-up/email", "change-password", "update-session"]) {
       await request(api).post(`/api/auth/${path}`).set("Cookie", cookie).set("Origin", own).send({ name: "x" }).expect(404);

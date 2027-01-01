@@ -22,7 +22,7 @@ export function SignIn({ error }: { error: Error }) {
       <Card className="w-full max-w-sm gap-5 text-center">
         <CardHeader className="justify-items-center">
           <img src="/admin/logo.png" alt="" width="72" height="72" className="mix-blend-multiply" />
-          <CardTitle role="heading" aria-level={1} className="text-[23px] tracking-tight">2Rays Admin</CardTitle>
+          <CardTitle role="heading" aria-level={1} className="text-[22px] tracking-tight">2Rays Admin</CardTitle>
           <CardDescription>{note}</CardDescription>
         </CardHeader>
         <CardFooter><Button className="w-full" onClick={signIn}>{access ? 'Sign in' : 'Continue with Google'}</Button></CardFooter>

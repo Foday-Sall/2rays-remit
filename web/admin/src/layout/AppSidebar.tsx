@@ -16,7 +16,7 @@ export const AppSidebar = ({ view, counts, email, onSignOut }: Props) => (
       </Item>
     </SidebarHeader>
     <SidebarContent className="px-1"><NavList view={view} counts={counts} /></SidebarContent>
-    <SidebarFooter className="items-start px-6 pb-5 text-[13px] text-muted-foreground">
+    <SidebarFooter className="items-start px-6 pb-5 text-sm text-muted-foreground">
       <span className="break-all">{email}</span>
       <Button variant="secondary" size="sm" className="bg-sidebar-accent" onClick={onSignOut}>Sign out</Button>
     </SidebarFooter>

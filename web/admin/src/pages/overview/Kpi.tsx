@@ -13,7 +13,7 @@ export function Kpi({ dark, label, icon, value, note, line }: Props) {
     <Card className={cn('justify-between gap-2 py-4 md:py-5', dark && 'bg-primary text-primary-foreground [&_.ico]:[--a:#14172b] [&_.ico]:[--b:#14172b] [&_.ico]:[--c:#fff]')}>
       <CardHeader className="gap-1 px-4 max-xl:grid-cols-1! md:px-5">
         <CardDescription className={cn(soft)}>{label}</CardDescription>
-        <CardTitle className="text-[28px] leading-tight font-medium tracking-tight xl:text-[34px]">{value}</CardTitle>
+        <CardTitle className="text-[28px] leading-tight font-medium tracking-tight xl:text-4xl">{value}</CardTitle>
         <CardAction className={cn('hidden size-[38px] place-items-center rounded-full xl:grid', dark ? 'bg-[#c6ee3a]' : 'bg-secondary')}><NavIcon name={icon} /></CardAction>
       </CardHeader>
       <CardContent className="grid gap-2 px-4 md:px-5">

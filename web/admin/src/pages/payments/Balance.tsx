@@ -5,7 +5,7 @@ import { IconTile, type IconName } from '@/components/Icon';
 
 const day = (s: string) => new Date(s).toLocaleDateString(undefined, { dateStyle: 'medium', timeZone: 'UTC' });
 
-const Stat = ({ icon, value, label }: { icon: IconName; value: string; label: string }) => <Card><CardHeader><IconTile name={icon} /><CardTitle className="text-[26px] font-medium tracking-tight">{value}</CardTitle><CardDescription>{label}</CardDescription></CardHeader></Card>;
+const Stat = ({ icon, value, label }: { icon: IconName; value: string; label: string }) => <Card><CardHeader><IconTile name={icon} /><CardTitle className="text-[28px] font-medium tracking-tight">{value}</CardTitle><CardDescription>{label}</CardDescription></CardHeader></Card>;
 
 function bank(payouts: Money['payouts']): [string, string] {
   const next = payouts.find((p) => p.status === 'pending' || p.status === 'in_transit');

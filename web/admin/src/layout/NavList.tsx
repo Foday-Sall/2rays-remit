@@ -26,13 +26,13 @@ export function NavList({ view, counts }: { view: View; counts: Counts }) {
       {pill && <i aria-hidden="true" style={pill} className="absolute inset-x-2 top-0 rounded-2xl bg-lime transition-transform duration-300 ease-[cubic-bezier(.2,0,0,1)]" />}
       {MENU.map(([group, keys]) => (
         <SidebarGroup key={group} className="py-1">
-          {group && <SidebarGroupLabel className="px-3 text-[13px]">{group}</SidebarGroupLabel>}
+          {group && <SidebarGroupLabel className="px-3 text-sm">{group}</SidebarGroupLabel>}
           <SidebarGroupContent>
             <SidebarMenu className="gap-0.5">
               {keys.map((key) => (
                 <SidebarMenuItem key={key}>
                   <SidebarMenuButton isActive={current === key} aria-current={current === key ? 'page' : undefined} onClick={() => { go(key); setOpenMobile(false); }} onPointerEnter={() => prefetch(key)} onFocus={() => prefetch(key)}
-                    className="h-[46px] gap-3 rounded-2xl px-3 text-[15px] font-medium text-muted-foreground data-[active=true]:bg-transparent data-[active=true]:font-semibold">
+                    className="h-12 gap-3 rounded-2xl px-3 text-base font-medium text-muted-foreground data-[active=true]:bg-transparent data-[active=true]:font-semibold">
                     <NavIcon name={key as IconKey} on={current === key} />
                     <span>{VIEWS[key]}</span>
                   </SidebarMenuButton>

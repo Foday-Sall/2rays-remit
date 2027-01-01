@@ -6,7 +6,7 @@ import { gmd, usd } from '@/lib/format';
 import { example } from './example';
 import type { Values } from './fields';
 
-const Big = ({ label, value }: { label: string; value: string }) => <div><p className="text-sm text-lime-text">{label}</p><p className="text-[30px] leading-tight font-semibold tracking-tight md:text-[38px]">{value}</p></div>;
+const Big = ({ label, value }: { label: string; value: string }) => <div><p className="text-sm text-lime-text">{label}</p><p className="text-[28px] leading-tight font-semibold tracking-tight md:text-4xl">{value}</p></div>;
 
 // One send worked out with the numbers in the boxes, so a change shows before it is saved.
 export function ExampleCard({ values }: { values: Values }) {

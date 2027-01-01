@@ -16,12 +16,12 @@ export function PersonCard({ c }: { c: Customer }) {
           <Standing c={{ ...c, month_cents: l.monthCents }} monthly={l.monthlyCents / 100} />
           {c.kyc === 'approved' && <Tag tone="white">ID approved</Tag>}
         </div>
-        <CardTitle role="heading" aria-level={2} className="my-1 text-2xl leading-tight tracking-tight break-words md:text-[29px]">{name}</CardTitle>
+        <CardTitle role="heading" aria-level={2} className="my-1 text-2xl leading-tight tracking-tight break-words md:text-[28px]">{name}</CardTitle>
         <CardDescription className="break-all text-lime-text">{[c.email, joined].filter(Boolean).join(', ')}</CardDescription>
       </div>
       <dl className="flex w-full justify-between gap-8 md:w-auto">
         {[['Sent in total', round(c.cents)], ['Transfers', c.transfers], ['Disputes', c.history.disputes.length]].map(([k, v]) => (
-          <div key={k}><dt className="text-sm text-lime-text">{k}</dt><dd className="text-[23px] font-medium tracking-tight md:text-[28px]">{v}</dd></div>
+          <div key={k}><dt className="text-sm text-lime-text">{k}</dt><dd className="text-2xl font-medium tracking-tight md:text-[28px]">{v}</dd></div>
         ))}
       </dl>
     </Card>

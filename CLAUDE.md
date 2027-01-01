@@ -9,6 +9,7 @@ People in the USA pay by card (Stripe). Family in The Gambia receives dalasi in 
 - **Few comments,** short and simple, only where the code cannot say why. No dashes in place of commas.
 - **Plain SQL.** Values always go in as `$1`, `$2`, never glued into the text.
 - **Each person reaches only their own data.** The user id comes from the sign-in (`res.locals.userId`), never from the request. Every query on customer data filters by it. Someone else's record answers 404. Add new customer routes to `backend/test/routes/ownData.test.ts`.
+- **Dashboard design** follows `web/admin/DESIGN.md`. Read it before changing a dashboard page.
 - **Admin pages** live under `/admin/api`, behind `requireAdmin`. Every change an admin makes calls `audit`.
 - **Anything about money needs a test,** including one that shows it cannot pay or refund twice.
 - **Nothing is hardcoded** that the owner may want to change: rates, fees and limits come from the database.

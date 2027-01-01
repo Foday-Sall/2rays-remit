@@ -8,7 +8,7 @@ web.2raysremit.com {
 		header X-Content-Type-Options nosniff
 		file_server
 	}
-	@web path /login /login/* /app /app/* /legal
+	@web path /login /login/* /app /app/* /legal /welcome
 	handle @web {
 		root * /var/www/2rays-site
 		header Cache-Control no-cache

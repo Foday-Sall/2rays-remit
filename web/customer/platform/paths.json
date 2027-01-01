@@ -1,6 +1,6 @@
 {
-  "Splash": "login",
-  "Welcome": "login/welcome",
+  "Splash": "welcome",
+  "Welcome": "login",
   "Register": "login/signin",
   "LegalDetails": "login/details",
   "EnterPin": "login/pin",

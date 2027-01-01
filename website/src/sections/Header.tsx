@@ -14,7 +14,7 @@ export const Header = () => (
       <nav aria-label="Main" className="flex h-[68px] items-center gap-2 min-[350px]:gap-3 min-[480px]:gap-[22px]">
         <a href="#top" aria-label="2Rays Remit home" className="mr-auto flex items-center gap-1.5 font-bold text-[15px] whitespace-nowrap min-[350px]:text-lg min-[480px]:gap-2.5 min-[480px]:text-[22px]"><Drawing svg={mark} width={34} height={40} />2Rays Remit</a>
         {LINKS.map(([to, text]) => <Button key={to} variant="link" asChild className={`${LINK} hidden text-foreground min-[860px]:inline-flex`}><a href={to}>{text}</a></Button>)}
-        <Button variant="link" asChild className={`${LINK} py-3`}><a href="/login">Sign up</a></Button>
+        <Button variant="link" asChild className={`${LINK} py-3`}><a href="/welcome">Sign up</a></Button>
       </nav>
     </Wrap>
   </header>

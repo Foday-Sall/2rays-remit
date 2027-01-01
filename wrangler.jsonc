@@ -6,7 +6,7 @@
     "directory": "./website/dist",
     "binding": "ASSETS",
     // Only the web app goes to our own server.
-    "run_worker_first": ["/login", "/login/*", "/app", "/app/*", "/legal"]
+    "run_worker_first": ["/login", "/login/*", "/app", "/app/*", "/legal", "/welcome"]
   },
   "vars": { "WEB_SERVER": "https://web.2raysremit.com" },
   "build": { "command": "npm run build" },

@@ -7,6 +7,6 @@ export const Start = () => (
       <h2>Create your account on the web</h2>
       <p className="mt-3">Payments are still in test mode, so no money moves yet.</p>
     </div>
-    <Button asChild className="shrink-0"><a href="/login">Create account</a></Button>
+    <Button asChild className="shrink-0"><a href="/welcome">Create account</a></Button>
   </Section>
 );

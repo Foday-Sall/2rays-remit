@@ -1,5 +1,5 @@
 // The landing page is served by Cloudflare. The web app lives on our own server, at WEB_SERVER.
-const WEB_APP = /^\/(?:login|app)(?:\/|$)|^\/legal$/;
+const WEB_APP = /^\/(?:login|app)(?:\/|$)|^\/(?:legal|welcome)$/;
 
 export default {
   fetch(request, env) {

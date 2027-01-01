@@ -2,3 +2,4 @@
 import './fonts';
 import './alert';
 import './oneAddress';
+import './wheel';

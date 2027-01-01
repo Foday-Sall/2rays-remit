@@ -4,10 +4,14 @@ import RemitLogo from '../../../src/components/brand/RemitLogo';
 import { colors, fonts } from '../../../src/theme';
 import { useRouteName } from '../../../src/platform/route';
 import SideMenu from './SideMenu';
+import OpenInBrowser from './OpenInBrowser';
+import { isInApp } from './inApp';
 import { useAppWindow, PHONE, WIDE, LAPTOP, MENU_SCREENS, SIGN_IN, SOLO_SCREENS } from '../../../src/platform/window';
 
 // These have a grey background, so the whole page gets it.
 const GREY = ['Settings', 'Devices', 'History', 'TransactionDetail', 'VerifyIdentity', 'CloseAccount'];
+
+const IN_APP = typeof navigator !== 'undefined' && isInApp(navigator.userAgent || '', navigator.standalone);
 
 // The app sits in the same place at every size, so resizing the window never restarts it.
 export default function Frame({ children }) {
@@ -21,6 +25,7 @@ export default function Frame({ children }) {
   const opening = window.width >= WIDE && route === 'Splash';
   // These are a plain page, not a phone-shaped box.
   const plain = menu || signIn || opening || (laptop && route === 'Sending');
+  if (IN_APP) return <OpenInBrowser />;
   return (
     <View style={[{ flex: 1 }, wide && styles.page, plain && (GREY.includes(route) ? styles.grey : styles.white)]}>
       {menu ? <SideMenu route={route} /> : laptop && !signIn && !opening && !SOLO_SCREENS.includes(route) ? (

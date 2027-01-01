@@ -8,6 +8,7 @@ import { requireVerified } from "../middleware/requireVerified.ts";
 import { currentPricing } from "../repositories/pricing.ts";
 import { leftCents, limitsOf, overLimit } from "../repositories/limits.ts";
 import { misuse, tooManyUnpaid } from "../repositories/misuse.ts";
+import { maySend } from "../repositories/pins.ts";
 import { reserve } from "../repositories/reservePayment.ts";
 import { attachPaymentIntent, createTransfer, findByClientKey, findTransfer, listTransfers, publicTransfer, type Transfer } from "../repositories/transfers.ts";
 import { makeQuote } from "../services/payments/quote.ts";
@@ -44,6 +45,8 @@ export const transferRoutes = (deps: Deps) => {
       const again = (t: Transfer) => (isSame(t, b) ? res.json(publicTransfer(t)) : res.status(409).json({ error: "The details changed. Start again." }));
       const earlier = clientKey && (await findByClientKey(pool, userId, clientKey));
       if (earlier) return void again(earlier);
+      // The PIN screen in the app is not enough: a stolen sign-in could call this directly.
+      if (!(await maySend(pool, userId, res.locals.sessionId))) return void res.status(403).json({ error: "Enter your PIN to send.", code: "PIN_NEEDED" });
       const [pricing, limits, refused, unpaid] = await Promise.all([currentPricing(pool), limitsOf(pool, userId), misuse(pool, userId), tooManyUnpaid(pool, userId)]);
       const quote = makeQuote(b.sendUsd, { ...pricing, maxUsd: limits.maxCents / 100 });
       const over = refused ?? unpaid ?? overLimit(limits, quote.sendCents);

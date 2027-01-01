@@ -11,6 +11,7 @@ import EnterPin from './screens/pin/EnterPin';
 import ForgotPin from './screens/pin/ForgotPin';
 import CreatePin from './screens/pin/CreatePin';
 import ConfirmPin from './screens/pin/ConfirmPin';
+import SendPin from './screens/pin/SendPin';
 import Unlock from './screens/pin/Unlock';
 import HomeScreen from './screens/home/Home';
 import SendMoney from './screens/send/SendMoney';
@@ -81,6 +82,7 @@ export default function Nav() {
         <Stack.Screen name="Wallets" component={SIZED.Wallets} options={step} />
         <Stack.Screen name="Amount" component={SIZED.Amount} options={step} />
         <Stack.Screen name="ConfirmSend" component={SIZED.ConfirmSend} options={step} />
+        <Stack.Screen name="SendPin" component={SendPin} />
         <Stack.Screen name="Sending" component={Sending} options={{ gestureEnabled: false, animation: 'fade' }} />
         <Stack.Screen name="History" component={SIZED.History} />
         <Stack.Screen name="TransactionDetail" component={TransactionDetail} />

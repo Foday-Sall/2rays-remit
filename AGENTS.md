@@ -19,6 +19,8 @@ Read `CLAUDE.md` first: it has the rules and the folder map. This file holds wha
 - Never start a new payment until the last one is known to be unpaid.
 - Before an admin pays by hand, the transfer is marked so nothing else sends or refunds it.
 - Limits count from `paid_at`, and an unpaid payment is closed when its price stops being held.
+- The server refuses a new transfer unless this sign-in gave the PIN in the last 15 minutes. Tests use `givePin`.
+- Google refuses sign-in inside other apps' built-in browsers, so the web app asks to open a real one.
 - Uploads: check the size, that it is a real photo and its pixel size. Limit uploads per person and in total before reading the body.
 - Every action that costs money or sends a message has a limit per person and a total one.
 - Closing an account must not reset fraud counts, limits or blocks.

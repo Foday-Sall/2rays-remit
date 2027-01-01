@@ -74,6 +74,8 @@ describe.skipIf(!url)("from sign-up to money in the wallet", () => {
     await ask(awa, "post", "/admin/api/kyc/awa/approve").send({ submittedAt: new Date() }).expect(403); // not by herself
     const waiting = (await ask(boss, "get", "/admin/api/kyc").expect(200)).body[0];
     await ask(boss, "post", "/admin/api/kyc/awa/approve").send({ submittedAt: waiting.submitted_at }).expect(200);
+    expect((await ask(awa, "post", "/transfers").send(wallet)).body.code).toBe("PIN_NEEDED");
+    await ask(awa, "put", "/pin").send({ pin: "481516" }).expect(204);
   });
 
   test("the card pays, the family is paid the exact amount, and the books close", async () => {

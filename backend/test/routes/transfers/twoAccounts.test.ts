@@ -1,11 +1,15 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { customers, url, wallet } from "../../helpers/customers.ts";
+import { givePin } from "../../helpers/givePin.ts";
 
 describe.skipIf(!url)("one person with two accounts", () => {
   const { pool, payments, create, statusOf, startPaying } = customers("two_accounts_test");
 
   // u3 has the same legal name and birth date as u1.
-  beforeAll(() => pool.query("insert into user_profiles (user_id, first_name, last_name, birth_date) values ('u3', 'AWA', 'jallow', '1990-02-03')"));
+  beforeAll(async () => {
+    await pool.query("insert into user_profiles (user_id, first_name, last_name, birth_date) values ('u3', 'AWA', 'jallow', '1990-02-03')");
+    await givePin(pool, "u3");
+  });
   beforeEach(() => pool.query("update pricing_settings set max_usd = 100, daily_usd = 120, monthly_usd = 200"));
   afterAll(() => { vi.mocked(payments.closeUnpaid).mockResolvedValue("canceled"); });
 

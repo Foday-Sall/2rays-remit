@@ -43,14 +43,14 @@ describe.skipIf(!url)("PIN with a real database", () => {
     await pool.query("insert into user_pins (user_id, salt, pin_hash) values ('binta', $1, $2)", [before.salt, before.hash]);
     await pool.query(`insert into "session" values ('other', 'binta')`);
     const longer = async (body: object) => (await request(app).post("/pin/longer").set("x-user", "binta").set("x-old", "1").send(body).expect(200)).body;
-    expect((await request(app).get("/pin").set("x-user", "binta")).body).toEqual({ set: true, digits: 4 });
+    expect((await request(app).get("/pin").set("x-user", "binta")).body).toEqual({ set: true, digits: 4, approved: expect.any(Boolean) });
     expect(await check("4821", "binta")).toEqual({ ok: true });
     await request(app).put("/pin").set("x-user", "binta").send({ pin: "4821" }).expect(400);
     await request(app).post("/pin/longer").set("x-user", "binta").send({ old: "4821", pin: "5555" }).expect(400);
     expect(await longer({ old: "1111", pin: "739164" })).toEqual({ ok: false, digits: 4 });
     expect(await check("4821", "binta")).toEqual({ ok: true });
     expect(await longer({ old: "4821", pin: "739164" })).toEqual({ ok: true });
-    expect((await request(app).get("/pin").set("x-user", "binta")).body).toEqual({ set: true, digits: 6 });
+    expect((await request(app).get("/pin").set("x-user", "binta")).body).toEqual({ set: true, digits: 6, approved: expect.any(Boolean) });
     expect(await check("739164", "binta")).toEqual({ ok: true });
     expect(await check("4821", "binta")).toEqual({ ok: false });
     expect(await longer({ old: "4821", pin: "111222" })).toEqual({ ok: false, digits: 6 }); // once only
@@ -122,7 +122,7 @@ describe.skipIf(!url)("PIN with a real database", () => {
     for (let i = 0; i < 5; i++) expect(await check("000000")).toEqual({ ok: false });
     expect((await check("123412")).waitSeconds).toBeGreaterThan(0);
     await request(app).delete("/pin").set("x-user", "awa").expect(204);
-    expect((await request(app).get("/pin").set("x-user", "awa")).body).toEqual({ set: false, digits: null });
+    expect((await request(app).get("/pin").set("x-user", "awa")).body).toEqual({ set: false, digits: null, approved: expect.any(Boolean) });
   });
 
   test("a changed PIN signs out the other devices only", async () => {

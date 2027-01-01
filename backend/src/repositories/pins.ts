@@ -36,3 +36,10 @@ export async function secondsLocked(pool: Pool, userId: string): Promise<{ secon
   const { rows } = await pool.query("select greatest(coalesce(ceil(extract(epoch from locked_until - now())), 0), 1)::int as seconds from user_pins where user_id = $1", [userId]);
   return rows[0] ?? null;
 }
+
+// The test and local sign-ins have no session id, so an empty one stands for it.
+export const allowSending = (pool: Pool, userId: string, sessionId?: string) =>
+  pool.query("update user_pins set ok_session = $2, ok_until = now() + interval '15 minutes' where user_id = $1", [userId, sessionId ?? ""]);
+
+export const maySend = async (pool: Pool, userId: string, sessionId?: string) =>
+  !!(await pool.query("select 1 from user_pins where user_id = $1 and ok_session = $2 and ok_until > now()", [userId, sessionId ?? ""])).rowCount;

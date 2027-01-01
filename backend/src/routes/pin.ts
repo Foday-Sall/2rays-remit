@@ -4,7 +4,7 @@ import { makeUserLimiter } from "../middleware/rateLimit.ts";
 import { requireSignIn } from "../middleware/requireSignIn.ts";
 import { codeWait } from "../repositories/codeWait.ts";
 import { countCodeTry, giveTryBack, saveCode, useCode } from "../repositories/pinCodes.ts";
-import { clearTries, countTry, pinDigits, removePin, savePin, secondsLocked } from "../repositories/pins.ts";
+import { allowSending, clearTries, countTry, maySend, pinDigits, removePin, savePin, secondsLocked } from "../repositories/pins.ts";
 import { addSignIn } from "../repositories/signIns.ts";
 import { signOutOthers, verifiedEmail } from "../repositories/users.ts";
 import { allowCode } from "../services/security/codeLimit.ts";
@@ -27,7 +27,7 @@ export const pinRoutes = ({ pool, getUser, limiter: makeLimiter = makeUserLimite
     await giveTryBack(pool, userId);
     return { ok: true as const };
   };
-  const rightPin = async (req: Request, userId: string, pin: string) => {
+  const rightPin = async (req: Request, userId: string, pin: string, sessionId?: string) => {
     const saved = await countTry(pool, userId);
     if (!saved) {
       const locked = await secondsLocked(pool, userId);
@@ -35,7 +35,7 @@ export const pinRoutes = ({ pool, getUser, limiter: makeLimiter = makeUserLimite
     }
     const match = await matchPin(pin, saved), ok = match !== "no";
     if (match === "old") await savePin(pool, userId, await hashPin(pin), true);
-    if (ok) await clearTries(pool, userId);
+    if (ok) await Promise.all([clearTries(pool, userId), allowSending(pool, userId, sessionId)]);
     if (!ok) await addSignIn(pool, { userId, method: "pin", ip: req.ip, userAgent: req.get("user-agent"), refused: "pin" });
     if (!ok && saved.fails % 5 === 0) notify(userId, securityMessages.pinLocked());
     return { ok };
@@ -50,7 +50,7 @@ export const pinRoutes = ({ pool, getUser, limiter: makeLimiter = makeUserLimite
     .use("/pin", requireSignIn({ getUser }))
     .get("/pin", async (_req, res) => {
       const digits = await pinDigits(pool, res.locals.userId);
-      res.json({ set: !!digits, digits });
+      res.json({ set: !!digits, digits, approved: await maySend(pool, res.locals.userId, res.locals.sessionId) });
     })
     .put("/pin", limiter, async (req, res) => {
       const { pin } = parseBody(pinInput, req.body ?? {});
@@ -58,11 +58,12 @@ export const pinRoutes = ({ pool, getUser, limiter: makeLimiter = makeUserLimite
       const had = await pinDigits(pool, userId);
       if (!(await savePin(pool, userId, await hashPin(pin), res.locals.freshSignIn))) return void res.status(403).json({ error: SIGN_IN_AGAIN });
       if (had) await changed(userId, res.locals.sessionId);
+      if (res.locals.freshSignIn) await allowSending(pool, userId, res.locals.sessionId);
       res.status(204).end();
     })
     .post("/pin/check", limiter, async (req, res) => {
       const { pin } = parseBody(pinCheckInput, req.body ?? {});
-      res.json(await rightPin(req, res.locals.userId, pin));
+      res.json(await rightPin(req, res.locals.userId, pin, res.locals.sessionId));
     })
     // From 4 digits to 6. The old PIN stands in for a fresh sign-in, and only for a PIN that still has 4.
     .post("/pin/longer", limiter, async (req, res) => {
@@ -70,9 +71,10 @@ export const pinRoutes = ({ pool, getUser, limiter: makeLimiter = makeUserLimite
       const userId = res.locals.userId;
       const digits = await pinDigits(pool, userId);
       if (digits === 6) return void res.json({ ok: false, digits });
-      const result = await rightPin(req, userId, old);
+      const result = await rightPin(req, userId, old, res.locals.sessionId);
       if (!result.ok) return void res.json({ ...result, digits });
       await savePin(pool, userId, await hashPin(pin), true);
+      await allowSending(pool, userId, res.locals.sessionId);
       await changed(userId, res.locals.sessionId);
       res.json({ ok: true });
     })
@@ -102,6 +104,7 @@ export const pinRoutes = ({ pool, getUser, limiter: makeLimiter = makeUserLimite
       if (!result.ok) return void res.json(result);
       if (!(await useCode(pool, userId, hashCode(code, userId)))) return void res.json({ ok: false, expired: true });
       await savePin(pool, userId, await hashPin(pin), true);
+      await allowSending(pool, userId, res.locals.sessionId);
       await changed(userId, res.locals.sessionId);
       res.json({ ok: true });
     })

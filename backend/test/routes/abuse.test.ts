@@ -5,6 +5,7 @@ import request from "supertest";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import { createApp } from "../../src/app.ts";
 import { migrate } from "../../src/db/migrate.ts";
+import { givePin } from "../helpers/givePin.ts";
 import { uploadSlots } from "../../src/middleware/uploadSlots.ts";
 import { misuse } from "../../src/repositories/misuse.ts";
 import { allowAlert } from "../../src/services/security/codeLimit.ts";
@@ -93,6 +94,7 @@ describe.skipIf(!url)("abusing the features", () => {
 
   test("one person cannot fill the database with transfers they never pay", async () => {
     await person("filler");
+    await givePin(pool, "filler");
     await pool.query("insert into kyc_submissions (user_id, doc_type, id_image, selfie, status) values ('filler', 'passport', 'x', 'x', 'approved')");
     const start = () => request(app).post("/transfers").set("x-user", "filler").send({ sendUsd: 50, channel: "wave", phoneNumber: "+220877001234", recipientName: "Binta" });
     for (let i = 0; i < 50; i++) await start().expect(201);

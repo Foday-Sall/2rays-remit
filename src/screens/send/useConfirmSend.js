@@ -9,6 +9,7 @@ import { fmtUsd } from '../../utils/money';
 import { payWithStripe, warmUpPayments } from '../../services/send/payments';
 import useOnline from '../../hooks/useOnline';
 import { kycStatus } from '../../services/account/kyc';
+import { pinState } from '../../services/pin/serverPin';
 
 export default function useConfirmSend() {
   const nav = useNavigation();
@@ -71,6 +72,12 @@ export default function useConfirmSend() {
     if (id && !['approved', 'off'].includes(id.status)) {
       setBusy(false);
       return nav.navigate('VerifyIdentity');
+    }
+    // Asked before the card form, so the PIN comes first. The server refuses a send without it.
+    const secret = await pinState().catch(() => null);
+    if (secret?.approved === false) {
+      setBusy(false);
+      return nav.navigate('SendPin', { digits: secret.digits });
     }
     const recipient = {
       sendUsd: quote.sendUsd,

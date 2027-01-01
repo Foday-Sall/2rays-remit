@@ -8,6 +8,7 @@ async function call(path, options) {
 }
 
 // Null when the account has no PIN yet.
+export const pinState = () => call('/pin');
 export const serverPinDigits = async () => (await call('/pin')).digits;
 export const saveServerPin = (pin) => call('/pin', { method: 'PUT', body: { pin } });
 export const checkServerPin = (pin) => call('/pin/check', { method: 'POST', body: { pin } });

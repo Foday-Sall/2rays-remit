@@ -13,6 +13,7 @@
   "Amount": "app/send/amount",
   "ConfirmSend": "app/send/confirm",
   "Sending": "app/send/status",
+  "SendPin": "app/send/pin",
   "History": "app/history",
   "TransactionDetail": "app/history/receipt",
   "Settings": "app/settings",

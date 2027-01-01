@@ -22,8 +22,8 @@ Real money is sent only for payments that Stripe marks as live. A payment made w
 ## Sign-in (Better Auth, under `/api/auth/*`)
 
 - Google and Apple, on only when their keys are set (see `.env.example`). For Apple on Android, add `<BETTER_AUTH_URL>/api/auth/callback/apple` as a return URL on the Services ID.
-- Email sign-in with a 6-digit code, on when both the Cloudflare email keys and `TURNSTILE_SECRET_KEY` are set.
-- Phone check with Twilio Verify, on when `TWILIO_VERIFY_SERVICE_SID` is set. Then a transfer needs a verified phone.
+- Email sign-in with a 6-digit code is closed to the outside (`SIGN_IN_CALLS` in `src/app.ts`), as no app uses it.
+- Phone check with Twilio Verify: also closed. Setting `TWILIO_VERIFY_SERVICE_SID` would block transfers, as nobody can verify.
 - Only the calls our apps make are open. The list is `SIGN_IN_CALLS` in `src/app.ts`; add a path there when the app needs a new one.
 - Rate limits for sign-in are stored in the database. Run behind Caddy so `X-Forwarded-For` is set, and keep the port closed to the internet.
 

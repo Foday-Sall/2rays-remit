@@ -53,8 +53,12 @@ describe.skipIf(!url)("a ban, with the real sign-in library", () => {
   test("a wrong email code is written down, but only for an account that exists", async () => {
     vi.stubEnv("TURNSTILE_SECRET_KEY", "turnstile");
     const withCodes = await createAuth({ pool, background: (w) => void work.push(w), mail: async () => {} });
-    const api = createApp({ pool, getUser: makeGetUser(withCodes), payments: {}, payouts: {} } as never, withCodes);
-    for (const email of ["Awa@example.com", "nobody@example.com"]) await request(api).post("/api/auth/sign-in/email-otp").set("user-agent", "okhttp/4").set("x-forwarded-for", "203.0.113.9").send({ email, otp: "000000" }).expect(400);
+    // Email codes are closed to the outside, so the library is asked directly.
+    const headers = { "content-type": "application/json", "user-agent": "okhttp/4", "x-forwarded-for": "203.0.113.9" };
+    for (const email of ["Awa@example.com", "nobody@example.com"]) {
+      const answer = await withCodes.handler(new Request("http://localhost:3000/api/auth/sign-in/email-otp", { method: "POST", headers, body: JSON.stringify({ email, otp: "000000" }) }));
+      expect(answer.status).toBe(400);
+    }
     await Promise.all(work);
     expect((await pool.query("select user_id, method, ip, user_agent from sign_ins where refused = 'code'")).rows).toEqual([{ user_id: "awa", method: "email", ip: "203.0.113.9", user_agent: "okhttp/4" }]);
   });

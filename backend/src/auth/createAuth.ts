@@ -5,6 +5,7 @@ import type { Pool } from "pg";
 import { env, requireEnv } from "../config/env.ts";
 import { appleProvider } from "./apple.ts";
 import { signInHistory } from "./signInHistory.ts";
+import { webReturnOnly } from "./webReturnOnly.ts";
 import { checkCode, sendCode } from "../clients/twilio.ts";
 import type { Background } from "../services/system/background.ts";
 import { allowAlert, allowCode } from "../services/security/codeLimit.ts";
@@ -52,6 +53,7 @@ export async function createAuth({ pool, background, mail }: AuthDeps) {
     },
     plugins: [
       expo(),
+      webReturnOnly,
       signInHistory(pool, background),
       // Refuses banned people. Its own addresses stay closed: the dashboard has its own.
       admin({ bannedUserMessage: `This account cannot sign in. Write to ${HELP}.` }),

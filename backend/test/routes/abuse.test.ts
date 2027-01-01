@@ -5,6 +5,7 @@ import request from "supertest";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import { createApp } from "../../src/app.ts";
 import { migrate } from "../../src/db/migrate.ts";
+import { uploadSlots } from "../../src/middleware/uploadSlots.ts";
 import { misuse } from "../../src/repositories/misuse.ts";
 import { allowAlert } from "../../src/services/security/codeLimit.ts";
 import { vault } from "../../src/services/security/vault.ts";
@@ -65,6 +66,15 @@ describe.skipIf(!url)("abusing the features", () => {
       open.forEach((r) => r.destroy());
       server.close();
     }
+  });
+
+  test("an upload whose sender already left takes no slot", () => {
+    const slots = uploadSlots();
+    let let_in = 0;
+    const send = (user: string, closed: boolean) => slots({} as never, { closed, locals: { userId: user }, once: () => {}, status: () => ({ json: () => {} }) } as never, () => void let_in++);
+    for (let i = 0; i < 10; i++) send(`gone${i}`, true);
+    send("here", false);
+    expect(let_in).toBe(1);
   });
 
   test("closing the account and coming back does not give new card tries", async () => {

@@ -20,6 +20,9 @@ Read `CLAUDE.md` first: it has the rules and the folder map. This file holds wha
 - Every action that costs money or sends a message has a limit per person and a total one.
 - Closing an account must not reset fraud counts, limits or blocks.
 - Reset codes wait longer each time (`repositories/codeWait.ts`). The app shows a countdown, not an error.
+- Only Google and Apple sign-in are open. Before opening email or phone codes, limit tries per address and ask for a fresh sign-in.
+- A browser sign-in never returns to an app link.
+- Locking an account to a phone needs a fresh sign-in.
 - A locked account lets only trusted phones act, including signing other phones out.
 - Lists are paged, lookups are indexed, and no loop runs a query or a search inside a loop when one query or a `Map` does it.
 

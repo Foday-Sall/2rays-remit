@@ -7,6 +7,7 @@ const LONGEST_MS = 3 * 60_000;
 export function uploadSlots(): RequestHandler {
   const uploading = new Set<string>();
   return (req, res, next) => {
+    if (res.closed) return; // the sender has gone, and "close" will not come again to free a slot
     const userId = res.locals.userId as string;
     if (uploading.has(userId)) return void res.status(429).json({ error: "Your photos are still being sent. Wait a moment." });
     if (uploading.size >= AT_ONCE) return void res.status(503).json({ error: "Many people are sending photos right now. Try again in a minute." });

@@ -40,13 +40,6 @@ export async function listDevices(pool: Pool, userId: string) {
   return rows as { device_id: string; ref: string; name: string; approved: boolean }[];
 }
 
-// A phone seen only today could be a thief's, unless it is the only one there is.
-export const isNewcomer = async (pool: Pool, userId: string, deviceId: string) => !!(await pool.query(
-  `select 1 from user_devices where user_id = $1 and device_id <> $2
-     and not exists (select 1 from user_devices where user_id = $1 and device_id = $2 and first_seen < now() - interval '1 day') limit 1`,
-  [userId, deviceId],
-)).rowCount;
-
 // Locking keeps this device and drops the trust in every other one.
 export async function lockTo(pool: Pool, userId: string, deviceId: string) {
   await pool.query("insert into device_locks (user_id, device_id) values ($1, $2) on conflict (user_id) do nothing", [userId, deviceId]);

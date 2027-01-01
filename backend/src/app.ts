@@ -20,8 +20,8 @@ import { telegramRoutes } from "./routes/telegram.ts";
 
 type AuthHandler = Parameters<typeof toNodeHandler>[0];
 
-// Only the sign-in calls our apps use are open. Add one here when an app needs it.
-const SIGN_IN_CALLS = /^\/api\/auth\/(?:get-session|sign-out|revoke-other-sessions|error|expo-authorization-proxy|callback\/[\w-]+|sign-in\/(?:social|email-otp)|email-otp\/send-verification-otp|phone-number\/(?:send-otp|verify))$/;
+// Only the sign-in calls our apps use are open. Email and phone codes need limits per address before they are added back.
+const SIGN_IN_CALLS = /^\/api\/auth\/(?:get-session|sign-out|revoke-other-sessions|error|expo-authorization-proxy|callback\/[\w-]+|sign-in\/social)$/;
 // Better Auth would read a body of any size, so it is read here first, with a limit.
 const smallBody: RequestHandler[] = [express.text({ type: () => true, limit: "64kb" }), (req, _res, next) => { req.body ||= undefined; next(); }];
 

@@ -58,6 +58,8 @@ describe.skipIf(!url)("the doors of the API, with the real sign-in library", () 
     }
     // off without a Turnstile key
     await request(api).post("/api/auth/email-otp/send-verification-otp").set("Origin", own).send({ email: "x@example.com", type: "sign-in" }).expect(404);
+    for (const path of ["sign-in/email-otp", "phone-number/send-otp", "phone-number/verify"]) await request(api).post(`/api/auth/${path}`).set("Cookie", cookie).set("Origin", own).send({}).expect(404);
+    for (const callbackURL of ["com.tworays.remit:///", " COM.TWORAYS.REMIT://x"]) await request(api).post("/api/auth/sign-in/social").set("Origin", own).send({ provider: "google", callbackURL }).expect(400);
     const google = await request(api).post("/api/auth/sign-in/social").set("Origin", own).send({ provider: "google", callbackURL: `${own}/login/` }).expect(200);
     expect(google.body.url).toMatch(/^https:\/\/accounts\.google\.com\//);
   });

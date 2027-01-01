@@ -112,7 +112,8 @@ describe.skipIf(!url)("Device lock with a real database", () => {
     await pin(thief, "fanta").expect(200);
     expect((await lockOld(thief).expect(403)).body.error).toMatch(/sign in again/);
     await pin(phone, "fanta").expect(200);
-    expect((await lockOld(phone).expect(200)).body.lockedHere).toBe(true);
+    await lockOld(phone).expect(403); // however long it has known the account
+    expect((await lock(phone, true).set("x-user", "fanta").expect(200)).body.lockedHere).toBe(true);
   });
 
   test("the lock cannot be switched endlessly, since each change writes an email", async () => {

@@ -37,12 +37,14 @@ export async function countCardFail(pool: Pool, paymentIntentId: string): Promis
   return rows[0] && (await misuse(pool, rows[0].user_id)) ? { id: rows[0].id } : null;
 }
 
-// What a person must look at first. Once an admin chose to send it, nothing here stops it.
+// What a person must look at first. An admin's "send it" holds until the customer is stopped again.
 export async function needsApproval(pool: Pool, transferId: string): Promise<{ stopped: boolean; holdRisky: boolean }> {
   const { rows } = await pool.query(
-    `select exists (select 1 from blocked_users where user_id = ${samePerson("t.user_id")})
-              or exists (select 1 from kyc_submissions where user_id = t.user_id and status = 'rejected') as stopped, p.hold_risky
-     from transfers t, pricing_settings p where p.id = 1 and t.id = $1 and t.approved_at is null`,
+    `select exists (select 1 from blocked_users b where b.user_id = ${samePerson("t.user_id")} and (t.approved_at is null or b.blocked_at > t.approved_at))
+              or exists (select 1 from kyc_submissions k where k.user_id = t.user_id and k.status <> 'approved'
+                         and (t.approved_at is null or greatest(k.reviewed_at, k.submitted_at) > t.approved_at)) as stopped,
+            p.hold_risky and t.approved_at is null as hold_risky
+     from transfers t, pricing_settings p where p.id = 1 and t.id = $1`,
     [transferId],
   );
   return { stopped: !!rows[0]?.stopped, holdRisky: !!rows[0]?.hold_risky };

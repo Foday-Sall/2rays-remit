@@ -56,7 +56,7 @@ export function customers(schema: string) {
     now.service = payoutService(pool, payments, now.payout, quiet, undefined, (user, m) => void mails.push(`${user}: ${m.subject}`));
     now.api = createApp({
       pool, payments, payouts: now.service, requirePhoneVerified: true,
-      getUser: async (h) => (h["x-user"] ? { id: String(h["x-user"]), phoneVerified: h["x-phone"] !== "no" } : null),
+      getUser: async (h) => (h["x-user"] ? { id: String(h["x-user"]), phoneVerified: h["x-phone"] !== "no", freshSignIn: true } : null),
     });
   });
 

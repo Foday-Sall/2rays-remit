@@ -19,11 +19,11 @@ describe.skipIf(!url)("sending limits", () => {
     expect((await mine()).leftUsd).toBe(20);
     expect((await create()).body.error).toBe("You can send $20 more for now. Your limit is $120 in 24 hours.");
     expect((await create("u2")).status).toBe(201);
-    await pool.query("update transfers set created_at = now() - interval '25 hours' where id = $1", [body.id]);
+    await pool.query("update transfers set created_at = now() - interval '25 hours', paid_at = now() - interval '25 hours' where id = $1", [body.id]);
     const second = await create("u1", { ...wallet, sendUsd: 100 });
     await pay(second.body.id);
     expect((await create()).body.error).toBe("You reached your limit of $200 in 30 days. Try again later.");
-    await pool.query("update transfers set created_at = now() - interval '31 days'");
+    await pool.query("update transfers set created_at = now() - interval '31 days', paid_at = now() - interval '31 days'");
     expect((await create()).status).toBe(201);
   });
 

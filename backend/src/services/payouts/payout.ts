@@ -1,6 +1,6 @@
 import type { Pool } from "pg";
 import type { Payments } from "../../clients/stripe.ts";
-import { CLAIMED_AT_ONCE, claimStuck, countPayoutTry, findByPaymentIntent, findByPayoutId, holdTransfer, markPaid, markSentByHand, noteWaiting, releaseTransfer, setStatus, type Transfer } from "../../repositories/transfers.ts";
+import { CLAIMED_AT_ONCE, claimStuck, countPayoutTry, findByPaymentIntent, findByPayoutId, holdTransfer, isByHand, markPaid, markSentByHand, noteWaiting, releaseTransfer, setByHand, setStatus, type Transfer } from "../../repositories/transfers.ts";
 import { BadRequest } from "../../errors.ts";
 import { PayoutError, type PayoutClient } from "../../clients/waychit.ts";
 import { describe, usd } from "../telegram/send.ts";
@@ -14,7 +14,7 @@ import type { Notify } from "../messages/notify.ts";
 const AT_ONCE = 5;
 const MAX_TRIES = 10;
 const MAX_ROUNDS = 10;
-const UNPAID_MINUTES = 60; // longer than the 30 minutes a price is held
+const PRICE_HELD_MINUTES = 30; // after this an unpaid payment is closed, so an old rate cannot be paid later
 
 export function payoutService(pool: Pool, payments: Payments, payouts: PayoutClient, log: Pick<typeof logger, "warn" | "error"> = logger, tell: (text: string) => void = () => {}, notify: Notify = () => {}) {
   const email = (kind: "paid" | "delivered" | "refunded", t: Transfer) => notify(t.userId, transferMessage(kind, t));
@@ -71,6 +71,7 @@ export function payoutService(pool: Pool, payments: Payments, payouts: PayoutCli
   // Returns false when someone else is paying it at this moment.
   async function send(t: Transfer) {
     if (!(await holdTransfer(pool, t.id))) return false;
+    if (await isByHand(pool, t.id)) { await releaseTransfer(pool, t.id); return true; }
     try {
       // A test card must never send real money, not even after the switch to a live Stripe key.
       if (!t.live) throw new PayoutError(401, "This was a Stripe test payment, so no real money is sent for it.");
@@ -121,9 +122,9 @@ export function payoutService(pool: Pool, payments: Payments, payouts: PayoutCli
     if (t.live && (await holdTransfer(pool, t.id))) await settleRefused(t, `no luck after ${MAX_TRIES} tries`);
   }
 
-  async function forEachStuck(status: string, work: (t: Transfer) => Promise<unknown>, minutes = 1) {
+  async function forEachStuck(status: string, work: (t: Transfer) => Promise<unknown>, madeMinutes = 0) {
     for (let round = 0; round < MAX_ROUNDS; round++) {
-      const stuck = await claimStuck(pool, status, minutes);
+      const stuck = await claimStuck(pool, status, 1, madeMinutes);
       for (let i = 0; i < stuck.length; i += AT_ONCE) {
         const results = await Promise.allSettled(stuck.slice(i, i + AT_ONCE).map(work));
         for (const r of results) if (r.status === "rejected") log.error({ err: r.reason }, `Retry of a ${status} transfer failed`);
@@ -164,6 +165,8 @@ export function payoutService(pool: Pool, payments: Payments, payouts: PayoutCli
       email("delivered", t);
       tell(`Sent by hand\n${describe(t)}`);
     }),
+    // Taken before the admin moves any money, and only if no payout already exists.
+    claimByHand: (t: Transfer) => byHand(t, async () => void (await setByHand(pool, t.id, true))),
     refundByHand: (t: Transfer) => byHand(t, () => fail(t)),
     apply,
     confirmPaid,
@@ -177,7 +180,7 @@ export function payoutService(pool: Pool, payments: Payments, payouts: PayoutCli
       await forEachStuck("PAID", (t) => (t.payoutTries >= MAX_TRIES ? giveUp(t) : send(t)));
       await forEachStuck("PAYOUT_PENDING", async (t) => apply(t, (await payouts.get(t.payoutId!)).status));
       await forEachStuck("PAYOUT_FAILED", fail);
-      await forEachStuck("CREATED", settleUnpaid, UNPAID_MINUTES);
+      await forEachStuck("CREATED", settleUnpaid, PRICE_HELD_MINUTES);
       await handMade.follow();
     },
   };

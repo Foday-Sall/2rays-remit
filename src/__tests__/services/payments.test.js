@@ -17,7 +17,7 @@ const server = ({ receiveGmd = 3600, status = 'CREATED' } = {}) => api.mockImple
   ok: true, body: options?.method === 'POST' ? { id: 't1', totalCents: 5315, receiveGmd } : { status },
 }));
 const pay = () => payWithStripe(recipient, 53.15, '$53.15');
-const keys = () => api.mock.calls.filter(([, o]) => o?.method === 'POST').map(([, o]) => o.headers['Idempotency-Key']);
+const keys = () => api.mock.calls.filter(([path, o]) => path === '/transfers' && o?.method === 'POST').map(([, o]) => o.headers['Idempotency-Key']);
 beforeEach(() => { jest.clearAllMocks(); transferDone(); });
 
 test('a lower rate stops the payment even when the total is the same', async () => {
@@ -94,4 +94,24 @@ test('when the payment never opened, the next try is a clean new transfer', asyn
   expect(started()).toBe(2);
   await pay(); // the second one opened, so it is continued
   expect(started()).toBe(2);
+});
+
+test('a retry long after never charges again for a send that went through', async () => {
+  server();
+  stripe.confirmPaymentSheetPayment.mockResolvedValue({ error: { code: 'Failed', message: 'Network error' } });
+  await pay();
+  api.mockResolvedValue({ ok: true, body: { id: 't1', status: 'PAID', totalCents: 5315, receiveGmd: 3600 } });
+  const later = jest.spyOn(Date, 'now').mockReturnValue(Date.now() + 40 * 60_000);
+  expect(await pay()).toMatchObject({ ok: true, transferId: 't1' });
+  expect(new Set(keys()).size).toBe(1);
+  later.mockRestore();
+});
+
+test('a new price after a payment went unseen finds that payment first', async () => {
+  server();
+  stripe.confirmPaymentSheetPayment.mockResolvedValue({ error: { code: 'Failed', message: 'Network error' } });
+  await pay();
+  api.mockResolvedValue({ ok: true, body: { id: 't1', status: 'PAID' } });
+  expect(await payWithStripe({ ...recipient, receiveGmd: 3550 }, 53.15, '$53.15')).toMatchObject({ ok: true, transferId: 't1' });
+  expect(new Set(keys()).size).toBe(1);
 });

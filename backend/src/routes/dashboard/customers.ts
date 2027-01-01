@@ -54,7 +54,7 @@ export function customersRoutes({ pool, vault, tell = () => {} }: Deps) {
     const { userId, action } = req.params;
     const reason = action === "block" && req.body?.reason ? parseBody(reasonInput, req.body).reason : null;
     if (!(await pool.query('select 1 from "user" where id = $1', [userId])).rowCount) return void res.status(404).json({ error: "Not found." });
-    if (action === "block") await pool.query("insert into blocked_users (user_id, blocked_by, reason) values ($1, $2, $3) on conflict do nothing", [userId, res.locals.admin, reason]);
+    if (action === "block") await pool.query("insert into blocked_users (user_id, blocked_by, reason) values ($1, $2, $3) on conflict (user_id) do update set blocked_by = $2, reason = $3, blocked_at = now() where blocked_users.blocked_by = 'ban'", [userId, res.locals.admin, reason]);
     else if (action === "unblock") await pool.query("delete from blocked_users where user_id = $1", [userId]);
     else return void res.status(404).json({ error: "Not found." });
     await audit(pool, res, action, userId, reason ?? "");

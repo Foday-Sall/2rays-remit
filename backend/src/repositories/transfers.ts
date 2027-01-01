@@ -76,6 +76,11 @@ export const DISPUTED = "exists (select 1 from disputes d where d.payment_intent
 export const isDisputed = async (pool: Pool, id: string) => (await pool.query(`select 1 from transfers where id = $1 and ${DISPUTED}`, [id])).rowCount === 1;
 export const releaseTransfer = (pool: Pool, id: string) => pool.query("update transfers set held_until = null where id = $1", [id]);
 
+// Marks that an admin is paying this one themselves, or hands it back to be sent automatically.
+export const setByHand = async (pool: Pool, id: string, on: boolean) =>
+  (await pool.query("update transfers set by_hand_at = case when $2 then now() end, updated_at = now() where id = $1 and status = 'PAID'", [id, on])).rowCount === 1;
+export const isByHand = async (pool: Pool, id: string) => !!(await pool.query("select 1 from transfers where id = $1 and by_hand_at is not null", [id])).rowCount;
+
 // A receipt number can close one transfer, never two.
 export async function markSentByHand(pool: Pool, id: string, reference: string) {
   try {
@@ -102,14 +107,15 @@ export async function noteWaiting(pool: Pool, id: string, reason: string) {
 }
 
 export const CLAIMED_AT_ONCE = 50;
-export async function claimStuck(pool: Pool, status: string, minutes: number) {
+export async function claimStuck(pool: Pool, status: string, minutes: number, madeMinutes = 0) {
   // Taking a transfer also stamps it, so another run at the same moment skips it.
   const { rows } = await pool.query(
     `update transfers set updated_at = now() where id in (
-       select id from transfers where status = $1 and updated_at < now() - make_interval(mins => $2)
+       select id from transfers where status = $1 and updated_at < now() - make_interval(mins => $2) and created_at <= now() - make_interval(mins => $3)
+         and by_hand_at is null
        order by updated_at limit ${CLAIMED_AT_ONCE} for update skip locked
      ) returning *`,
-    [status, minutes],
+    [status, minutes, madeMinutes],
   );
   return rows.map(toTransfer);
 }
@@ -157,7 +163,7 @@ export async function markRefundedAfter(pool: Pool, paymentIntentIds: string[]) 
 // The only place a transfer becomes PAID. It only matches CREATED, so a repeated webhook gets nothing back.
 export async function markPaid(pool: Pool, paymentIntentId: string, live: boolean) {
   const { rows } = await pool.query(
-    "update transfers set status = 'PAID', live = $2, updated_at = now() where stripe_payment_intent_id = $1 and status = 'CREATED' returning *",
+    "update transfers set status = 'PAID', live = $2, paid_at = now(), updated_at = now() where stripe_payment_intent_id = $1 and status = 'CREATED' returning *",
     [paymentIntentId, live],
   );
   return rows[0] ? toTransfer(rows[0]) : null;

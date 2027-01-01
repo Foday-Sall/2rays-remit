@@ -17,7 +17,7 @@ export function payouts(schema: string) {
   const refund = vi.fn(async () => {});
   const check = vi.fn();
   const said: string[] = [];
-  const service = payoutService(pool, { refund, check } as any, waychitClient("https://waychit.test", "k"), quiet, (text) => said.push(text));
+  const service = payoutService(pool, { refund, check, closeUnpaid: async () => "canceled" } as any, waychitClient("https://waychit.test", "k"), quiet, (text) => said.push(text));
   const now = {} as { answer: (method: string, path: string, body?: any) => [number, unknown] };
 
   const add = async (status: string, payoutId: string | null = null, live = true) => {

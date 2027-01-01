@@ -21,8 +21,8 @@ export async function limitsOf(db: Pool | PoolClient, userId: string, withOpenEx
          select min(max_usd) as max_usd, min(daily_usd) as daily_usd, min(monthly_usd) as monthly_usd
          from customer_limits where user_id = ${samePerson("$1")}) o on c.user_id is null
        cross join lateral (
-         select coalesce(sum(send_cents) filter (where created_at > now() - interval '24 hours'), 0) as day, coalesce(sum(send_cents), 0) as month
-         from transfers where user_id = ${samePerson("$1")} and created_at > now() - interval '30 days'
+         select coalesce(sum(send_cents) filter (where coalesce(paid_at, created_at) > now() - interval '24 hours'), 0) as day, coalesce(sum(send_cents), 0) as month
+         from transfers where user_id = ${samePerson("$1")} and created_at > now() - interval '31 days' and coalesce(paid_at, created_at) > now() - interval '30 days'
            and (status in ('PAID', 'PAYOUT_PENDING', 'DELIVERED') or $2::uuid is not null and id <> $2::uuid and ${OPEN})) s
      where p.id = 1`,
     [userId, withOpenExcept ?? null],

@@ -25,12 +25,12 @@ describe.skipIf(!url)("paying for a transfer", () => {
     expect(await list("u2")).toEqual([]);
   });
 
-  test("an unpaid transfer is closed after an hour and cannot be paid", async () => {
+  test("an unpaid transfer is closed after 30 minutes and cannot be paid", async () => {
     const { body } = await create();
     await request(now.api).post(`/transfers/${body.id}/payment-intent`).set("x-user", "u1").send({ paymentMethodId: "pm_1" });
     await now.service.retryStuck();
     expect(await statusOf(body.id)).toBe("CREATED"); // too early
-    await pool.query("update transfers set updated_at = now() - interval '61 minutes'");
+    await pool.query("update transfers set created_at = now() - interval '31 minutes', updated_at = now() - interval '31 minutes'");
     await now.service.retryStuck();
     expect(await statusOf(body.id)).toBe("EXPIRED");
     const late = await request(now.api).post(`/transfers/${body.id}/payment-intent`).set("x-user", "u1").send({ paymentMethodId: "pm_1" });
@@ -40,7 +40,7 @@ describe.skipIf(!url)("paying for a transfer", () => {
   test("a payment whose webhook never came is still sent, once", async () => {
     const { body } = await create();
     await request(now.api).post(`/transfers/${body.id}/payment-intent`).set("x-user", "u1").send({ paymentMethodId: "pm_1" });
-    await pool.query("update transfers set updated_at = now() - interval '61 minutes'");
+    await pool.query("update transfers set created_at = now() - interval '31 minutes', updated_at = now() - interval '31 minutes'");
     vi.mocked(payments.closeUnpaid).mockResolvedValueOnce("succeeded");
     await now.service.retryStuck();
     await now.service.retryStuck();

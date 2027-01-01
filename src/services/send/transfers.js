@@ -73,12 +73,27 @@ export async function wasPaidAnyway(transferId) {
 // Trying the same send again continues the same transfer, so a payment that went through unseen is not taken twice.
 async function startOrContinue(recipient, totalUsd) {
   const what = JSON.stringify([recipient, totalUsd]);
-  if (unfinished?.what !== what) unfinished = { what, key: Crypto.randomUUID(), at: Date.now() };
+  // The same send to the same person, whatever the price is now.
+  const who = JSON.stringify([recipient.channel, recipient.phone, recipient.accountNumber, recipient.sendUsd]);
+  const fresh = () => ({ what, who, key: Crypto.randomUUID(), at: Date.now() });
+  if (unfinished?.what !== what) {
+    if (unfinished?.opened && unfinished.who === who) {
+      const before = await transferStatus(unfinished.id);
+      if (!before) return { ok: false, body: { error: 'Could not check your last try. Check your connection and try again.' } };
+      if (before.paid) return { ok: true, body: { id: unfinished.id, status: 'PAID' } };
+    }
+    unfinished = fresh();
+  }
   const made = await startTransfer(recipient, unfinished.key);
-  const over = made.body.status === 'EXPIRED' || Date.now() - unfinished.at > TRY_AGAIN_MS;
+  if (made.ok) unfinished.id = made.body.id;
+  // Only a transfer that was never paid may be replaced by a new one.
+  const { status } = made.body;
+  const over = status === 'EXPIRED' || ((!status || status === 'CREATED') && Date.now() - unfinished.at > TRY_AGAIN_MS);
   if (!made.ok || !over) return made;
-  unfinished = { what, key: Crypto.randomUUID(), at: Date.now() };
-  return startTransfer(recipient, unfinished.key);
+  unfinished = fresh();
+  const next = await startTransfer(recipient, unfinished.key);
+  if (next.ok) unfinished.id = next.body.id;
+  return next;
 }
 
 // Makes the transfer before any card is charged, and stops if the price moved since the screen was shown.

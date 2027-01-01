@@ -82,7 +82,11 @@ export const ban = async (pool: Pool, id: string, reason: string) =>
 
 export const unban = async (pool: Pool, id: string) =>
   (await pool.query(
-    `with freed as (delete from blocked_users where user_id = $1 and blocked_by = 'ban')
+    `with owing as (
+       select 1 from disputes d join transfers t on t.stripe_payment_intent_id = d.payment_intent_id join pricing_settings p on p.id = 1 and p.block_on_dispute
+       where t.user_id = $1 and d.status not in ('won', 'warning_closed')
+     ), kept as (update blocked_users set blocked_by = 'dispute', reason = null where user_id = $1 and blocked_by = 'ban' and exists (select 1 from owing)),
+     freed as (delete from blocked_users where user_id = $1 and blocked_by = 'ban' and not exists (select 1 from owing))
      update "user" set banned = false, "banReason" = null, "banExpires" = null where id = $1`,
     [id],
   )).rowCount === 1;

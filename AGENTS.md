@@ -16,6 +16,9 @@ Read `CLAUDE.md` first: it has the rules and the folder map. This file holds wha
 - A notice from outside is only a hint. Ask the card or payout company again with our own key, and check the money matches the transfer.
 - Never refund a payout without asking the payout partner whether it already went out.
 - A test card payment never sends real money.
+- Never start a new payment until the last one is known to be unpaid.
+- Before an admin pays by hand, the transfer is marked so nothing else sends or refunds it.
+- Limits count from `paid_at`, and an unpaid payment is closed when its price stops being held.
 - Uploads: check the size, that it is a real photo and its pixel size. Limit uploads per person and in total before reading the body.
 - Every action that costs money or sends a message has a limit per person and a total one.
 - Closing an account must not reset fraud counts, limits or blocks.

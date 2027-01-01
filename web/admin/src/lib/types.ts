@@ -13,7 +13,7 @@ export type Overview = { days: Day[]; wallets: Wallet[]; statuses: StatusCount[]
 
 export type Transfer = {
   id: string; status: TransferStatus; total_cents: number; receive_gmd: Num; channel: string; bank_name: string | null; phone_number: string | null; account_number: string | null;
-  recipient_name: string | null; payout_id: string | null; payout_error: string | null; refund_failed_at: string | null; created_at: string; email: string | null; sender: string | null;
+  recipient_name: string | null; payout_id: string | null; payout_error: string | null; refund_failed_at: string | null; by_hand_at: string | null; created_at: string; email: string | null; sender: string | null;
 };
 
 export type OwnLimits = { max_usd: Num | null; daily_usd: Num | null; monthly_usd: Num | null };

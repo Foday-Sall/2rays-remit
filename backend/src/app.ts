@@ -46,6 +46,8 @@ export function createApp(deps: Deps, auth?: AuthHandler) {
   app.use(logRefusals);
   if (deps.adminOrigin) app.use("/admin/api", onlyFrom(deps.adminOrigin));
   if (deps.allowedOrigins) app.use(cors(deps.allowedOrigins));
+  // On a locked account, only a trusted phone may sign the others out.
+  app.post("/api/auth/revoke-other-sessions", deviceGate(deps));
   if (auth) app.route(SIGN_IN_CALLS).get(toNodeHandler(auth)).post(smallBody, toNodeHandler(auth));
   app.use(healthRoutes(), pricingRoutes(deps), webhookRoutes(deps));
   if (deps.adminDir) app.use("/admin", express.static(deps.adminDir, { setHeaders: keepBuilt }), dashboardPage(deps.adminDir));

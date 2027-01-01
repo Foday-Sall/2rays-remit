@@ -80,9 +80,9 @@ describe.skipIf(!url)("PIN with a real database", () => {
 
   test("a forgotten PIN is replaced with an emailed code, without signing in again", async () => {
     await request(app).put("/pin").set("x-user", "fatou").send({ pin: "123412" }).expect(204);
-    expect((await post("/pin/code", {}).expect(200)).body).toEqual({ sentTo: "f***@example.com" });
+    expect((await post("/pin/code", {}).expect(200)).body).toEqual({ sentTo: "f***@example.com", waitSeconds: 60 });
     const code = lastCode();
-    await post("/pin/code", {}).expect(429); // one a minute
+    expect((await post("/pin/code", {}).expect(429)).body).toMatchObject({ sentTo: "f***@example.com", waitSeconds: 60 });
     expect((await post("/pin/code/check", { code: wrong(code) })).body).toEqual({ ok: false });
     expect((await post("/pin/code/check", { code })).body).toEqual({ ok: true });
     expect((await post("/pin/reset", { code, pin: "987698" })).body).toEqual({ ok: true });
@@ -103,6 +103,19 @@ describe.skipIf(!url)("PIN with a real database", () => {
     await pool.query("update pin_codes set sends = 5 where user_id = 'fatou'");
     await again();
     await post("/pin/code", {}).expect(429);
+  });
+
+  test("each new code waits longer: 1 minute, then 3, then the hour", async () => {
+    await pool.query("delete from code_sends; delete from pin_codes");
+    const ask = () => post("/pin/code", {});
+    const later = (minutes: number) => pool.query(`update pin_codes set sent_at = now() - interval '${minutes} minutes'`);
+    expect((await ask().expect(200)).body.waitSeconds).toBe(60);
+    await later(2);
+    expect((await ask().expect(200)).body.waitSeconds).toBe(180);
+    await later(2);
+    expect((await ask().expect(429)).body.waitSeconds).toBeLessThanOrEqual(60);
+    await later(4);
+    expect((await ask().expect(200)).body.waitSeconds).toBeGreaterThan(3500); // three an hour per email
   });
 
   test("locks after 5 wrong tries, and a reset clears it", async () => {

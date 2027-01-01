@@ -44,6 +44,7 @@ export function customers(schema: string) {
     await pool.query(`drop schema if exists ${schema} cascade; create schema ${schema}`);
     await migrate(pool);
     await pool.query('create table "user" (id text primary key, email text)');
+    await pool.query('create table "session" (id text primary key, "userId" text)');
     await pool.query("insert into user_profiles (user_id, first_name, last_name, birth_date) values ('u1', 'Awa', 'Jallow', '1990-02-03'), ('u2', 'Modou', 'Sarr', '1990-02-03')");
   });
   afterAll(() => pool.end());

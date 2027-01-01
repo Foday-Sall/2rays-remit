@@ -2,6 +2,7 @@ import { Router, type Request } from "express";
 import type { Deps } from "../deps.ts";
 import { makeUserLimiter } from "../middleware/rateLimit.ts";
 import { requireSignIn } from "../middleware/requireSignIn.ts";
+import { codeWait } from "../repositories/codeWait.ts";
 import { countCodeTry, giveTryBack, saveCode, useCode } from "../repositories/pinCodes.ts";
 import { clearTries, countTry, pinDigits, removePin, savePin, secondsLocked } from "../repositories/pins.ts";
 import { addSignIn } from "../repositories/signIns.ts";
@@ -80,11 +81,15 @@ export const pinRoutes = ({ pool, getUser, limiter: makeLimiter = makeUserLimite
       const email = await verifiedEmail(pool, userId);
       if (!send) return void res.status(503).json({ error: "Email is not available right now. Please try again later." });
       if (!email) return void res.status(400).json({ error: "This account has no email address. Log out and sign in again." });
-      if (!(await allowCode(pool, email, tell))) return void res.status(429).json({ error: "Too many codes were asked for. Try again in an hour." });
+      const sentTo = email.replace(/^(.)[^@]*/, "$1***");
+      const tooSoon = async (error: string) => void res.status(429).json({ error, sentTo, waitSeconds: await codeWait(pool, userId, email) });
+      // Asked first, so a second tap does not use up the hourly limit.
+      if (await codeWait(pool, userId, email)) return tooSoon("A code was just sent. Check your email, or wait before asking for another.");
+      if (!(await allowCode(pool, email, tell))) return tooSoon("Too many codes were asked for. Try again in an hour.");
       const code = newCode();
-      if (!(await saveCode(pool, userId, hashCode(code, userId)))) return void res.status(429).json({ error: "A code was just sent. Check your email, or wait before asking for another." });
+      if (!(await saveCode(pool, userId, hashCode(code, userId)))) return tooSoon("A code was just sent. Check your email, or wait before asking for another.");
       notify(userId, pinCodeMessage(code));
-      res.json({ sentTo: email.replace(/^(.)[^@]*/, "$1***") });
+      res.json({ sentTo, waitSeconds: await codeWait(pool, userId, email) });
     })
     .post("/pin/code/check", limiter, async (req, res) => {
       const { code } = parseBody(pinCodeInput, req.body ?? {});

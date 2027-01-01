@@ -3,6 +3,7 @@ import type { Deps } from "../deps.ts";
 import { deviceOf } from "../middleware/deviceGate.ts";
 import { makeUserLimiter } from "../middleware/rateLimit.ts";
 import { requireSignIn } from "../middleware/requireSignIn.ts";
+import { signOutOthers } from "../repositories/users.ts";
 import { securityMessages } from "../services/messages/emails.ts";
 import { approveDevice, isNewcomer, listDevices, lockHolder, lockTo, seeDevice, unlock } from "../repositories/devices.ts";
 
@@ -45,6 +46,7 @@ export const deviceRoutes = ({ pool, getUser, notify = () => {}, limiter: makeLi
         if (!holder && !res.locals.freshSignIn && (await isNewcomer(pool, userId, id))) return void res.status(403).json({ error: "For your security, log out and sign in again, then lock your account to this phone." });
         await seeDevice(pool, userId, id, name);
         await lockTo(pool, userId, id);
+        await signOutOthers(pool, userId, res.locals.sessionId);
         if (!holder) notify(userId, securityMessages.accountLocked(name));
       } else if (req.body?.locked === false) {
         await unlock(pool, userId);

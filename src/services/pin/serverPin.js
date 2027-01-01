@@ -3,7 +3,7 @@ import { api } from '../server/api';
 
 async function call(path, options) {
   const res = await api(path, options);
-  if (!res.ok) throw new Error(res.body.error || 'Check your connection and try again.');
+  if (!res.ok) throw Object.assign(new Error(res.body.error || 'Check your connection and try again.'), { status: res.status, body: res.body });
   return res.body;
 }
 

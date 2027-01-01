@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import type { Pool, PoolClient } from "pg";
 import { logger } from "../system/logger.ts";
 
-const hashed = (text: string) => createHash("sha256").update(text.trim().toLowerCase()).digest("hex");
+export const hashed = (text: string) => createHash("sha256").update(text.trim().toLowerCase()).digest("hex");
 
 // One at a time per line, so requests sent together cannot all slip under a limit.
 async function inTurn<T>(pool: Pool, line: string, work: (db: PoolClient) => Promise<T>) {

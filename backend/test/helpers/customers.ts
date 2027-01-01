@@ -24,7 +24,7 @@ export function customers(schema: string) {
       return { status: "succeeded", amountCents: Number(rows[0].total_cents), currency: "usd", transferId: rows[0].id, feeCents: null, live: true, refundedCents: 0, disputed: false };
     },
     closeUnpaid: vi.fn(async () => "canceled"),
-    refund: async (t) => { refunds.push(t.id); }, failedRefunds: async () => [],
+    refund: async (t) => { refunds.push(t.id); }, recentRefunds: async () => ({ failed: [], done: [] }),
     list: async () => ({ payments: [], next: null }), balance: vi.fn(), dispute: vi.fn(), recentDisputes: async () => [],
     verifyWebhook: (payload, sig) => (sig === "good" ? JSON.parse(payload) : null),
   };

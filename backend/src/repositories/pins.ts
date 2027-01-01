@@ -33,6 +33,6 @@ export async function countTry(pool: Pool, userId: string): Promise<(Hashed & { 
 export const clearTries = (pool: Pool, userId: string) => pool.query("update user_pins set fails = 0, locked_until = null where user_id = $1", [userId]);
 
 export async function secondsLocked(pool: Pool, userId: string): Promise<{ seconds: number } | null> {
-  const { rows } = await pool.query("select ceil(extract(epoch from locked_until - now()))::int as seconds from user_pins where user_id = $1", [userId]);
+  const { rows } = await pool.query("select greatest(coalesce(ceil(extract(epoch from locked_until - now())), 0), 1)::int as seconds from user_pins where user_id = $1", [userId]);
   return rows[0] ?? null;
 }

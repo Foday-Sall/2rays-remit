@@ -9,9 +9,9 @@ import { currentPricing } from "../repositories/pricing.ts";
 import { leftCents, limitsOf, overLimit } from "../repositories/limits.ts";
 import { misuse } from "../repositories/misuse.ts";
 import { reserve } from "../repositories/reservePayment.ts";
-import { attachPaymentIntent, createTransfer, findByClientKey, findTransfer, listTransfers, publicTransfer } from "../repositories/transfers.ts";
+import { attachPaymentIntent, createTransfer, findByClientKey, findTransfer, listTransfers, publicTransfer, type Transfer } from "../repositories/transfers.ts";
 import { makeQuote } from "../services/payments/quote.ts";
-import { checkRecipient } from "../services/payments/recipient.ts";
+import { checkRecipient, isSame } from "../services/payments/recipient.ts";
 import { parseBody } from "../validation/parseBody.ts";
 import { paymentMethodInput, transferInput } from "../validation/schemas.ts";
 
@@ -35,15 +35,15 @@ export const transferRoutes = (deps: Deps) => {
     .post("/transfers", moneyLimiter, verified, async (req, res) => {
       const userId = res.locals.userId as string;
       const clientKey = req.get("Idempotency-Key")?.slice(0, 64) || null;
-      if (clientKey) {
-        const earlier = await findByClientKey(pool, userId, clientKey);
-        if (earlier) return void res.json(publicTransfer(earlier));
-      }
       // The app asks for these too, but only this check stops someone calling the API directly.
       const { rowCount } = await pool.query("select 1 from user_profiles where user_id = $1", [userId]);
       if (!rowCount) return void res.status(403).json({ error: "Add your legal name and date of birth first." });
       const b = parseBody(transferInput, req.body ?? {});
       const bank = checkRecipient(b);
+      // The same key continues the same transfer. With other details it would charge for one they did not ask for.
+      const again = (t: Transfer) => (isSame(t, b) ? res.json(publicTransfer(t)) : res.status(409).json({ error: "The details changed. Start again." }));
+      const earlier = clientKey && (await findByClientKey(pool, userId, clientKey));
+      if (earlier) return void again(earlier);
       const [pricing, limits, refused] = await Promise.all([currentPricing(pool), limitsOf(pool, userId), misuse(pool, userId)]);
       const quote = makeQuote(b.sendUsd, { ...pricing, maxUsd: limits.maxCents / 100 });
       const over = refused ?? overLimit(limits, quote.sendCents);
@@ -55,7 +55,7 @@ export const transferRoutes = (deps: Deps) => {
         // A contact without a name arrives as its number, which is no name to give Waychit.
         recipientName: /\p{L}/u.test(b.recipientName ?? "") ? b.recipientName!.slice(0, 100) : null,
       });
-      if (!made) return void res.json(publicTransfer((await findByClientKey(pool, userId, clientKey!))!));
+      if (!made) return void again((await findByClientKey(pool, userId, clientKey!))!);
       res.status(201).json(publicTransfer(made));
     })
     .post("/transfers/:id/payment-intent", moneyLimiter, verified, async (req, res) => {

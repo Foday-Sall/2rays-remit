@@ -24,7 +24,8 @@ export async function countCardFail(pool: Pool, paymentIntentId: string): Promis
 // What a person must look at first. Once an admin chose to send it, nothing here stops it.
 export async function needsApproval(pool: Pool, transferId: string): Promise<{ stopped: boolean; holdRisky: boolean }> {
   const { rows } = await pool.query(
-    `select exists (select 1 from blocked_users where user_id = ${samePerson("t.user_id")}) as stopped, p.hold_risky
+    `select exists (select 1 from blocked_users where user_id = ${samePerson("t.user_id")})
+              or exists (select 1 from kyc_submissions where user_id = t.user_id and status = 'rejected') as stopped, p.hold_risky
      from transfers t, pricing_settings p where p.id = 1 and t.id = $1 and t.approved_at is null`,
     [transferId],
   );

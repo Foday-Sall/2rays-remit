@@ -70,17 +70,22 @@ export async function oneAccount(pool: Pool, id: string) {
   return { ...person, sessions: sessions.rows, history: history.rows };
 }
 
-// Better Auth refuses a new session while "banned" is set.
+// Better Auth refuses a new session while "banned" is set. Money that was not sent yet waits too, also from another account in the same name.
 export const ban = async (pool: Pool, id: string, reason: string) =>
   (await pool.query(
     `with banned as (update "user" set banned = true, "banReason" = $2, "banExpires" = null where id = $1 returning id),
-          ended as (delete from "session" where "userId" in (select id from banned))
+          ended as (delete from "session" where "userId" in (select id from banned)),
+          stopped as (insert into blocked_users (user_id, blocked_by, reason) select id, 'ban', $2 from banned on conflict do nothing)
      select id from banned`,
     [id, reason],
   )).rowCount === 1;
 
 export const unban = async (pool: Pool, id: string) =>
-  (await pool.query(`update "user" set banned = false, "banReason" = null, "banExpires" = null where id = $1`, [id])).rowCount === 1;
+  (await pool.query(
+    `with freed as (delete from blocked_users where user_id = $1 and blocked_by = 'ban')
+     update "user" set banned = false, "banReason" = null, "banExpires" = null where id = $1`,
+    [id],
+  )).rowCount === 1;
 
 export const endSessions = async (pool: Pool, id: string, sessionId: string | null) =>
   (await pool.query(`delete from "session" where "userId" = $1 and ($2::text is null or id = $2)`, [id, sessionId])).rowCount ?? 0;

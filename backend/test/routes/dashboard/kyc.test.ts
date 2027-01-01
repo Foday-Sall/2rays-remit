@@ -3,13 +3,13 @@ import { describe, expect, test } from "vitest";
 import { as, boss, dashboard, jpeg, url } from "../../helpers/dashboard.ts";
 
 describe.skipIf(!url)("ID checks", () => {
-  const { pool, mails, now, sendIds, send } = dashboard("dashboard_kyc_test");
+  const { pool, mails, now, sendIds, approveId, send } = dashboard("dashboard_kyc_test");
 
   test("a first send waits for an approved ID", async () => {
     expect((await send("u1")).body.code).toBe("KYC_REQUIRED");
     await sendIds("u1").expect(201);
     expect((await send("u1")).body.code).toBe("KYC_REQUIRED");
-    await request(now.api).post("/admin/api/kyc/u1/approve").set(boss).expect(200);
+    expect((await approveId("u1")).status).toBe(200);
     await send("u1").expect(201);
     expect(mails).toContain("u1: Your identity is verified");
   });

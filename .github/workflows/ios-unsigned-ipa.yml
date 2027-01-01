@@ -24,9 +24,9 @@ jobs:
       EXPO_PUBLIC_STRIPE_KEY: ${{ vars.STRIPE_PUBLISHABLE_KEY || 'pk_test_51Uop3VCYxmHmwnhCx6KwB1QgCGTLLzVxSMYTVTKEn3OLV2xWvdAzyQcEwDBpG7JIi3X7o7IT9jPOBEecJ9CFjHQ200RZnJhjBb' }}
       EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: ${{ vars.GOOGLE_WEB_CLIENT_ID }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with: { node-version: 20, cache: npm }
 
       - run: npm ci
@@ -62,14 +62,14 @@ jobs:
           zip -qry 2RaysRemit-unsigned.ipa Payload
           ls -lh 2RaysRemit-unsigned.ipa
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           retention-days: 3
           name: 2RaysRemit-unsigned-ipa
           path: 2RaysRemit-unsigned.ipa
           if-no-files-found: error
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: failure()
         with:
           retention-days: 3

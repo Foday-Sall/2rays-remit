@@ -7,7 +7,7 @@ import { makeGetUser } from "./auth/getUser.ts";
 import { stripePayments } from "./clients/stripe.ts";
 import { waychitClient } from "./clients/waychit.ts";
 import { vault } from "./services/security/vault.ts";
-import { env, requireEnv } from "./config/env.ts";
+import { env, requireEnv, requireIdCheck } from "./config/env.ts";
 import type { Deps } from "./deps.ts";
 import { runAfter } from "./services/system/background.ts";
 import { disputeService } from "./services/payments/disputes.ts";
@@ -30,6 +30,7 @@ export function wire(pool: Pool, auth: Awaited<ReturnType<typeof createAuth>>, e
   const disputes = disputeService(pool, payments, tell);
   const refunds = refundService(pool, payments, tell);
   const kycKey = env("KYC_KEY");
+  requireIdCheck(requireEnv("STRIPE_SECRET_KEY"), kycKey);
   const [api, web, dashboard] = [env("BETTER_AUTH_URL"), env("WEB_ORIGIN"), env("ADMIN_ORIGIN")].map((url) => (url ? new URL(url).origin : ""));
   const [team, audience] = [env("CF_ACCESS_TEAM_DOMAIN"), env("CF_ACCESS_AUD")];
   // Half set would quietly fall back to the weaker sign-in.

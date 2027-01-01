@@ -6,7 +6,7 @@ import { after, PAGE } from "../../repositories/adminSearch.ts";
 import { kycMessages } from "../../services/messages/emails.ts";
 import { imageType } from "../../services/security/vault.ts";
 import { parseBody } from "../../validation/parseBody.ts";
-import { reasonInput } from "../../validation/schemas.ts";
+import { approveIdInput, reasonInput } from "../../validation/schemas.ts";
 
 export function kycRoutes({ pool, vault, notify = () => {} }: Deps) {
   const router = Router();
@@ -39,11 +39,14 @@ export function kycRoutes({ pool, vault, notify = () => {} }: Deps) {
     const { userId, decision } = req.params;
     if (decision !== "approve" && decision !== "reject") return void res.status(404).json({ error: "Not found." });
     const reason = decision === "reject" ? parseBody(reasonInput, req.body ?? {}).reason : null;
+    // Photos can be sent again while the page is open, and those were not looked at.
+    const seen = reason === null ? parseBody(approveIdInput, req.body ?? {}).submittedAt : null;
     const { rowCount } = await pool.query(
-      "update kyc_submissions set status = $2, reason = $3, reviewed_at = now(), reviewed_by = $4 where user_id = $1 and status <> 'rejected'",
-      [userId, decision === "approve" ? "approved" : "rejected", reason, res.locals.admin],
+      `update kyc_submissions set status = $2, reason = $3, reviewed_at = now(), reviewed_by = $4
+       where user_id = $1 and status <> 'rejected' and ($5::timestamptz is null or date_trunc('milliseconds', submitted_at) = $5)`,
+      [userId, decision === "approve" ? "approved" : "rejected", reason, res.locals.admin, seen],
     );
-    if (!rowCount) throw new BadRequest("This ID is no longer waiting.");
+    if (!rowCount) throw new BadRequest("This ID changed or is no longer waiting. Open the page again.");
     await audit(pool, res, `id-${decision}`, userId, reason ?? "");
     notify(userId, reason === null ? kycMessages.approved() : kycMessages.rejected(reason));
     res.json({ ok: true });

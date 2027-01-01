@@ -47,6 +47,8 @@ export const kycInput = z.object({
   selfie: z.string({ error: "Add a photo of your face." }).min(1, "Add a photo of your face."),
 });
 
+export const approveIdInput = z.object({ submittedAt: z.iso.datetime("Open the page again, then approve.") });
+
 export const payoutInput = z.object({
   id: z.uuid("Start the payout again."),
   channel: z.enum(["wave", "afrimoney", "qmoney", "yonna", "aps", "bank"], { error: "Choose a wallet or bank." }),

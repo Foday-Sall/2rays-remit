@@ -11,7 +11,7 @@ const wait = (reason: string): Problem => ({ reason, refunded: false });
 // Asked every time, right before the money leaves: a payment can be refunded or disputed while the transfer waits.
 export async function whyWait(pool: Pool, payments: Payments, log: Pick<typeof logger, "warn">, t: Transfer): Promise<Problem | null> {
   const { stopped, holdRisky } = await needsApproval(pool, t.id);
-  if (stopped) return wait("You stopped this customer from sending. Send it or refund it.");
+  if (stopped) return wait("You stopped this customer, or took back their ID. Send it or refund it.");
   try {
     const p = await payments.check(t.stripePaymentIntentId!);
     return paymentProblem(p, t) ?? (p.risky && holdRisky ? wait("Stripe says this card may be stolen. Check the customer, then send it or refund it.") : null);

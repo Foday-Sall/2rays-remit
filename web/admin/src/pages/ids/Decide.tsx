@@ -8,7 +8,7 @@ export function Decide({ k, name }: { k: IdRow; name: string }) {
   const action = useAction();
   const decide = (decision: string, message: string, body?: object) => action.mutate({ path: `/admin/api/kyc/${encodeURIComponent(k.user_id)}/${decision}`, body, message });
   const approve = async () => {
-    if (await ask(`Approve ${name}?`, 'The name and birth date match the ID, and the selfie is the same person.', { yes: 'Approve' })) decide('approve', `${name} is verified`);
+    if (await ask(`Approve ${name}?`, 'The name and birth date match the ID, and the selfie is the same person.', { yes: 'Approve' })) decide('approve', `${name} is verified`, { submittedAt: k.submitted_at });
   };
   const reject = async () => {
     const reason = await askText(`Reject ${name}?`, 'They see this reason and can send new photos.', { yes: 'Reject', danger: true, input: 'Reason' });

@@ -21,7 +21,7 @@ export type Payments = {
   check(paymentIntentId: string): Promise<PaymentCheck>;
   closeUnpaid(paymentIntentId: string): Promise<string>; // "canceled", or "succeeded" if it was paid after all
   refund(t: Transfer): Promise<void>;
-  failedRefunds(): Promise<string[]>; // payments whose refund the bank sent back
+  recentRefunds(): Promise<{ failed: string[]; done: string[] }>; // payment ids. Failed: the bank sent the refund back
   list(filter: PaymentFilter, after?: string): Promise<{ payments: PaymentRow[]; next: string | null }>;
   balance(): Promise<StripeBalance>;
   dispute(id: string): Promise<Dispute>;
@@ -30,7 +30,7 @@ export type Payments = {
 };
 
 const PAGE = 50;
-// A transfer is held for one minute while it is paid or sent, so Stripe must answer well within that.
+// A transfer is held for two minutes while it is paid or sent, so Stripe must answer well within that.
 const QUICK = { timeout: 8_000, maxNetworkRetries: 1 };
 const iso = (seconds: number) => new Date(seconds * 1000).toISOString();
 const idOf = (x: string | { id: string } | null | undefined) => (typeof x === "string" ? x : x?.id ?? null);
@@ -97,14 +97,14 @@ export function stripePayments(secretKey: string, webhookSecret: string): Paymen
         if (e?.code !== "charge_already_refunded") throw e;
       });
     },
-    async failedRefunds() {
-      const failed: string[] = [];
+    async recentRefunds() {
+      const failed: string[] = [], done: string[] = [];
       // A bank can take up to 30 days to send one back.
       for await (const r of stripe.refunds.list({ limit: 100, created: { gte: Math.floor(Date.now() / 1000) - 45 * 86_400 } })) {
         const payment = idOf(r.payment_intent);
-        if (r.status === "failed" && payment) failed.push(payment);
+        if (payment && r.status !== "canceled") (r.status === "failed" ? failed : done).push(payment);
       }
-      return failed;
+      return { failed, done };
     },
     // The plain list is always up to date; Stripe's search can be a minute behind.
     async list(filter, after) {

@@ -40,6 +40,11 @@ export function dashboard(schema: string) {
   };
   const statusOf = async (id: string) => (await pool.query("select status, payout_id from transfers where id = $1", [id])).rows[0];
   const sendIds = (user: string, idImage = jpeg) => request(now.api).post("/kyc").set(as(user)).send({ docType: "passport", idImage, selfie: jpeg });
+  // Approves the photos that are there now, as an admin who just looked at them does.
+  const approveId = async (user: string) => {
+    const { rows } = await pool.query("select submitted_at from kyc_submissions where user_id = $1", [user]);
+    return request(now.api).post(`/admin/api/kyc/${user}/approve`).set(boss).send({ submittedAt: rows[0].submitted_at });
+  };
   const send = (user: string) => request(now.api).post("/transfers").set(as(user)).send({ sendUsd: 50, channel: "wave", phoneNumber: "+220877001234" });
   const setLimits = (user: string, body: object) => request(now.api).put(`/admin/api/customers/${user}/limits`).set(boss).send(body);
 
@@ -70,5 +75,5 @@ export function dashboard(schema: string) {
     });
   });
 
-  return { pool, payments, disputes, refunds, mails, told, now, paidTransfer, statusOf, sendIds, send, setLimits };
+  return { pool, payments, disputes, refunds, mails, told, now, paidTransfer, statusOf, sendIds, approveId, send, setLimits };
 }

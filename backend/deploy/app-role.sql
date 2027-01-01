@@ -17,4 +17,5 @@ alter default privileges for role :"owner" in schema public grant select, insert
 alter default privileges for role :"owner" in schema public grant usage on sequences to :"app";
 
 revoke update, delete on admin_audit, transfer_events from :"app";
+revoke insert, update, delete on ledger_entries from :"app"; -- a trigger writes it
 revoke insert, update, delete on schema_migrations from :"app";

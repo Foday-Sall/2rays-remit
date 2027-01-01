@@ -51,9 +51,9 @@ test("the check before sending reads refunds and the dispute's real result", asy
   expect((await payments.check("pi_1")).disputed).toBe(false);
 });
 
-test("only refunds the bank sent back are reported", async () => {
+test("refunds that worked and refunds the bank sent back are told apart", async () => {
   refunds.list.mockReturnValue([{ status: "succeeded", payment_intent: "pi_1" }, { status: "failed", payment_intent: "pi_2" }, { status: "failed", payment_intent: null }]);
-  expect(await payments.failedRefunds()).toEqual(["pi_2"]);
+  expect(await payments.recentRefunds()).toEqual({ failed: ["pi_2"], done: ["pi_1"] });
 });
 
 test("paying again for a payment that already went through is refused clearly", async () => {

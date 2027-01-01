@@ -147,6 +147,13 @@ export async function markRefundFailed(pool: Pool, paymentIntentIds: string[]) {
   return rows.map(toTransfer);
 }
 
+// Refunded in Stripe by hand, after the family was already paid. Returns only the ones that were not known yet.
+export async function markRefundedAfter(pool: Pool, paymentIntentIds: string[]) {
+  if (!paymentIntentIds.length) return [];
+  const { rows } = await pool.query("update transfers set refunded_after_at = now() where stripe_payment_intent_id = any($1) and status in ('PAYOUT_PENDING', 'DELIVERED') and refunded_after_at is null returning *", [paymentIntentIds]);
+  return rows.map(toTransfer);
+}
+
 // The only place a transfer becomes PAID. It only matches CREATED, so a repeated webhook gets nothing back.
 export async function markPaid(pool: Pool, paymentIntentId: string, live: boolean) {
   const { rows } = await pool.query(

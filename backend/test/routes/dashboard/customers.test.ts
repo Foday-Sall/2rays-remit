@@ -3,11 +3,11 @@ import { describe, expect, test } from "vitest";
 import { as, boss, dashboard, url } from "../../helpers/dashboard.ts";
 
 describe.skipIf(!url)("customers in the dashboard", () => {
-  const { pool, now, paidTransfer, sendIds, send, setLimits } = dashboard("dashboard_customers_test");
+  const { pool, now, paidTransfer, sendIds, approveId, send, setLimits } = dashboard("dashboard_customers_test");
 
   test("a blocked account cannot send", async () => {
     await sendIds("u1");
-    await request(now.api).post("/admin/api/kyc/u1/approve").set(boss).expect(200);
+    await approveId("u1");
     await request(now.api).post("/admin/api/customers/u1/block").set(boss).expect(200);
     expect((await send("u1")).body.code).toBe("BLOCKED");
     await request(now.api).post("/admin/api/customers/u1/unblock").set(boss).expect(200);

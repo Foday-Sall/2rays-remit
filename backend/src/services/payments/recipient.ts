@@ -1,4 +1,5 @@
 import { BadRequest } from "../../errors.ts";
+import type { Transfer } from "../../repositories/transfers.ts";
 
 const WALLETS = ["wave", "afrimoney", "qmoney", "yonna", "aps"];
 const BANKS = ["Ecobank Gambia", "Orabank", "Access Bank", "Megabank"];
@@ -14,3 +15,8 @@ export function checkRecipient(b: any) {
   if (!bank && !PHONE.test(b.phoneNumber ?? "")) throw new BadRequest("Enter a 9-digit Gambian number that starts with 83 or 87.");
   return bank;
 }
+
+// Is this the transfer they already started? The name is left out: it does not decide where the money goes.
+export const isSame = (t: Transfer, b: { sendUsd: number; channel: string; phoneNumber?: string; accountNumber?: string; bankName?: string }) =>
+  t.sendCents === Math.round(b.sendUsd * 100) && t.channel === b.channel
+  && (t.channel === "bank" ? t.accountNumber === b.accountNumber && t.bankName === (b.bankName ?? null) : t.phoneNumber === b.phoneNumber);

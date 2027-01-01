@@ -4,6 +4,7 @@ import { menuWidth } from '../../../../src/platform/window';
 import { createIntent, wasPaidAnyway } from '../../../../src/services/send/transfers';
 import { el, sheet } from '../../platform/dom';
 import { getStripe } from './stripeLoader';
+import { cardMessage } from '../../../../src/utils/errorText';
 
 const LOAD_FAILED = 'Could not load the secure payment form. Check your connection.';
 function placeholder() {
@@ -79,9 +80,9 @@ export default function buildForm(amountCents, label, drop) {
     refresh();
     try {
       const submitted = await elements.submit();
-      if (submitted.error) return fail(submitted.error.message);
+      if (submitted.error) return fail(cardMessage(submitted.error));
       const made = await stripe.createPaymentMethod({ elements });
-      if (made.error) return fail(made.error.message);
+      if (made.error) return fail(cardMessage(made.error));
       let clientSecret = null;
       let refused = null;
       await createIntent(transferId, made.paymentMethod.id, (r) => { clientSecret = r.clientSecret; refused = r.error; });
@@ -89,7 +90,7 @@ export default function buildForm(amountCents, label, drop) {
       const paid = await stripe.confirmPayment({
         clientSecret, confirmParams: { payment_method: made.paymentMethod.id, return_url: window.location.href }, redirect: 'if_required',
       });
-      if (paid.error && (paid.error.decline_code || !(await wasPaidAnyway(transferId)))) return fail(paid.error.message);
+      if (paid.error && (paid.error.decline_code || !(await wasPaidAnyway(transferId)))) return fail(cardMessage(paid.error));
       return done({ ok: true, method: 'Card', transferId });
     } catch (e) {
       // The connection can drop after Stripe took the money, so ask our server before saying it failed.

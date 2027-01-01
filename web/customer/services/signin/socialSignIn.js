@@ -1,5 +1,6 @@
 // The browser goes to Google or Apple and comes back with a session cookie.
 import { authClient } from '../../../../src/services/signin/authClient';
+import { signInMessage } from '../../../../src/utils/errorText';
 
 const PENDING = 'tworays_signin';
 // Read at once, before the app changes the address.
@@ -11,7 +12,7 @@ async function leaveFor(provider) {
   const { error } = await authClient.signIn.social({ provider, callbackURL: here, errorCallbackURL: here });
   if (!error) return { ok: false, canceled: true }; // the page is leaving
   window.sessionStorage.removeItem(PENDING);
-  return { ok: false, message: error.message || 'Sign-in failed.' };
+  return { ok: false, message: signInMessage(error) };
 }
 
 export const signInWithGoogle = () => leaveFor('google');

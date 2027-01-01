@@ -8,7 +8,8 @@ export type Summary = Record<'waiting' | 'sending' | 'refunding' | 'delivered' |
 export type Day = { day: string; transfers: number; cents: number; customers: number };
 export type Wallet = { channel: string; cents: number };
 export type LatestTransfer = { id: string; user_id: string; status: TransferStatus; send_cents: number; channel: string; bank_name: string | null; recipient: string; sender: string | null };
-export type Overview = { days: Day[]; wallets: Wallet[]; latest: LatestTransfer[] };
+export type StatusCount = { status: TransferStatus; transfers: number };
+export type Overview = { days: Day[]; wallets: Wallet[]; statuses: StatusCount[]; latest: LatestTransfer[] };
 
 export type Transfer = {
   id: string; status: TransferStatus; total_cents: number; receive_gmd: Num; channel: string; bank_name: string | null; phone_number: string | null; account_number: string | null;

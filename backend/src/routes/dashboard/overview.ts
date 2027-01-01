@@ -8,7 +8,7 @@ export function overviewRoutes({ pool }: Deps) {
   router.get("/overview", async (req, res) => {
     const off = minutes(req.query.offset);
     const local = (column: string) => `(${column} at time zone 'UTC' - make_interval(mins => $1))::date`;
-    const [days, wallets, latest] = await Promise.all([
+    const [days, wallets, statuses, latest] = await Promise.all([
       pool.query(
         `with t as (select ${local("created_at")} as day, count(*) as transfers, sum(send_cents) as cents from transfers
                     where created_at > now() - interval '31 days' and ${SENT} group by 1),
@@ -18,13 +18,14 @@ export function overviewRoutes({ pool }: Deps) {
         [off],
       ),
       pool.query(`select channel, sum(send_cents) as cents from transfers where created_at > now() - interval '30 days' and ${SENT} group by 1 order by 2 desc`),
+      pool.query(`select status, count(*) as transfers from transfers where created_at > now() - interval '30 days' and status not in ('CREATED', 'EXPIRED') group by 1`),
       pool.query(
         `select t.id, t.user_id, t.status, t.send_cents, t.channel, t.bank_name, coalesce(t.recipient_name, t.phone_number, t.account_number) as recipient, p.first_name || ' ' || p.last_name as sender
          from transfers t left join user_profiles p on p.user_id = t.user_id
          where t.status not in ('CREATED', 'EXPIRED') order by t.created_at desc limit 5`,
       ),
     ]);
-    res.json({ days: numbers(days.rows, "transfers", "cents", "customers"), wallets: numbers(wallets.rows, "cents"), latest: numbers(latest.rows, "send_cents") });
+    res.json({ days: numbers(days.rows, "transfers", "cents", "customers"), wallets: numbers(wallets.rows, "cents"), statuses: numbers(statuses.rows, "transfers"), latest: numbers(latest.rows, "send_cents") });
   });
 
   return router;

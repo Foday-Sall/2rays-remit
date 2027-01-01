@@ -46,6 +46,7 @@ describe.skipIf(!url)("transfers in the dashboard", () => {
     expect(body.days[29]).toMatchObject({ day: new Date(Date.now() - 300 * 60000).toISOString().slice(0, 10), transfers: 1, cents: 5000 });
     expect(body.wallets).toEqual([{ channel: "wave", cents: 5000 }]);
     expect(body.latest).toHaveLength(2);
+    expect(body.statuses.map((s: { status: string; transfers: number }) => `${s.status} ${s.transfers}`).sort()).toEqual(["PAID 1", "REFUNDED 1"]);
     await request(now.api).get("/admin/api/overview?offset=nonsense").set(boss).expect(200);
     await request(now.api).get("/admin/api/overview").set(as("u1")).expect(403);
   });

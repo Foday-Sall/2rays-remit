@@ -1,25 +1,24 @@
+import { Donut } from '@/components/Donut';
 import { Nothing } from '@/components/EmptyState';
-import { Meter } from '@/components/Meter';
 import { SectionHeader } from '@/components/SectionHeader';
+import { WalletLogo } from '@/components/WalletLogo';
 import { Card, CardContent } from '@/components/ui/card';
-import { round } from '@/lib/format';
+import { round, total } from '@/lib/format';
 import type { Wallet } from '@/lib/types';
 import { WALLETS } from '@/lib/words';
-import { WalletLogo } from '@/components/WalletLogo';
+
+// Each wallet keeps its colour, whatever its rank.
+const COLOURS: Record<string, string> = { wave: '#2a62c9', afrimoney: '#8a4fc0', qmoney: '#d9541e', aps: '#5d8a00', yonna: '#0a8fa3', bank: '#b07d00' };
 
 export function Wallets({ wallets }: { wallets: Wallet[] }) {
-  const most = Math.max(...wallets.map((w) => w.cents), 1);
+  const slices = wallets.map((w) => ({ key: w.channel, label: WALLETS[w.channel] || w.channel, value: w.cents, shown: round(w.cents), fill: COLOURS[w.channel] || '#6d788c' }));
   return (
     <Card>
       <SectionHeader icon="wallet" title="Where the money goes" note="Last 30 days" />
-      <CardContent className="grid gap-4">
-        {wallets.length ? wallets.map((w) => (
-          <div key={w.channel} className="grid grid-cols-[132px_1fr_auto] items-center gap-3">
-            <span className="flex items-center gap-2"><WalletLogo id={w.channel} className="size-8" />{WALLETS[w.channel] || w.channel}</span>
-            <Meter part={w.cents / most} />
-            <b className="min-w-[58px] text-right">{round(w.cents)}</b>
-          </div>
-        )) : <Nothing />}
+      <CardContent>
+        {slices.length
+          ? <Donut slices={slices} total={round(total(wallets, 'cents'))} under="sent" about="Money sent to each wallet in the last 30 days" mark={(id) => <WalletLogo id={id} className="size-7" />} />
+          : <Nothing />}
       </CardContent>
     </Card>
   );

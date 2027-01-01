@@ -15,7 +15,7 @@ export function DayByDay({ days }: { days: Day[] }) {
       <SectionHeader icon="overview" title="Day by day" note={NOTES[graph]}>
         <Chips onCard label="Graph" choices={[['cents', 'Money', undefined, 'cash'], ['transfers', 'Transfers', undefined, 'transfers'], ['customers', 'Customers', undefined, 'customers']]} value={graph} onPick={(v) => setGraph(v as Measure)} />
       </SectionHeader>
-      <CardContent><Graph {...dayBars(days, graph)} /></CardContent>
+      <CardContent><Graph height={330} {...dayBars(days, graph)} /></CardContent>
     </Card>
   );
 }

@@ -3,12 +3,25 @@
 admin.2raysremit.com {
 	tls internal
 	encode zstd gzip
-	redir / /admin/
-	@admin path /admin /admin/*
-	handle @admin {
+	# The dashboard's data and built files.
+	@files path /admin/api/* /admin/assets/* /admin/logo.png
+	handle @files {
 		reverse_proxy 127.0.0.1:3000
 	}
-	handle {
+	# Old addresses with /admin in front.
+	handle /admin {
+		redir * /
+	}
+	handle_path /admin/* {
+		redir * {uri}
+	}
+	@closed path /api /api/*
+	handle @closed {
 		respond 404
+	}
+	# Every other address is a dashboard page. The API serves it from /admin.
+	handle {
+		rewrite * /admin{uri}
+		reverse_proxy 127.0.0.1:3000
 	}
 }

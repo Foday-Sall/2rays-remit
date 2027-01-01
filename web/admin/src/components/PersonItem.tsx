@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle } from '@/components/ui/item';
 import { Face } from './Face';
 
-type Props = { name: string; note: string; onOpen?: () => void; children: ReactNode };
+type Props = { name: string; note: ReactNode; onOpen?: () => void; children: ReactNode };
 
 export function PersonItem({ name, note, onOpen, children }: Props) {
   const row = (

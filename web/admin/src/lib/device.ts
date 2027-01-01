@@ -1,16 +1,19 @@
-export const METHOD: Record<string, string> = { google: 'Google', apple: 'Apple', email: 'Email code', phone: 'Phone code' };
+import type { LogoName } from '@/components/BrandLogo';
 
+type Known = [shape: RegExp, name: string, logo: LogoName];
+const APPS: Known[] = [[/okhttp/i, 'Android app', 'android'], [/CFNetwork|Darwin/, 'iPhone app', 'apple']];
+// Most browsers also call themselves Chrome or Safari, so those two come last.
+const BROWSERS: Known[] = [[/Edg/, 'Edge', 'edge'], [/SamsungBrowser/, 'Samsung Internet', 'samsung'], [/OPR\//, 'Opera', 'opera'], [/Firefox|FxiOS/, 'Firefox', 'firefox'], [/Chrome|CriOS/, 'Chrome', 'chrome'], [/Safari/, 'Safari', 'safari']];
 const SYSTEMS: [RegExp, string][] = [[/iPad/, 'iPad'], [/iPhone/, 'iPhone'], [/Android/, 'Android'], [/Windows/, 'Windows'], [/Mac OS X/, 'Mac'], [/Linux|CrOS/, 'Linux']];
-const BROWSERS: [RegExp, string][] = [[/Edg/, 'Edge'], [/SamsungBrowser/, 'Samsung browser'], [/OPR\//, 'Opera'], [/Firefox|FxiOS/, 'Firefox'], [/Chrome|CriOS/, 'Chrome'], [/Safari/, 'Safari']];
-const first = (list: [RegExp, string][], text: string) => list.find(([shape]) => shape.test(text))?.[1];
 
-// What the phone or browser calls itself, in words.
-export function deviceName(agent: string | null) {
-  if (!agent) return 'Unknown device';
-  if (/okhttp/i.test(agent)) return 'Android app';
-  if (/CFNetwork|Darwin/.test(agent)) return 'iPhone app';
-  const browser = first(BROWSERS, agent), system = first(SYSTEMS, agent);
-  return browser && system ? `${browser} on ${system}` : browser || system || 'Unknown device';
+// What the phone or browser calls itself, in words and with its logo.
+export function deviceOf(agent: string | null): { name: string; logo: LogoName } {
+  const text = agent ?? '';
+  const app = APPS.find(([shape]) => shape.test(text));
+  if (app) return { name: app[1], logo: app[2] };
+  const browser = BROWSERS.find(([shape]) => shape.test(text)), system = SYSTEMS.find(([shape]) => shape.test(text))?.[1];
+  return { name: [browser?.[1], system].filter(Boolean).join(' on ') || 'Unknown device', logo: browser?.[2] ?? 'device' };
 }
 
-export const isPhone = (agent: string | null) => /okhttp|CFNetwork|Darwin|iPhone|Android/i.test(agent ?? '');
+const METHODS: Record<string, [name: string, logo: LogoName]> = { google: ['Google', 'google'], apple: ['Apple', 'apple'], email: ['Email code', 'mail'], phone: ['Phone code', 'text'] };
+export const methodOf = (key: string | null | undefined) => (key ? METHODS[key] : undefined);

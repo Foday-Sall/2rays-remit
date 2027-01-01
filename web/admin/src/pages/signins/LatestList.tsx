@@ -7,9 +7,10 @@ import { PersonItem } from '@/components/PersonItem';
 import { Card, CardContent } from '@/components/ui/card';
 import { useCursor } from '@/hooks/useCursor';
 import { go } from '@/hooks/useRoute';
-import { deviceName, METHOD } from '@/lib/device';
 import { when } from '@/lib/format';
 import { latestSignIns } from '@/lib/queries';
+import { Device } from './Device';
+import { Method } from './Method';
 
 // Every sign-in, newest first.
 export function LatestList() {
@@ -24,7 +25,7 @@ export function LatestList() {
               <CardContent className="px-3 md:px-4">
                 <ItemList>
                   {rows.map((r) => (
-                    <PersonItem key={r.id} name={r.name || r.email} note={[METHOD[r.method], deviceName(r.user_agent)].filter(Boolean).join(', ')} onOpen={() => go('signins', r.user_id)}>
+                    <PersonItem key={r.id} name={r.name || r.email} note={<span className="flex flex-wrap gap-x-3 gap-y-1"><Method id={r.method} /><Device agent={r.user_agent} /></span>} onOpen={() => go('signins', r.user_id)}>
                       <span className="text-right text-sm text-muted-foreground max-md:w-20">{when(r.at)}</span>
                     </PersonItem>
                   ))}

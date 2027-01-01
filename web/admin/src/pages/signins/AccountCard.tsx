@@ -3,6 +3,7 @@ import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { day } from '@/lib/format';
 import type { Account } from '@/lib/types';
 import { AccountState } from './AccountState';
+import { Methods } from './Method';
 
 export function AccountCard({ a }: { a: Account }) {
   const name = a.name || a.email, last = a.history[0]?.at;
@@ -13,6 +14,7 @@ export function AccountCard({ a }: { a: Account }) {
         <AccountState banned={a.banned} open={a.sessions.length} />
         <CardTitle role="heading" aria-level={2} className="my-1 text-2xl leading-tight tracking-tight break-words md:text-[29px]">{name}</CardTitle>
         <CardDescription className="break-all text-lime-text">{a.email}</CardDescription>
+        <div className="mt-2 text-sm font-medium"><Methods ids={a.providers} /></div>
       </div>
       <dl className="flex w-full justify-between gap-8 md:w-auto">
         {[['Signed up', day(a.joined)], ['Last sign-in', last ? day(last) : 'Not seen yet']].map(([k, v]) => (

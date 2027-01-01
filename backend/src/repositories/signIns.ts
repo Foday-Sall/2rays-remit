@@ -10,7 +10,8 @@ export const addSignIn = (pool: Pool, s: { userId: string; method: string; ip?: 
 // Newest accounts first.
 export async function listAccounts(pool: Pool, only: string, search: string, after: string | null) {
   const { rows } = await pool.query(
-    `select c.*, l.at as last_in, l.method, l.user_agent, (select count(*)::int from "session" s where s."userId" = c.id and ${OPEN}) as open
+    `select c.*, l.at as last_in, l.method, l.user_agent, (select count(*)::int from "session" s where s."userId" = c.id and ${OPEN}) as open,
+            (select array_agg(distinct a."providerId") from "account" a where a."userId" = c.id) as providers
      from (select u.id, u.email, p.first_name || ' ' || p.last_name as name, u."createdAt" as joined, coalesce(u.banned, false) as banned
            from "user" u left join user_profiles p on p.user_id = u.id
            where ($1 = '%%' or u.id in (${PEOPLE})) and ${Object.hasOwn(ONLY, only) ? ONLY[only] : "true"}
@@ -44,7 +45,8 @@ export async function countAccounts(pool: Pool) {
 // The session's token is never read: whoever holds it is signed in as that person.
 export async function oneAccount(pool: Pool, id: string) {
   const { rows: [person] } = await pool.query(
-    `select u.id, u.email, p.first_name || ' ' || p.last_name as name, u."createdAt" as joined, coalesce(u.banned, false) as banned, u."banReason" as ban_reason
+    `select u.id, u.email, p.first_name || ' ' || p.last_name as name, u."createdAt" as joined, coalesce(u.banned, false) as banned, u."banReason" as ban_reason,
+            (select array_agg(distinct a."providerId") from "account" a where a."userId" = u.id) as providers
      from "user" u left join user_profiles p on p.user_id = u.id where u.id = $1`,
     [id],
   );

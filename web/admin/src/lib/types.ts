@@ -59,8 +59,8 @@ export type AuditRow = Change & { id: Num; target: string; name: string | null }
 
 type Opened = { id: Num; method: string; ip: string | null; user_agent: string | null; at: string };
 type AccountPerson = { id: string; email: string; name: string | null; joined: string; banned: boolean };
-export type AccountRow = AccountPerson & { last_in: string | null; method: string | null; user_agent: string | null; open: number };
+export type AccountRow = AccountPerson & { last_in: string | null; method: string | null; user_agent: string | null; open: number; providers: string[] | null };
 export type AccountCounts = { people: number; open: number; banned: number };
 export type SignIn = Opened & { user_id: string; email: string; name: string | null };
 export type Session = { id: string; since: string; seen: string; ip: string | null; user_agent: string | null };
-export type Account = AccountPerson & { ban_reason: string | null; sessions: Session[]; history: Opened[] };
+export type Account = AccountPerson & { ban_reason: string | null; providers: string[] | null; sessions: Session[]; history: Opened[] };

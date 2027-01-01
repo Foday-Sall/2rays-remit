@@ -23,7 +23,7 @@ export function AccountList({ only, q }: { only: string; q: string }) {
                 <Table>
                   <TableHeader className="max-md:hidden">
                     <TableRow className="hover:bg-transparent">
-                      {['Person', 'Now', 'Signed up', 'Last sign-in'].map((h) => <TableHead key={h} className="text-muted-foreground">{h}</TableHead>)}
+                      {['Person', 'Now', 'Signs in with', 'Browser or app', 'Last sign-in'].map((h) => <TableHead key={h} className="text-muted-foreground">{h}</TableHead>)}
                       <TableHead><span className="sr-only">Open</span></TableHead>
                     </TableRow>
                   </TableHeader>

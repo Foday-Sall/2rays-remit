@@ -10,7 +10,7 @@ describe.skipIf(!url)("sign-ins in the dashboard", () => {
   const post = (path: string, body = {}) => request(now.api).post(path).set(boss).send(body);
 
   beforeEach(async () => {
-    await pool.query(`delete from sign_ins; delete from "session"; update "user" set banned = null`);
+    await pool.query(`delete from sign_ins; delete from "session"; update "user" set banned = null; delete from "account"; insert into "account" values ('u1', 'google', 'google-token')`);
     await pool.query(`insert into "session" (id, token, "userId", "expiresAt", "userAgent") values ('s1', 'secret-token', 'u1', now() + interval '1 day', 'okhttp/4'), ('s2', 't2', 'u1', now() + interval '1 day', 'Chrome'), ('old', 't3', 'u1', now() - interval '1 day', 'Chrome')`);
     await addSignIn(pool, { userId: "u1", method: "google", ip: "10.0.0.1", userAgent: "okhttp/4" });
   });
@@ -18,7 +18,7 @@ describe.skipIf(!url)("sign-ins in the dashboard", () => {
   test("they show who joined, the last sign-in and the open sessions, never a token", async () => {
     const list = await get("/admin/api/signins");
     expect(list).toHaveLength(2);
-    expect(list.find((p: { id: string }) => p.id === "u1")).toMatchObject({ name: "Awa Jallow", open: 2, method: "google", banned: false });
+    expect(list.find((p: { id: string }) => p.id === "u1")).toMatchObject({ name: "Awa Jallow", open: 2, method: "google", banned: false, providers: ["google"] });
     expect((await get("/admin/api/signins?only=open")).map((p: { id: string }) => p.id)).toEqual(["u1"]);
     expect(await get(`/admin/api/signins?after=${list[1].id}`)).toEqual([]);
     expect(await get(`/admin/api/signins?after=${list[0].id}`)).toHaveLength(1);
@@ -26,7 +26,7 @@ describe.skipIf(!url)("sign-ins in the dashboard", () => {
     const one = await get(person);
     expect(one.sessions.map((s: { id: string }) => s.id).sort()).toEqual(["s1", "s2"]);
     expect(one.history).toHaveLength(1);
-    expect(JSON.stringify(one)).not.toContain("secret-token");
+    expect(JSON.stringify(one)).not.toMatch(/secret-token|google-token/);
   });
 
   test("one device or all of them can be signed out", async () => {

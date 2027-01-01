@@ -42,7 +42,7 @@ export function dashboard(schema: string) {
   beforeAll(async () => {
     await pool.query(`drop schema if exists ${schema} cascade; create schema ${schema}`);
     await pool.query('create table "user" (id text primary key, name text, email text, "emailVerified" boolean, "createdAt" timestamptz not null default now())');
-    await pool.query('create table "session" (id text primary key, token text, "userId" text, "createdAt" timestamptz default now(), "updatedAt" timestamptz default now(), "expiresAt" timestamptz, "ipAddress" text, "userAgent" text)');
+    await pool.query('create table "session" (id text primary key, token text, "userId" text, "createdAt" timestamptz default now(), "updatedAt" timestamptz default now(), "expiresAt" timestamptz, "ipAddress" text, "userAgent" text); create table "account" ("userId" text, "providerId" text, "accessToken" text)');
     await pool.query(`insert into "user" (id, email) values ('u1', 'awa@example.com'), ('boss', 'boss@example.com')`);
     await migrate(pool);
     await pool.query("insert into user_profiles (user_id, first_name, last_name, birth_date) values ('u1', 'Awa', 'Jallow', '1990-02-03')");

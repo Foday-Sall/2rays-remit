@@ -2,8 +2,8 @@ import { beforeEach, expect, test, vi } from "vitest";
 import type { Transfer } from "../../src/repositories/transfers.ts";
 
 const intents = { create: vi.fn(), update: vi.fn(), cancel: vi.fn(), retrieve: vi.fn() };
-const refunds = { create: vi.fn() };
-vi.mock("stripe", () => ({ default: class { paymentIntents = intents; refunds = refunds; } }));
+const refunds = { create: vi.fn() }, disputes = { list: vi.fn() };
+vi.mock("stripe", () => ({ default: class { paymentIntents = intents; refunds = refunds; disputes = disputes; } }));
 const { stripePayments } = await import("../../src/clients/stripe.ts");
 
 const payments = stripePayments("sk", "wh");
@@ -37,4 +37,16 @@ test("a live key does not try to refund an old test payment", async () => {
   await live.refund({ ...transfer("pi_1"), live: true });
   await stripePayments("sk_test_x", "wh").refund({ ...transfer("pi_1"), live: false });
   expect(refunds.create).toHaveBeenCalledTimes(2);
+});
+
+test("the check before sending reads refunds and the dispute's real result", async () => {
+  const charge = (more: object) => intents.retrieve.mockResolvedValue({ id: "pi_1", status: "succeeded", amount_received: 5315, currency: "usd", metadata: { transferId: "t1" }, livemode: true, latest_charge: { amount_refunded: 0, disputed: false, ...more } });
+  charge({ amount_refunded: 200 });
+  expect(await payments.check("pi_1")).toMatchObject({ refundedCents: 200, disputed: false });
+  expect(disputes.list).not.toHaveBeenCalled();
+  charge({ disputed: true });
+  disputes.list.mockResolvedValue({ data: [{ status: "needs_response" }] });
+  expect((await payments.check("pi_1")).disputed).toBe(true);
+  disputes.list.mockResolvedValue({ data: [{ status: "won" }] });
+  expect((await payments.check("pi_1")).disputed).toBe(false);
 });

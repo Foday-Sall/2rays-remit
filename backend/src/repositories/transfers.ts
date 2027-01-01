@@ -94,6 +94,12 @@ export async function countPayoutTry(pool: Pool, id: string, error: string) {
   await pool.query("update transfers set payout_tries = payout_tries + 1, payout_error = left($2, 300), updated_at = now() where id = $1 and status = 'PAID'", [id, error]);
 }
 
+// Says why it waits, without using up a try. Returns false when that was already known.
+export async function noteWaiting(pool: Pool, id: string, reason: string) {
+  const { rowCount } = await pool.query("update transfers set payout_error = $2, updated_at = now() where id = $1 and status = 'PAID' and payout_error is distinct from $2", [id, reason]);
+  return rowCount === 1;
+}
+
 export const CLAIMED_AT_ONCE = 50;
 export async function claimStuck(pool: Pool, status: string, minutes: number) {
   // Taking a transfer also stamps it, so another run at the same moment skips it.

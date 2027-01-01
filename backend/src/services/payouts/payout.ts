@@ -1,10 +1,11 @@
 import type { Pool } from "pg";
 import type { Payments } from "../../clients/stripe.ts";
-import { CLAIMED_AT_ONCE, claimStuck, countPayoutTry, findByPaymentIntent, findByPayoutId, holdTransfer, markPaid, markSentByHand, releaseTransfer, setStatus, type Transfer } from "../../repositories/transfers.ts";
+import { CLAIMED_AT_ONCE, claimStuck, countPayoutTry, findByPaymentIntent, findByPayoutId, holdTransfer, markPaid, markSentByHand, noteWaiting, releaseTransfer, setStatus, type Transfer } from "../../repositories/transfers.ts";
 import { BadRequest } from "../../errors.ts";
 import { PayoutError, type PayoutClient } from "../../clients/waychit.ts";
 import { describe, usd } from "../telegram/send.ts";
 import { followPayouts } from "./followPayouts.ts";
+import { matches, paymentProblem } from "./paymentProblem.ts";
 import { transferMessage } from "../messages/emails.ts";
 import { logger } from "../system/logger.ts";
 import type { Notify } from "../messages/notify.ts";
@@ -23,7 +24,7 @@ export function payoutService(pool: Pool, payments: Payments, payouts: PayoutCli
     if (t?.status !== "CREATED") return null; // unknown, or a repeated notice
     const p = await payments.check(paymentIntentId);
     if (p.status !== "succeeded") return null;
-    if (p.amountCents !== t.totalCents || p.currency !== "usd" || p.transferId !== t.id) {
+    if (!matches(p, t)) {
       log.error(`Payment for transfer ${t.id} does not match it, nothing was sent`);
       tell(`CHECK THIS: a payment does not match its transfer. Nothing was sent.\n${describe(t)}`);
       return null;
@@ -53,12 +54,29 @@ export function payoutService(pool: Pool, payments: Payments, payouts: PayoutCli
     else await setStatus(pool, t.id, "PAYOUT_PENDING", t.payoutId ?? undefined);
   }
 
+  // Asked every time, right before the money leaves: a payment can be refunded or disputed while the transfer waits.
+  async function stillPaid(t: Transfer) {
+    let problem;
+    try {
+      problem = paymentProblem(await payments.check(t.stripePaymentIntentId!), t);
+    } catch (e) {
+      log.warn({ err: e }, `Stripe could not be asked about ${t.id}, waiting`);
+      problem = { reason: "Stripe could not be asked if this is still paid. Trying again.", refunded: false };
+    }
+    if (!problem) return true;
+    if (problem.refunded) await settleRefused(t, problem.reason);
+    else if (await noteWaiting(pool, t.id, problem.reason)) tell(`Not sent: ${problem.reason}\n${describe(t)}`);
+    await releaseTransfer(pool, t.id);
+    return false;
+  }
+
   // Returns false when someone else is paying it at this moment.
   async function send(t: Transfer) {
     if (!(await holdTransfer(pool, t.id))) return false;
     try {
       // A test card must never send real money, not even after the switch to a live Stripe key.
       if (!t.live) throw new PayoutError(401, "This was a Stripe test payment, so no real money is sent for it.");
+      if (!(await stillPaid(t))) return true;
       const payout = await payouts.send(t);
       await apply({ ...t, payoutId: payout.id }, payout.status);
     } catch (e) {

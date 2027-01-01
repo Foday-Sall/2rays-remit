@@ -4,7 +4,7 @@ import type { Transfer } from "../repositories/transfers.ts";
 import { logger } from "../services/system/logger.ts";
 
 // feeCents is null until Stripe has worked it out.
-export type PaymentCheck = { status: string; amountCents: number; currency: string; transferId?: string; feeCents: number | null; live: boolean };
+export type PaymentCheck = { status: string; amountCents: number; currency: string; transferId?: string; feeCents: number | null; live: boolean; refundedCents: number; disputed: boolean };
 type WebhookEvent = { type: string; paymentIntentId?: string; disputeId?: string };
 export type Dispute = { id: string; paymentIntentId: string | null; amountCents: number; currency: string; reason: string; status: string; dueBy: string | null; createdAt: string };
 
@@ -29,6 +29,8 @@ export type Payments = {
 };
 
 const PAGE = 50;
+// A transfer is held for one minute while it is sent, so Stripe must answer well within that.
+const QUICK = { timeout: 8_000, maxNetworkRetries: 1 };
 const iso = (seconds: number) => new Date(seconds * 1000).toISOString();
 const idOf = (x: string | { id: string } | null | undefined) => (typeof x === "string" ? x : x?.id ?? null);
 
@@ -71,10 +73,13 @@ export function stripePayments(secretKey: string, webhookSecret: string): Paymen
       }
     },
     async check(paymentIntentId) {
-      const p = await stripe.paymentIntents.retrieve(paymentIntentId, { expand: ["latest_charge.balance_transaction"] });
+      const p = await stripe.paymentIntents.retrieve(paymentIntentId, { expand: ["latest_charge.balance_transaction"] }, QUICK);
       const charge = p.latest_charge as Stripe.Charge | null;
       const settled = charge?.balance_transaction as Stripe.BalanceTransaction | null | undefined;
-      return { status: p.status, amountCents: p.amount_received, currency: p.currency, transferId: p.metadata.transferId, feeCents: settled?.fee ?? null, live: p.livemode };
+      // Stripe keeps "disputed" on a payment even after the dispute is won, so the dispute itself is read.
+      const disputes = charge?.disputed ? (await stripe.disputes.list({ payment_intent: p.id, limit: 10 }, QUICK)).data : [];
+      return { status: p.status, amountCents: p.amount_received, currency: p.currency, transferId: p.metadata.transferId, feeCents: settled?.fee ?? null, live: p.livemode,
+        refundedCents: charge?.amount_refunded ?? 0, disputed: disputes.some((d) => !["won", "warning_closed"].includes(d.status)) };
     },
     async closeUnpaid(paymentIntentId) {
       try {

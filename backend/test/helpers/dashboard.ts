@@ -23,6 +23,10 @@ export function dashboard(schema: string) {
 
   const dispute = async (id: string) => ({ id, paymentIntentId: "pi_bad", amountCents: 5200, currency: "usd", reason: "fraudulent", dueBy: "2027-01-08T00:00:00.000Z", createdAt: "2026-12-30T00:00:00.000Z", ...now.bank });
   const payments = {
+    check: async (pi: string | null) => {
+      const { rows: [t] } = await pool.query("select id, total_cents from transfers where stripe_payment_intent_id is not distinct from $1 order by created_at desc limit 1", [pi]);
+      return { status: "succeeded", amountCents: Number(t.total_cents), currency: "usd", transferId: t.id, feeCents: null, live: true, refundedCents: 0, disputed: false };
+    },
     refund: async (t: { id: string }) => void refunds.push(t.id), dispute, recentDisputes: async () => [await dispute("dp_1")],
     verifyWebhook: (payload: string, sig: string) => (sig === "good" ? JSON.parse(payload) : null),
     list: vi.fn(async () => ({ next: "ch_1", payments: [{ id: "ch_1", paymentIntentId: "pi_bad", status: "succeeded", amountCents: 5200 }, { id: "ch_2", paymentIntentId: null, status: "failed", amountCents: 100 }] })),

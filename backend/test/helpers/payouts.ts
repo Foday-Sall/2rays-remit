@@ -8,7 +8,7 @@ import { payoutService } from "../../src/services/payouts/payout.ts";
 
 export const url = process.env.TEST_DATABASE_URL;
 export const notFound: [number, unknown] = [404, { success: false }];
-export const paidRight = (id: string) => ({ status: "succeeded", amountCents: 5315, currency: "usd", transferId: id, feeCents: 184, live: true });
+export const paidRight = (id: string) => ({ status: "succeeded", amountCents: 5315, currency: "usd", transferId: id, feeCents: 184, live: true, refundedCents: 0, disputed: false });
 
 // The real payout code with a pretend Waychit: a test sets now.answer to what Waychit says.
 export function payouts(schema: string) {
@@ -43,6 +43,7 @@ export function payouts(schema: string) {
   afterEach(() => vi.unstubAllGlobals());
   beforeEach(async () => {
     refund.mockReset().mockResolvedValue(undefined);
+    check.mockReset().mockImplementation(async (id: string) => paidRight(id));
     said.length = 0;
     await pool.query("delete from transfers");
     vi.stubGlobal("fetch", async (u: string, init: RequestInit = {}) => {

@@ -42,19 +42,14 @@
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 
-/* Our own section icons: pale until the section is open, then green with a small move. */
-.ico { --a: #6b759a; --b: #a4acc8; --c: #d7dbea; }
-.ico svg { width: 26px; height: 26px; overflow: visible; }
-.ico svg * { transition: fill .3s; }
-.ico .go { transform-box: view-box; transform-origin: 16px 16px; }
-.ico.on { --a: #3d5200; --b: #6f9400; --c: #f6ffd0; }
-.ico.sm svg { width: 20px; height: 20px; }
-[data-state=on] > .ico { --a: #dcf07a; --b: #b9d45a; --c: #5b607a; }
+/* Our own icons. Each keeps its colours; the open section's icon makes a small move. */
+@layer components { .ico svg { width: 30px; height: 30px; overflow: visible; } .ico.sm svg { width: 22px; height: 22px; } }
+.ico .go { transform-box: view-box; transform-origin: 32px 32px; }
 .ico.on .go { animation: hop .45s cubic-bezier(.2,0,0,1); }
 .ico.on.send .go { animation: fly .55s cubic-bezier(.2,0,0,1); }
 .ico.on.rates .go { animation: flip .55s cubic-bezier(.3,1.1,.5,1); }
-@keyframes hop { from { transform: translateY(4px) scale(.85); } }
-@keyframes fly { from { transform: translate(-10px, 8px) scale(.7); opacity: 0; } }
+@keyframes hop { from { transform: translateY(8px) scale(.85); } }
+@keyframes fly { from { transform: translate(-20px, 16px) scale(.7); opacity: 0; } }
 @keyframes flip { from { transform: rotateY(180deg); } }
 
 /* A new page rises in, one block after the other. */

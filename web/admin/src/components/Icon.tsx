@@ -1,16 +1,15 @@
-import { ICONS } from './navIconShapes';
-import { PAGE_ICONS } from './pageIconShapes';
+import { ICONS } from './icons';
+import { cn } from '@/lib/utils';
 
-const ALL = { ...ICONS, ...PAGE_ICONS };
-export type IconName = keyof typeof ALL;
-type Props = { name: IconName; on?: boolean; small?: boolean };
+export type IconName = keyof typeof ICONS;
+type Props = { name: IconName; on?: boolean; small?: boolean; className?: string };
 
-// The shapes are our own fixed drawings, never anything from the server.
-export const Icon = ({ name, on, small }: Props) => (
-  <span className={`ico ${name} flex shrink-0 ${on ? 'on' : ''} ${small ? 'sm' : ''}`}>
-    <svg viewBox="0 0 32 32" aria-hidden="true" dangerouslySetInnerHTML={{ __html: ALL[name] }} />
+// The shapes are our own fixed drawings, never anything from the server. "on" plays the small move.
+export const Icon = ({ name, on, small, className }: Props) => (
+  <span className={cn(`ico ${name} flex shrink-0`, on && 'on', small && 'sm', className)}>
+    <svg viewBox="0 0 64 64" aria-hidden="true" dangerouslySetInnerHTML={{ __html: ICONS[name] }} />
   </span>
 );
 
-// An icon in its own green circle.
-export const IconTile = ({ name }: { name: IconName }) => <span className="grid size-11 shrink-0 place-items-center rounded-full bg-lime"><Icon name={name} on /></span>;
+// An icon on its own soft circle.
+export const IconTile = ({ name }: { name: IconName }) => <span className="grid size-12 shrink-0 place-items-center rounded-full bg-secondary [&_.ico_svg]:size-9"><Icon name={name} on /></span>;

@@ -8,7 +8,7 @@ export function ActivityRow({ a }: { a: AuditRow }) {
   const [title, icon = 'send'] = DONE[a.action] || [a.action];
   return (
     <Item size="sm" className="flex-nowrap gap-3 px-2">
-      <ItemMedia variant="icon" className="size-[42px] rounded-full border-0 bg-lime"><Icon name={icon} on /></ItemMedia>
+      <ItemMedia variant="icon" className="size-12 rounded-full border-0 bg-secondary [&_.ico_svg]:size-9"><Icon name={icon} on /></ItemMedia>
       <ItemContent>
         <ItemTitle>{title}</ItemTitle>
         <ItemDescription className="line-clamp-none break-words">{[a.name || (ON_TRANSFER.includes(a.action) && ref(a.target)), noteOf(a)].filter(Boolean).join(' · ')}</ItemDescription>

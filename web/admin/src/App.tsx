@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { ask } from '@/components/confirm/confirm';
 import { ConfirmDialog } from '@/components/confirm/ConfirmDialog';
+import { IconDefs } from '@/components/icons/IconDefs';
 import { Toaster } from '@/components/ui/sonner';
 import { api } from '@/lib/api';
 import { me } from '@/lib/queries';
@@ -24,6 +25,7 @@ export function App() {
   };
   return (
     <>
+      <IconDefs />
       {error ? <SignIn error={error} /> : who.data && <Shell me={who.data} onSignOut={signOut} />}
       <ConfirmDialog />
       <Toaster />

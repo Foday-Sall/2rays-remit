@@ -6,7 +6,7 @@ import { Empty, EmptyContent, EmptyHeader, EmptyMedia, EmptyTitle } from '@/comp
 export const Nothing = ({ text = 'Nothing here yet', icon = 'inbox', children }: { text?: string; icon?: IconName; children?: ReactNode }) => (
   <Empty className="gap-4 md:p-8">
     <EmptyHeader>
-      <EmptyMedia className="size-16 rounded-full bg-lime [&_.ico_svg]:size-9"><Icon name={icon} on /></EmptyMedia>
+      <EmptyMedia className="size-20 rounded-full bg-secondary [&_.ico_svg]:size-14"><Icon name={icon} on /></EmptyMedia>
       <EmptyTitle className="text-base">{text}</EmptyTitle>
     </EmptyHeader>
     {children && <EmptyContent>{children}</EmptyContent>}

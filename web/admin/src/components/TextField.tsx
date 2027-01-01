@@ -7,8 +7,11 @@ type Props = ComponentProps<'input'> & { id: string; label: string; icon?: IconN
 
 export const TextField = ({ id, label, icon, note, className, children, ...input }: Props) => (
   <Field className={className}>
-    <FieldLabel htmlFor={id}>{icon && <Icon name={icon} small on />}{label}</FieldLabel>
-    <Input id={id} aria-describedby={note ? `${id}-note` : undefined} {...input} />
+    <FieldLabel htmlFor={id}>{label}</FieldLabel>
+    <div className="relative">
+      {icon && <Icon name={icon} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 [&_svg]:size-9" />}
+      <Input id={id} aria-describedby={note ? `${id}-note` : undefined} className={icon && 'h-13 pl-14'} {...input} />
+    </div>
     {note && <FieldDescription id={`${id}-note`}>{note}</FieldDescription>}
     {children}
   </Field>

@@ -7,9 +7,9 @@ type Props = { id: string; label: string; icon?: IconName; options: [value: stri
 // The list cannot hold an empty value, so "none" stands in for it.
 export const SelectField = ({ id, label, icon, options, value, onPick, className }: Props) => (
   <Field className={className}>
-    <FieldLabel htmlFor={id}>{icon && <Icon name={icon} small on />}{label}</FieldLabel>
+    <FieldLabel htmlFor={id}>{label}</FieldLabel>
     <Select value={value || 'none'} onValueChange={(v) => onPick(v === 'none' ? '' : v)}>
-      <SelectTrigger id={id}><SelectValue /></SelectTrigger>
+      <SelectTrigger id={id} className={icon && 'h-13! gap-3 pl-3.5'}>{icon && <Icon name={icon} className="[&_svg]:size-9!" />}<span className="min-w-0 flex-1 truncate text-left"><SelectValue /></span></SelectTrigger>
       <SelectContent position="popper">{options.map(([key, text]) => <SelectItem key={key} value={key || 'none'}>{text}</SelectItem>)}</SelectContent>
     </Select>
   </Field>

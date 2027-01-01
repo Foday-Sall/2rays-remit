@@ -1,6 +1,7 @@
 jest.mock('../../services/server/api', () => ({ api: jest.fn() }));
 jest.mock('../../services/server/config', () => ({ API_URL: 'https://api.test', STRIPE_KEY: 'pk_test_x' }));
-jest.mock('expo-crypto', () => ({ randomUUID: () => 'key-1' }));
+let mockKeys = 0;
+jest.mock('expo-crypto', () => ({ randomUUID: () => `key-${++mockKeys}` }));
 jest.mock('@stripe/stripe-react-native', () => ({
   initPaymentSheet: jest.fn(async () => ({})),
   presentPaymentSheet: jest.fn(async () => ({ paymentOption: { label: 'Visa' } })),
@@ -9,13 +10,15 @@ jest.mock('@stripe/stripe-react-native', () => ({
 const { api } = require('../../services/server/api');
 const stripe = require('@stripe/stripe-react-native');
 const { payWithStripe } = require('../../services/send/payments');
+const { transferDone } = require('../../services/send/transfers');
 
 const recipient = { sendUsd: 50, receiveGmd: 3600, channel: 'wave', phone: '+220871234567', recipientName: 'Binta' };
 const server = ({ receiveGmd = 3600, status = 'CREATED' } = {}) => api.mockImplementation(async (path, options) => ({
   ok: true, body: options?.method === 'POST' ? { id: 't1', totalCents: 5315, receiveGmd } : { status },
 }));
 const pay = () => payWithStripe(recipient, 53.15, '$53.15');
-beforeEach(() => jest.clearAllMocks());
+const keys = () => api.mock.calls.filter(([, o]) => o?.method === 'POST').map(([, o]) => o.headers['Idempotency-Key']);
+beforeEach(() => { jest.clearAllMocks(); transferDone(); });
 
 test('a lower rate stops the payment even when the total is the same', async () => {
   server({ receiveGmd: 3500 });
@@ -47,4 +50,29 @@ test('history comes from the server in the shape the screens show', async () => 
   ]);
   api.mockResolvedValue({ ok: false, body: {} });
   expect(await fetchHistory()).toBeNull();
+});
+
+test('trying again after a lost connection continues the same transfer, so the card is taken once', async () => {
+  server();
+  stripe.confirmPaymentSheetPayment.mockResolvedValue({ error: { code: 'Failed', message: 'Network error' } });
+  expect((await pay()).ok).toBe(false);
+  // The first payment had gone through after all.
+  api.mockResolvedValue({ ok: true, body: { id: 't1', status: 'PAID', totalCents: 5315, receiveGmd: 3600 } });
+  expect(await pay()).toMatchObject({ ok: true, transferId: 't1' });
+  expect(new Set(keys()).size).toBe(1);
+  expect(stripe.confirmPaymentSheetPayment).toHaveBeenCalledTimes(1);
+}, 15000);
+
+test('after a paid send, the same send again is a new transfer', async () => {
+  server();
+  stripe.confirmPaymentSheetPayment.mockResolvedValue({});
+  await pay();
+  await pay();
+  expect(new Set(keys()).size).toBe(2);
+});
+
+test('an expired transfer is started again at the new price', async () => {
+  stripe.confirmPaymentSheetPayment.mockResolvedValue({});
+  api.mockResolvedValueOnce({ ok: true, body: { id: 'old', status: 'EXPIRED' } }).mockResolvedValue({ ok: true, body: { id: 't2', status: 'CREATED', totalCents: 5315, receiveGmd: 3600 } });
+  expect(await pay()).toMatchObject({ ok: true, transferId: 't2' });
 });

@@ -11,6 +11,7 @@ import { env, requireEnv } from "./config/env.ts";
 import type { Deps } from "./deps.ts";
 import { runAfter } from "./services/system/background.ts";
 import { disputeService } from "./services/payments/disputes.ts";
+import { refundService } from "./services/payments/refunds.ts";
 import { logger } from "./services/system/logger.ts";
 import { payoutService } from "./services/payouts/payout.ts";
 import { adminAlert, telegramConfig } from "./services/telegram/send.ts";
@@ -27,6 +28,7 @@ export function wire(pool: Pool, auth: Awaited<ReturnType<typeof createAuth>>, e
   const waychit = waychitClient(env("WAYCHIT_BASE_URL", "https://api.waychit.com"), requireEnv("WAYCHIT_API_KEY"));
   const payouts = payoutService(pool, payments, waychit, logger, tell, notify);
   const disputes = disputeService(pool, payments, tell);
+  const refunds = refundService(pool, payments, tell);
   const kycKey = env("KYC_KEY");
   const [api, web, dashboard] = [env("BETTER_AUTH_URL"), env("WEB_ORIGIN"), env("ADMIN_ORIGIN")].map((url) => (url ? new URL(url).origin : ""));
   const [team, audience] = [env("CF_ACCESS_TEAM_DOMAIN"), env("CF_ACCESS_AUD")];
@@ -45,5 +47,5 @@ export function wire(pool: Pool, auth: Awaited<ReturnType<typeof createAuth>>, e
     },
     auth,
   );
-  return { app, payouts, disputes };
+  return { app, payouts, disputes, refunds };
 }

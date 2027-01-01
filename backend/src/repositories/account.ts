@@ -27,12 +27,18 @@ export async function closeAccount(pool: Pool, userId: string, closeUnpaid: (pay
       return "A transfer is still on its way. You can close your account once it is finished.";
     }
     await db.query(`delete from transfers where user_id = $1 and not ${MONEY_MOVED}`, [userId]);
-    // The name stays only with those records, or with a block.
+    // A limit an admin lowered stays, or a new account would undo it.
     await db.query(
-      "delete from user_profiles where user_id = $1 and not exists (select 1 from transfers where user_id = $1) and not exists (select 1 from blocked_users where user_id = $1)",
+      `delete from customer_limits c using pricing_settings p where p.id = 1 and c.user_id = $1
+         and not coalesce(c.max_usd < p.max_usd or c.daily_usd < p.daily_usd or c.monthly_usd < p.monthly_usd, false)`,
       [userId],
     );
-    for (const table of ["kyc_submissions", "user_pins", "pin_codes", "user_devices", "device_locks", "customer_limits", "sign_ins"]) {
+    // The name stays only with those records, or with a block or a lowered limit.
+    await db.query(
+      "delete from user_profiles where user_id = $1 and not exists (select 1 from transfers where user_id = $1) and not exists (select 1 from blocked_users where user_id = $1) and not exists (select 1 from customer_limits where user_id = $1)",
+      [userId],
+    );
+    for (const table of ["kyc_submissions", "user_pins", "pin_codes", "user_devices", "device_locks", "sign_ins"]) {
       await db.query(`delete from ${table} where user_id = $1`, [userId]);
     }
     await db.query(`delete from "verification" v using "user" u where u.id = $1 and position(u.email in v.identifier) > 0`, [userId]);

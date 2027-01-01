@@ -12,7 +12,7 @@ export type Overview = { days: Day[]; wallets: Wallet[]; latest: LatestTransfer[
 
 export type Transfer = {
   id: string; status: TransferStatus; total_cents: number; receive_gmd: Num; channel: string; bank_name: string | null; phone_number: string | null; account_number: string | null;
-  recipient_name: string | null; payout_id: string | null; payout_error: string | null; created_at: string; email: string | null; sender: string | null;
+  recipient_name: string | null; payout_id: string | null; payout_error: string | null; refund_failed_at: string | null; created_at: string; email: string | null; sender: string | null;
 };
 
 export type OwnLimits = { max_usd: Num | null; daily_usd: Num | null; monthly_usd: Num | null };
@@ -23,7 +23,7 @@ export type Recipient = { name: string | null; channel: string; bank_name: strin
 export type Change = { action: string; detail: string; admin_email: string; created_at: string };
 export type Customer = Person & {
   joined: string | null; submitted_at: string | null; blocked_reason: string | null; blocked_by: string | null; blocked_at: string | null; transfers: number; cents: number;
-  limits: { maxCents: number; dailyCents: number; monthlyCents: number; dayCents: number; monthCents: number };
+  limits: { maxCents: number; dailyCents: number; monthlyCents: number; dayCents: number; monthCents: number; carried: boolean };
   months: { month: string; cents: number }[]; recipients: Recipient[];
   history: {
     transfers: { id: string; status: TransferStatus; send_cents: number; channel: string; bank_name: string | null; recipient: string; created_at: string }[];

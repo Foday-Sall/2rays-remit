@@ -14,9 +14,12 @@ systemd-run -q --wait --collect --unit=rays-webbuild -p MemoryMax=1200M -p Nice=
   -E HOME=/root -E CI=1 -E EXPO_NO_TELEMETRY=1 -E NODE_OPTIONS=--max-old-space-size=900 \
   -E EXPO_PUBLIC_API_URL=https://api.2raysremit.com -E EXPO_PUBLIC_STRIPE_KEY="$STRIPE" -E EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID="$GOOGLE" \
   bash -c 'npx expo export --clear --platform web --max-workers 1 --output-dir website/dist/login && node web/customer/routes.mjs'
-rm -rf $SITE
-cp -r website/dist $SITE
-chmod -R a+rX $SITE
+rm -rf $SITE.new $SITE.old
+cp -r website/dist $SITE.new
+chmod -R a+rX $SITE.new
+[ ! -d $SITE ] || mv $SITE $SITE.old
+mv $SITE.new $SITE
+rm -rf $SITE.old
 mkdir -p /etc/caddy/sites
 cp web/deploy/*.caddy /etc/caddy/sites/
 grep -qF 'import /etc/caddy/sites/' /etc/caddy/Caddyfile || sed -i '1i import /etc/caddy/sites/*.caddy' /etc/caddy/Caddyfile

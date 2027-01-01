@@ -2,7 +2,7 @@ import { beforeEach, expect, test, vi } from "vitest";
 import type { Transfer } from "../../src/repositories/transfers.ts";
 
 const intents = { create: vi.fn(), update: vi.fn(), cancel: vi.fn(), retrieve: vi.fn() };
-const refunds = { create: vi.fn() }, disputes = { list: vi.fn() };
+const refunds = { create: vi.fn(), list: vi.fn() }, disputes = { list: vi.fn() };
 vi.mock("stripe", () => ({ default: class { paymentIntents = intents; refunds = refunds; disputes = disputes; } }));
 const { stripePayments } = await import("../../src/clients/stripe.ts");
 
@@ -49,4 +49,15 @@ test("the check before sending reads refunds and the dispute's real result", asy
   expect((await payments.check("pi_1")).disputed).toBe(true);
   disputes.list.mockResolvedValue({ data: [{ status: "won" }] });
   expect((await payments.check("pi_1")).disputed).toBe(false);
+});
+
+test("only refunds the bank sent back are reported", async () => {
+  refunds.list.mockReturnValue([{ status: "succeeded", payment_intent: "pi_1" }, { status: "failed", payment_intent: "pi_2" }, { status: "failed", payment_intent: null }]);
+  expect(await payments.failedRefunds()).toEqual(["pi_2"]);
+});
+
+test("paying again for a payment that already went through is refused clearly", async () => {
+  intents.update.mockRejectedValue({ code: "payment_intent_unexpected_state" });
+  await expect(payments.createPaymentIntent(transfer("pi_1"), "pm_2")).rejects.toThrow(/already going through/);
+  expect(intents.create).not.toHaveBeenCalled();
 });

@@ -1,4 +1,5 @@
 import { requireEnv } from "../config/env.ts";
+import { logger } from "../services/system/logger.ts";
 
 const call = (path: string, form: Record<string, string>) => {
   const sid = requireEnv("TWILIO_ACCOUNT_SID");
@@ -16,9 +17,9 @@ const call = (path: string, form: Record<string, string>) => {
 export async function sendCode(phoneNumber: string) {
   try {
     const res = await call("Verifications", { To: phoneNumber, Channel: "sms" });
-    if (!res.ok) console.error("Twilio send failed", res.status);
+    if (!res.ok) logger.error({ status: res.status }, "Twilio send failed");
   } catch (e) {
-    console.error("Twilio send failed", (e as Error).message);
+    logger.error({ reason: (e as Error).message }, "Twilio send failed");
   }
 }
 
@@ -27,7 +28,7 @@ export async function checkCode(phoneNumber: string, code: string) {
     const res = await call("VerificationCheck", { To: phoneNumber, Code: code });
     return res.ok && (await res.json()).status === "approved";
   } catch (e) {
-    console.error("Twilio check failed", (e as Error).message);
+    logger.error({ reason: (e as Error).message }, "Twilio check failed");
     return false;
   }
 }

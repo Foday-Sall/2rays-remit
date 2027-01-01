@@ -60,11 +60,29 @@ export async function wasPaidAnyway(transferId) {
   return false;
 }
 
+// The server holds a price for 30 minutes.
+const TRY_AGAIN_MS = 25 * 60_000;
+let unfinished = null;
+export const transferDone = () => { unfinished = null; };
+
+// Trying the same send again continues the same transfer, so a payment that went through unseen is not taken twice.
+async function startOrContinue(recipient, totalUsd) {
+  const what = JSON.stringify([recipient, totalUsd]);
+  if (unfinished?.what !== what) unfinished = { what, key: Crypto.randomUUID(), at: Date.now() };
+  const made = await startTransfer(recipient, unfinished.key);
+  const over = made.body.status === 'EXPIRED' || Date.now() - unfinished.at > TRY_AGAIN_MS;
+  if (!made.ok || !over) return made;
+  unfinished = { what, key: Crypto.randomUUID(), at: Date.now() };
+  return startTransfer(recipient, unfinished.key);
+}
+
 // Makes the transfer before any card is charged, and stops if the price moved since the screen was shown.
 export async function prepareTransfer(recipient, totalUsd) {
   const shownCents = Math.round(totalUsd * 100);
-  const made = await startTransfer(recipient, Crypto.randomUUID());
+  const made = await startOrContinue(recipient, totalUsd);
   if (!made.ok) return { ok: false, message: made.body.error || 'Could not start the transfer.' };
+  if (!['CREATED', undefined].includes(made.body.status)) return { ok: true, paid: true, transferId: made.body.id };
+  if (made.body.totalCents > shownCents + 1 || made.body.receiveGmd < recipient.receiveGmd) transferDone();
   // one cent of slack: the app and the server round differently
   if (made.body.totalCents > shownCents + 1) return { ok: false, message: 'The rate or fee just changed. Check the new total and try again.' };
   // The total can stay the same while the rate drops, so what they receive is compared too.

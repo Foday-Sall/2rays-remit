@@ -6,8 +6,7 @@ export async function fetchJson(url, options = {}, { timeoutMs = 10000, retries 
     try {
       const res = await fetch(url, { ...options, signal: controller.signal });
       const body = await res.json().catch(() => ({}));
-      if (!res.ok && res.status < 500) return { ok: false, status: res.status, body };
-      if (res.ok) return { ok: true, status: res.status, body };
+      if (res.status < 500 || attempt >= retries) return { ok: res.ok, status: res.status, body };
       throw new Error(`HTTP ${res.status}`);
     } catch (error) {
       if (attempt >= retries) return { ok: false, status: 0, body: {}, error };

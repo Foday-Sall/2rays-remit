@@ -85,4 +85,19 @@ describe.skipIf(!url)("closing an account", () => {
     await close("bad").expect(204);
     expect(await count("user_profiles", "user_id", "bad")).toBe(1);
   });
+
+  test("a limit an admin lowered follows the person to a new account, a raised one does not", async () => {
+    await person("low", "Ebrima");
+    await pool.query("insert into customer_limits (user_id, daily_usd, updated_by) values ('low', 20, 'boss')");
+    await close("low").expect(204);
+    await person("low2", "ebrima");
+    expect(await limitsOf(pool, "low2")).toMatchObject({ dailyCents: 2000, carried: true });
+    await pool.query("insert into customer_limits (user_id, daily_usd, updated_by) values ('low2', 300, 'boss')");
+    expect(await limitsOf(pool, "low2")).toMatchObject({ dailyCents: 30000, carried: false });
+    await person("high", "Kaddy");
+    await pool.query("insert into customer_limits (user_id, daily_usd, updated_by) values ('high', 90000, 'boss')");
+    await close("high").expect(204);
+    expect(await count("user_profiles", "user_id", "high")).toBe(0);
+    expect(await count("customer_limits", "user_id", "high")).toBe(0);
+  });
 });

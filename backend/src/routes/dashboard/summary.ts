@@ -19,8 +19,8 @@ export function summaryRoutes({ pool, access }: Deps) {
         coalesce(sum(total_cents) filter (where status in ('PAID', 'PAYOUT_PENDING', 'DELIVERED') and created_at > now() - interval '30 days'), 0) as paid_cents,
         coalesce(sum(receive_gmd) filter (where status = 'DELIVERED' and created_at > now() - interval '30 days'), 0) as delivered_gmd,
         (select count(*) from "user") as customers,
-        (select count(*) from blocked_users) as stopped,
-        (select count(*) from customer_limits where coalesce(max_usd, daily_usd, monthly_usd) is not null) as own_limits,
+        (select count(*) from blocked_users b join "user" u on u.id = b.user_id) as stopped,
+        (select count(*) from customer_limits c join "user" u on u.id = c.user_id where coalesce(c.max_usd, c.daily_usd, c.monthly_usd) is not null) as own_limits,
         (select count(*) from kyc_submissions where status = 'pending') as ids,
         (select count(*) from disputes where status in ('needs_response', 'warning_needs_response')) as disputes
       from transfers

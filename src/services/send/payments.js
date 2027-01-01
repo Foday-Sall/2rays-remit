@@ -1,7 +1,7 @@
 import { initPaymentSheet, presentPaymentSheet, confirmPaymentSheetPayment } from '@stripe/stripe-react-native';
 import { colors } from '../../theme';
 import { STRIPE_KEY } from '../server/config';
-import { createIntent, prepareTransfer, wasPaidAnyway } from './transfers';
+import { createIntent, prepareTransfer, transferDone, wasPaidAnyway } from './transfers';
 
 export { transferStatus } from './transfers';
 const testEnv = STRIPE_KEY.startsWith('pk_test');
@@ -13,7 +13,7 @@ let sending = null;
 
 // A second tap while a send is running gets the same result instead of starting another transfer.
 export function payWithStripe(recipient, totalUsd, label) {
-  if (!sending) sending = sendOnce(recipient, totalUsd, label).finally(() => { sending = null; });
+  if (!sending) sending = sendOnce(recipient, totalUsd, label).then((r) => { if (r.ok) transferDone(); return r; }).finally(() => { sending = null; });
   return sending;
 }
 
@@ -22,6 +22,7 @@ async function sendOnce(recipient, totalUsd, label) {
   const prepared = await prepareTransfer(recipient, totalUsd);
   if (!prepared.ok) return prepared;
   const { transferId, amountCents } = prepared;
+  if (prepared.paid) return { ok: true, transferId };
   const init = await initPaymentSheet({
     merchantDisplayName: '2Rays Remit',
     customFlow: true, // collect the card first, charge in a second step

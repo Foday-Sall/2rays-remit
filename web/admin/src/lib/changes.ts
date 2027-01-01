@@ -6,7 +6,7 @@ export const DONE: Record<string, [string, IconName?]> = {
   limits: ['Limits changed', 'gauge'], block: ['Stopped from sending', 'stop'], unblock: ['Allowed to send again', 'done'],
   'id-approve': ['ID approved', 'done'], 'id-reject': ['ID rejected', 'stop'], 'view-id': ['ID photo opened', 'ids'], rates: ['Rates or limits changed', 'rates'],
   send: ['Transfer sent again', 'send'], 'sent-by-hand': ['Transfer marked as sent by hand', 'done'], refund: ['Transfer refunded', 'refund'], payout: ['Money sent by hand', 'send'],
-  ban: ['Banned from signing in', 'lock'], unban: ['Allowed to sign in again', 'done'], 'end-sessions': ['Signed out by an admin', 'phone'],
+  ban: ['Banned from signing in', 'lock'], unban: ['Allowed to sign in again', 'done'], 'end-sessions': ['Signed out by an admin', 'phone'], 'sign-out': ['Left the dashboard', 'lock'],
 };
 export const ON_TRANSFER = ['send', 'sent-by-hand', 'refund'];
 export function noteOf({ action, detail }: { action: string; detail: string }) {

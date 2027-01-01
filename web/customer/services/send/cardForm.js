@@ -111,7 +111,7 @@ export default function buildForm(amountCents, label, drop) {
         close.show();
         preparing.then((made) => {
           if (finish !== resolve) return;
-          if (!made.ok) { done(made); return; }
+          if (!made.ok || made.paid) { done(made); return; }
           transfer = made;
           elements?.update({ amount: made.amountCents }); // the server's total can differ by a cent of rounding
           refresh();

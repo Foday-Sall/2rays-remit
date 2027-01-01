@@ -21,6 +21,7 @@ export type Payments = {
   check(paymentIntentId: string): Promise<PaymentCheck>;
   closeUnpaid(paymentIntentId: string): Promise<string>; // "canceled", or "succeeded" if it was paid after all
   refund(t: Transfer): Promise<void>;
+  failedRefunds(): Promise<string[]>; // payments whose refund the bank sent back
   list(filter: PaymentFilter, after?: string): Promise<{ payments: PaymentRow[]; next: string | null }>;
   balance(): Promise<StripeBalance>;
   dispute(id: string): Promise<Dispute>;
@@ -66,6 +67,7 @@ export function stripePayments(secretKey: string, webhookSecret: string): Paymen
             );
         return { id: intent.id, clientSecret: intent.client_secret! };
       } catch (e: any) {
+        if (e?.code === "payment_intent_unexpected_state") throw new BadRequest("This payment is already going through. Look at your transfers in a minute.");
         // Only card messages are written for customers; the others can show parts of our key or setup.
         if (e?.type === "StripeCardError") throw new BadRequest(e.message);
         logger.error({ err: e, transferId: t.id }, "Payment could not be started");
@@ -94,6 +96,15 @@ export function stripePayments(secretKey: string, webhookSecret: string): Paymen
       await stripe.refunds.create({ payment_intent: t.stripePaymentIntentId! }, { idempotencyKey: `refund-${t.id}` }).catch((e) => {
         if (e?.code !== "charge_already_refunded") throw e;
       });
+    },
+    async failedRefunds() {
+      const failed: string[] = [];
+      // A bank can take up to 30 days to send one back.
+      for await (const r of stripe.refunds.list({ limit: 100, created: { gte: Math.floor(Date.now() / 1000) - 45 * 86_400 } })) {
+        const payment = idOf(r.payment_intent);
+        if (r.status === "failed" && payment) failed.push(payment);
+      }
+      return failed;
     },
     // The plain list is always up to date; Stripe's search can be a minute behind.
     async list(filter, after) {

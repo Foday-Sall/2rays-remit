@@ -89,10 +89,11 @@ jobs:
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          BRANCH: ${{ github.ref_name }}
         run: |
           APK_PATH=$(find android/app/build/outputs/apk -name "*.apk" | head -n 1)
           APK_SIZE=$(du -h "$APK_PATH" | cut -f1)
-          curl -s -F document=@"$APK_PATH" \
+          curl -fsS -F document=@"$APK_PATH" \
             -F chat_id="$TELEGRAM_CHAT_ID" \
-            -F caption="2Rays Remit APK Built ($APK_SIZE) - ${{ github.ref_name }} (${{ github.sha }})" \
+            -F caption="2Rays Remit APK Built ($APK_SIZE) - $BRANCH ($GITHUB_SHA)" \
             "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendDocument"

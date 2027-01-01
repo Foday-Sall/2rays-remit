@@ -1,17 +1,19 @@
-// A door opens and someone walks out, waving.
+// The arrow glides out of the doorway and comes round again, over a soft ripple.
 export const LeaveArt = () => (
-  <svg viewBox="0 0 120 104" aria-hidden="true" className="leave mx-auto h-28 w-32 overflow-visible">
-    <circle cx="60" cy="52" r="50" fill="#dcf07a" />
-    <ellipse cx="60" cy="90" rx="40" ry="4" fill="#3d5200" opacity=".16" />
-    <rect x="30" y="18" width="38" height="72" rx="5" fill="#3d5200" />
-    <g className="leave-door">
-      <rect x="34" y="22" width="30" height="68" rx="2" fill="#6f9400" />
-      <circle cx="58" cy="57" r="2.6" fill="#f6ffd0" />
-    </g>
-    <g className="leave-person" stroke="#14172b" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" fill="none">
-      <circle cx="78" cy="38" r="8" fill="#14172b" stroke="none" />
-      <path d="M77 51v18l-8 17M77 69l11 16M77 55l-9 9" />
-      <path className="leave-hand" d="m78 55 13-8" />
+  <svg viewBox="0 0 120 120" aria-hidden="true" className="leave mx-auto size-32 overflow-visible">
+    <defs>
+      <linearGradient id="leave-tile" x1="0" y1="0" x2="0" y2="1"><stop stopColor="#2b3050" /><stop offset="1" stopColor="#14172b" /></linearGradient>
+      <clipPath id="leave-way"><rect x="52" y="40" width="30" height="40" /></clipPath>
+    </defs>
+    <circle className="leave-ring" cx="60" cy="60" r="36" fill="var(--lime)" />
+    <circle className="leave-ring leave-late" cx="60" cy="60" r="36" fill="var(--lime)" />
+    <g className="leave-tile">
+      <circle cx="60" cy="60" r="44" fill="var(--lime)" />
+      <rect x="30" y="30" width="60" height="60" rx="20" fill="url(#leave-tile)" />
+      <g fill="none" strokeWidth="4.500" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M57 44h-7a5 5 0 0 0-5 5v22a5 5 0 0 0 5 5h7" stroke="#fff" />
+        <g clipPath="url(#leave-way)" stroke="var(--lime)"><path className="leave-arrow" d="M57 60h20m-8-8 8 8-8 8" /></g>
+      </g>
     </g>
   </svg>
 );

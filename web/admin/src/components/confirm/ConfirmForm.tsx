@@ -21,7 +21,7 @@ export function ConfirmForm({ request, onAnswer }: { request: Request; onAnswer:
         </TextField>
       ))}
       {input && <TextField id="answer" label={input} required maxLength={200} value={text} onChange={(e) => setText(e.target.value)} />}
-      <AlertDialogFooter>
+      <AlertDialogFooter className={request.art && 'grid! grid-cols-2 gap-2'}>
         <AlertDialogCancel>{no}</AlertDialogCancel>
         <Button type="submit" variant={danger ? 'destructive' : 'default'}>{yes}</Button>
       </AlertDialogFooter>

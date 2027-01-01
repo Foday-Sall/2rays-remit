@@ -67,13 +67,15 @@
 @keyframes pic-fly { from { transform: translate(-20px, 16px) scale(.7); opacity: 0; } }
 @keyframes pic-flip { from { transform: rotateY(180deg); } }
 
-/* Signing out: the door swings, the person steps out and waves. */
-.leave-door { transform-box: fill-box; transform-origin: left; animation: door 2.8s ease-in-out infinite; }
-.leave-person { animation: step 2.8s ease-in-out infinite; }
-.leave-hand { transform-box: view-box; transform-origin: 78px 55px; animation: wave .7s ease-in-out infinite alternate; }
-@keyframes door { 0%, 100% { transform: scaleX(1); } 25%, 80% { transform: scaleX(.45); } }
-@keyframes step { 0% { transform: translateX(-14px); opacity: 0; } 30%, 80% { transform: none; opacity: 1; } 100% { transform: translateX(16px); opacity: 0; } }
-@keyframes wave { to { transform: rotate(-28deg); } }
+/* Signing out: the arrow leaves through the doorway and comes round again. */
+.leave * { transform-box: fill-box; transform-origin: center; }
+.leave-tile { animation: leave-in .5s cubic-bezier(.3, 1.5, .5, 1) backwards; }
+.leave-arrow { animation: leave-out 2.6s cubic-bezier(.2, 0, 0, 1) .5s infinite; }
+.leave-ring { opacity: 0; animation: leave-ripple 2.6s ease-out .5s infinite; }
+.leave-late { animation-delay: .9s; }
+@keyframes leave-in { from { opacity: 0; transform: scale(.6); } }
+@keyframes leave-out { 0%, 30% { transform: none; } 52% { transform: translateX(34px); } 52.01% { transform: translateX(-34px); } 76%, 100% { transform: none; } }
+@keyframes leave-ripple { 0%, 25% { opacity: 0; transform: none; } 35% { opacity: .55; } 90%, 100% { opacity: 0; transform: scale(1.75); } }
 
 /* A new page rises in, one block after the other. */
 .page > * { animation: rise .3s cubic-bezier(.2,0,0,1) both; }

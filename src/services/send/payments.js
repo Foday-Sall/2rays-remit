@@ -30,6 +30,7 @@ async function sendOnce(recipient, totalUsd, label) {
       paymentMethodTypes: ['card'],
       confirmHandler: (paymentMethod, _save, done) => createIntent(transferId, paymentMethod.id, done),
     },
+    link: { display: 'never' }, // Link can add bank and pay-later choices
     applePay: { merchantCountryCode: 'US' },
     googlePay: { merchantCountryCode: 'US', currencyCode: 'USD', testEnv },
     primaryButtonLabel: `Pay ${label}`,

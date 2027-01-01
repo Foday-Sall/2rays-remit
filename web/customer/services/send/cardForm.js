@@ -62,7 +62,8 @@ export default function buildForm(amountCents, label, drop) {
       mode: 'payment', amount: transfer?.amountCents || amountCents, currency: 'usd', allowedPaymentMethodTypes: ['card'], paymentMethodCreation: 'manual',
       appearance: { variables: { colorPrimary: colors.blue, borderRadius: '14px', ...(big && { fontSizeBase: '18px', spacingUnit: '5px' }) } },
     });
-    const element = elements.create('payment', { layout: { type: 'tabs', defaultCollapsed: false } });
+    // Link adds bank and pay-later choices that we do not accept
+    const element = elements.create('payment', { wallets: { link: 'never' }, layout: { type: 'tabs', defaultCollapsed: false } });
     element.on('ready', () => { ready = true; waiting.remove(); holder.style.minHeight = ''; refresh(); });
     element.on('loaderror', cannotLoad);
     element.mount(card);
